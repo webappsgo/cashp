@@ -41,7 +41,7 @@ tool.
 ```sh
 git clone https://github.com/webappsgo/cashp.git
 cd cashp
-make local
+make build
 ./binaries/cashp
 ```
 
@@ -59,9 +59,9 @@ before deploying.
 
 `cashp-cli` is the command-line companion for interacting with a CasHp server.
 `cashp-agent` is an optional service for remote machines and connects outbound
-to the configured server. `make local` builds all three binaries for the local
-platform. See the [CLI reference](docs/cli.md) and run each binary with
-`--help` for its supported commands and options.
+to the configured server. `make build` builds all three binaries for the local
+platform and all eight supported platforms. See the [CLI reference](docs/cli.md)
+and run each binary with `--help` for its supported commands and options.
 
 ## Configuration
 
@@ -94,6 +94,11 @@ Run the source coverage gate and the basic Docker binary-validation tier with:
 ```sh
 make test
 ```
+
+The basic binary-validation tier directly builds debug server, CLI, and agent
+binaries in the toolchain container for the host Linux architecture.
+`make build` separately builds the local binaries and the full eight-platform
+matrix.
 
 The standalone endpoint checks run against an already-running server and do
 not build or start one. They read the live OpenAPI document, enumerate public

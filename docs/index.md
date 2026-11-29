@@ -18,12 +18,13 @@ container.
 ```sh
 git clone https://github.com/webappsgo/cashp.git
 cd cashp
-make local
+make build
 ```
 
-The local build writes `cashp`, `cashp-cli`, and `cashp-agent` to
-`binaries/`. Run `binaries/cashp --help` for server options. The server creates
-its configuration and runtime directories on first start. See the
+The debug build writes local binaries and server, CLI, and agent binaries for
+all eight supported platforms to `binaries/`. Run `binaries/cashp --help` for
+server options. The server creates its configuration and runtime directories on
+first start. See the
 [installation](installation.md) and [configuration](configuration.md) guides.
 
 ## Guides

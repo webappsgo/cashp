@@ -39,16 +39,19 @@ Use the matching release artifact for other supported platforms. Run
 ```sh
 git clone https://github.com/webappsgo/cashp.git
 cd cashp
-make local
+make build
 ```
 
-`make local` builds `cashp`, `cashp-cli`, and `cashp-agent` for the local
-platform into `binaries/`. `make build` cross-compiles the three binaries for
-Linux, macOS, Windows, and FreeBSD on amd64 and arm64. The server manages Linux
-hosts, as specified in [IDEA.md](https://github.com/webappsgo/cashp/blob/main/IDEA.md).
+`make build` creates debug binaries with symbols for `cashp`, `cashp-cli`, and
+`cashp-agent` for the local platform and all eight supported platforms in
+`binaries/`. Run `make test` for the lint, vulnerability, unit, and basic
+binary checks. The server manages Linux hosts, as specified in
+[IDEA.md](https://github.com/webappsgo/cashp/blob/main/IDEA.md).
 
-`make docker` invokes Docker Buildx for Linux amd64 and arm64. The target does
-not push the resulting build to a registry.
+`make release` creates stripped production binaries, checksums, and a source
+archive in `releases/`; it does not tag, push, or publish. `make docker` uses
+Docker Buildx to build and load an image for the host platform without pushing
+it to a registry.
 
 ## Start the server
 

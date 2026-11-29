@@ -14,8 +14,11 @@ for those specific checks.
 ```bash
 git clone https://github.com/webappsgo/cashp.git
 cd cashp
-make local
+make build
 ```
+
+`make build` creates the debug server, CLI, and agent binaries for the local
+platform and all eight supported platforms in `binaries/`.
 
 !!! warning "Use the project toolchain"
     Go builds, tests, and linters run inside `casjaysdev/go:latest` through
@@ -40,20 +43,16 @@ two additional binaries, and each is built only if its directory exists.
 
 | Target | What it does |
 |---|---|
-| `make local` | Build server, CLI, and agent for the local platform into `binaries/` |
-| `make build` | Build all three binaries for all eight platforms |
-| `make dev` | Fast build with no ldflags into an isolated temp directory |
-| `make test` | Run the full test suite with coverage enforcement |
-| `make docker` | Build the multi-arch container image locally |
-| `make release` | Require a stable `release.txt` version, build binaries, then create or replace the `vX.Y.Z` release and mark it latest |
-| `make beta` | Require a clean `main` branch, push a timestamped beta tag, and let CI build and publish it |
+| `make build` | Build debug server, CLI, and agent binaries for the local platform and all eight supported platforms |
+| `make test` | Run Go vet, staticcheck, govulncheck, shell lint and formatting checks, unit tests with coverage, then the basic binary checks |
+| `make release` | Build production binaries for all eight platforms and create version, source archive, and checksum files in `releases/`; does not publish |
+| `make docker` | Build and load the host-platform container image locally; does not push |
 | `make clean` | Remove `binaries/` and `releases/` |
+| `make help` | List the available Makefile targets (also the default target) |
 
-`release-check` is an internal prerequisite of `release`; it rejects devel and
-prerelease versions before any build or cleanup starts.
-
-`make build` and `make local` both depend on `clean`, so each starts from an
-empty output directory.
+`make build` depends on `clean`, so each build starts with empty output
+directories. `make release` empties only `releases/` and builds production
+artifacts directly there without using or modifying `binaries/`.
 
 ### Build variables
 
@@ -101,9 +100,10 @@ the Docker image label; the server derives its displayed build date at runtime.
 `OFFICIAL_SITE` is optional and is never guessed from the project name or a
 domain. Self-hosted deployments leave it empty and use `--server`.
 
-Builds use `-trimpath` and `-s -w`, with `CGO_ENABLED=0` and
-`GOFLAGS=-buildvcs=false` — the latter because a bind-mounted `.git` with a
-mismatched UID makes `go build` fail inside the container.
+Debug builds keep symbols and DWARF, disable optimization and inlining, and do
+not use `-trimpath`. Production release builds use `-trimpath` and `-s -w`.
+Both use `CGO_ENABLED=0` and `GOFLAGS=-buildvcs=false` inside the toolchain
+container.
 
 ## Testing
 
@@ -126,6 +126,17 @@ service-manager integration in Incus, and browser tests run through
 `tests/e2e.sh`. The E2E and Incus suites are not run by `make test`. The test
 scripts accept `BINDIR` and `RELDIR` so their build artifacts can be directed
 to temporary output directories.
+
+`tests/incus.sh` builds Linux debug binaries directly inside
+`casjaysdev/go:latest`, then installs the server into a throwaway Debian
+Trixie Incus system container and checks service startup, API access, and the
+client and agent. It requires both Docker and Incus. Use `--port PORT` to
+change the service port, `--keep` to retain the container for inspection, or
+`--color auto|yes|no` to control output. `CASHP_INCUS_IMAGE`,
+`CASHP_GO_IMAGE`, and `CASHP_STARTUP_TIMEOUT` configure its container image,
+build image, and startup wait; `BINDIR` and `RELDIR` select host build output
+directories. Run `./tests/incus.sh --help` for the complete option and
+environment list.
 
 Coverage profiles are written to a temporary directory under
 `$TMPDIR/{project_org}/{internal_name}-XXXXXX`, never into the repository.

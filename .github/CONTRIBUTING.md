@@ -7,7 +7,6 @@ and Docker are required. Python and the packages in `docs/requirements.txt`
 are needed to build the documentation.
 
 ```sh
-make local
 make build
 make test
 python3 -m pip install -r docs/requirements.txt
