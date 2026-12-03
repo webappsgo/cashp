@@ -16,10 +16,13 @@ honor the configured base path where one is set.
 | Data protection contact | `/server/dpo` | Data protection officer contact information when configured |
 | Contact | `/server/contact` | Contact and report submissions |
 | Help | `/server/help` | Public help and registered guides |
+| MCP connection guide | `/server/help/mcp` | Instructions for connecting to the Streamable HTTP MCP endpoint |
 | Terms | `/server/terms` | Terms of service |
 | Security | `/server/security` | Security contacts and coordinated disclosure instructions |
 | Disclosure policy | `/server/security/policy` | Vulnerability disclosure scope and policy |
 | Researcher acknowledgements | `/server/security/thanks` | Published security acknowledgements |
+| OpenAPI explorer | `/server/docs/swagger` | Interactive API documentation |
+| GraphQL explorer | `/server/docs/graphql` | Query-only API explorer |
 
 Security report status links use `/server/security/report/{tracking_id}` and a
 private status token. See [Security](security.md) for the encrypted report and
@@ -30,8 +33,9 @@ The server also serves the privacy-preference pages and actions under
 `/server/preferences`, theme and consent actions under `/server/theme` and
 `/server/consent`, and the conditional California privacy choice at
 `/server/ccpa`. Public static and discovery resources include `/robots.txt`,
-`/sitemap.xml`, `/offline.html`, `/manifest.json`, `/sw.js`, and the documented
-well-known files; see [Integrations](integrations.md).
+`/sitemap.xml`, `/manifest.json`, `/sw.js`, and the documented well-known
+files; see [Integrations](integrations.md). The worker synthesizes its translated
+offline fallback, so there is no `/offline.html` route.
 
 The privacy page describes the current instance's data handling, cookie
 categories, sharing, retention, third-party services, and contact options.
@@ -49,6 +53,24 @@ The banner's Manage Preferences link opens a native dialog when JavaScript is
 available. Without JavaScript, the same link opens the privacy page's inline
 preferences form. The selected analytics provider is automatically listed in
 the privacy disclosures alongside manually configured third-party services.
+
+## Offline use and app updates
+
+The Help page contains browser-specific installation instructions. When the
+browser supports an install prompt, its Install button appears in that section;
+the site does not show install prompts elsewhere. The service worker is
+optional and does not change the server-rendered, no-JavaScript page flows.
+
+Offline copies are limited to public pages that do not contain visitor-specific
+or signed-in data. The cached copy follows the page's theme, language, and
+consent choices. Other pages use a translated offline message. Forms are not
+saved or submitted while offline; retry them after reconnecting.
+
+An installed app shows an update banner with Update now and Later actions when
+a new service worker is ready. A regular browser tab does not show that banner.
+When an API response identifies a newer server build, the page completes the
+current request before refreshing; an edited form gets a reload control so the
+page does not discard those changes.
 
 ## Sign-in and account pages
 

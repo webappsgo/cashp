@@ -25,6 +25,7 @@ generates its OpenAPI contract from registered routes.
 - User, organization, and API-token management
 - Hosting, database, workload, billing, and support management
 - Scheduling, backups, notifications, metrics, GeoIP, and updates
+- Installable PWA with offline copies of eligible public pages
 - Tor hidden-service support and optional I2P hosting
 - Static server, client, and remote-agent binaries
 
@@ -133,19 +134,3 @@ you acknowledge these limitations.
 
 CasHp is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for the
 full text.
-
-- **No Warranty**: The authors are not responsible for damages, data loss, or
-  issues arising from use of this software.
-- **Not Professional Advice**: This software does not constitute legal,
-  financial, medical, or other professional advice.
-- **Third-Party Services**: External APIs and services have separate terms of
-  service.
-- **Security**: No software is guaranteed to be free of vulnerabilities.
-- **Production Use**: Evaluate thoroughly before deploying in production.
-
-By using this software, you acknowledge that you have read and understood this
-disclaimer.
-
-## License
-
-MIT — see [LICENSE.md](LICENSE.md).

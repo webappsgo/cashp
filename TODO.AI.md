@@ -21,6 +21,7 @@ PART 0. AI.md itself is read-only; template defects belong only in
 
 ## P1 — Required product features and operations
 
+- [ ] Complete offline support to PART 16: public-page variant eligibility and headers, translated synthesized fallback, variant-keyed Cache API storage, bounded network waits, guaranteed responses, and worker update handover.
 - [ ] Implement the server `--maintenance` command parser, authorization gates, typed confirmations, and every documented subcommand; help currently advertises commands that `parseFlags` cannot accept (PARTS 8, 11, 22–25).
 - [ ] Verify and complete TLS/ACME, email and notifications, internal scheduling, GeoIP, metrics, backup/restore, and updates (PARTS 15, 18–23), including the email-only `notifications.update_available` setting and once-per-version admin WebUI delivery.
 - [ ] Verify and complete privilege/service management for every required platform and init system, including the documented permanent-root exception (PARTS 24–25).

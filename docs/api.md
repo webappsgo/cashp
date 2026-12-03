@@ -78,6 +78,11 @@ shape and supports queries only, MCP uses JSON-RPC 2.0, and file routes return
 their documented bytes and content type. Paginated responses include the
 `pagination` object; the default page size is 250.
 
+API responses include the public `X-Build` header with the running build stamp.
+Browser clients use it to detect a deployment and refresh after the current
+action completes. The header contains version and commit metadata, not a
+credential.
+
 For API routes, responses default to JSON. `.txt` suffixes and
 `Accept: text/plain` request plain text; an explicit
 `Accept: application/json` takes priority over client detection. HTTP tools
@@ -169,7 +174,9 @@ tickets, drafts, messages, status, and attachments; chats; knowledge-base
 articles and feedback; agent queues, ticket/chat handling, canned responses,
 and support mode; plus administration of settings, service levels, departments,
 categories, agents, canned responses, and reports. The complete live method and
-path inventory is available from the generated OpenAPI document.
+path inventory is available from the generated OpenAPI document. The public
+`GET /support/chats` API returns live-chat availability; starting or reading a
+conversation uses separate chat routes.
 
 ## Managed database routes
 
@@ -270,3 +277,8 @@ and `/server/docs/graphql` on a running development instance.
 The route list above groups the public API by feature. The generated OpenAPI
 document includes the complete method and path inventory registered by the
 running server.
+
+GraphQL is query-only. Its public read fields are derived from the mounted API
+routes and their response schemas; object and list results are typed, while
+dynamic maps are returned as sorted key/value entries. The `{ok,data}` REST
+envelope is omitted from a GraphQL field result.

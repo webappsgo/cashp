@@ -35,6 +35,11 @@ can be reset to its built-in United States text. The
 running server's route list and settings schema are authoritative for the
 configured build.
 
+Feature-dependent panel sections also cover billing, user and organization
+moderation, user invitations, identity providers, metrics and compliance,
+blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
+section appears only when its feature is enabled.
+
 Privacy and consent settings have a dedicated page at
 `/server/{admin_path}/privacy`. It edits the consent notice, policy link and
 version, button labels and position, cookie-category descriptions and offered

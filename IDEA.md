@@ -594,7 +594,7 @@ returns a file export.
 | `/api/{api_version}/support/tickets/{id}/reopen` | POST | Ticket owner | Reopen ticket | Empty body → updated ticket | — |
 | `/api/{api_version}/support/tickets/{id}/attachments` | POST | Ticket owner or support agent | Upload attachment | Multipart file → attachment metadata | — |
 | `/api/{api_version}/support/attachments/{id}` | GET | Attachment owner or support agent | Download attachment | Empty body → file | - (Authenticated) |
-| `/api/{api_version}/support/chats` | GET | Public or authenticated | List caller chats | Empty body → chat list | supportChats |
+| `/api/{api_version}/support/chats` | GET | Public or authenticated | Read live chat availability | Empty body → availability details | supportChats |
 | `/api/{api_version}/support/chats` | POST | Public or authenticated | Start chat | Initial message → chat | — |
 | `/api/{api_version}/support/chats/{id}` | GET | Chat participant or support agent | Read chat | Empty body → chat and messages | - (Authenticated) |
 | `/api/{api_version}/support/chats/{id}/messages` | POST | Chat participant or support agent | Send chat message | Message → appended message | — |
