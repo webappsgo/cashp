@@ -63,6 +63,11 @@ server:
   i2p:
     enabled: false
     expose: false
+  notifications:
+    webui:
+      position: top-right
+      duration: 3
+      warning_duration: 5
 web:
   ui:
     theme: dark
@@ -72,7 +77,9 @@ Tor has no enable toggle: a detected Tor binary starts the hidden service.
 I2P is opt-in on bare metal and virtual machines and defaults on in a
 container. The example above explicitly disables I2P.
 
-The schema includes listener and URL detection, TLS, request limits, trusted
+The notification settings control toast position and auto-dismiss time. Set
+either duration to `0` to require manual dismissal; errors always require
+manual dismissal. The schema includes listener and URL detection, TLS, request limits, trusted
 proxies, sessions, rate limits, security, privacy, database, logging,
 scheduler, backup, compliance, updates, metrics, GeoIP, notifications,
 maintenance, feature, user, organization, I2P, web UI, and CORS settings. The

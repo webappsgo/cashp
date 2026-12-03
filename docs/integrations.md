@@ -56,6 +56,9 @@ instance; use a configured instance URL when following these runtime paths.
 
 The notification service loads channel configuration from `server.yml` and
 detects an available SMTP relay at startup when no host is configured. The
+`server.notifications.webui` settings control toast position and the success,
+info, and warning auto-dismiss durations; `0` disables auto-dismiss. Errors
+always require manual dismissal. The
 built-in scheduler persists job state in the server database. Registered jobs
 include TLS renewal, GeoIP updates, update checks, session and token cleanup,
 log rotation, database health checks, and the notification, billing, and

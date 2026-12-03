@@ -62,12 +62,13 @@ Everything is overridable on the command line.
 |---|---|
 | `VERSION` | `VERSION` environment/command value, then non-empty `release.txt`, then the short Git commit, then `devel` outside Git |
 | `PLATFORMS` | `linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64 freebsd/amd64 freebsd/arm64` |
-| `BINDIR` | `binaries` |
-| `RELDIR` | `releases` |
+| `PROJECT_TMP_DIR` | `$TMPDIR/{org}/{internal_name}` or `$HOME/.local/tmp/{org}/{internal_name}` |
+| `BINDIR` | `$PROJECT_TMP_DIR/go/bin` |
+| `RELDIR` | `$PROJECT_TMP_DIR/go/release` |
 | `REGISTRY` | `ghcr.io/{org}/{project}` |
-| `GO_CACHE` | `$(HOME)/go/pkg/mod` |
-| `GO_BUILD` | `$(HOME)/.cache/go-build/{project}` |
-| `DOCKER_MEM` | `4g` |
+| `GO_CACHE` | `$PROJECT_TMP_DIR/go/mod` |
+| `GO_BUILD` | `$PROJECT_TMP_DIR/go/build` |
+| `DOCKER_MEM` | `8g` |
 | `DOCKER_CPUS` | `2` |
 
 `PROJECT_NAME`, `PROJECT_ORG`, and `INTERNAL_NAME` are read from `IDEA.md`
@@ -124,19 +125,28 @@ tests will not pass.
 developer-initiated checks: `tests/incus.sh` exercises operating-system and
 service-manager integration in Incus, and browser tests run through
 `tests/e2e.sh`. The E2E and Incus suites are not run by `make test`. The test
-scripts accept `BINDIR` and `RELDIR` so their build artifacts can be directed
-to temporary output directories.
+scripts accept `BINDIR` and `RELDIR` where supported so their build artifacts
+can be directed to project-scoped temporary output directories. The Incus
+script writes binaries and Go caches under `$PROJECT_TMP_DIR/go/` by default
+and stores run logs under `$PROJECT_TMP_DIR/runs/`.
 
 `tests/incus.sh` builds Linux debug binaries directly inside
-`casjaysdev/go:latest`, then installs the server into a throwaway Debian
-Trixie Incus system container and checks service startup, API access, and the
-client and agent. It requires both Docker and Incus. Use `--port PORT` to
-change the service port, `--keep` to retain the container for inspection, or
-`--color auto|yes|no` to control output. `CASHP_INCUS_IMAGE`,
-`CASHP_GO_IMAGE`, and `CASHP_STARTUP_TIMEOUT` configure its container image,
-build image, and startup wait; `BINDIR` and `RELDIR` select host build output
-directories. Run `./tests/incus.sh --help` for the complete option and
-environment list.
+`casjaysdev/go:latest`, then installs the server into throwaway Debian Trixie
+systemd and Alpine OpenRC Incus system containers and checks service startup,
+API access, and the client and agent. It requires both Docker and Incus. Pass
+`systemd`, `openrc`, or `all` as the optional positional argument to select
+the init system; the default is `all`. For example, run
+`./tests/incus.sh openrc` to test only OpenRC. Use `--port PORT` to change the
+service port, `--keep` to retain each container for inspection, `--debug` or
+`DEBUG=true` to show sanitized progress diagnostics, and
+`--color auto|yes|no` to control output. `CASHP_INCUS_IMAGE` and
+`CASHP_INCUS_OPENRC_IMAGE` select the Debian Trixie and Alpine images;
+`CASHP_GO_IMAGE` selects the build image and `CASHP_STARTUP_TIMEOUT` sets the
+container startup wait. `PROJECT_TMP_DIR` sets the absolute temporary output
+root; `BINDIR`, `GO_CACHE`, and `GO_BUILD` override its binary and cache
+locations. `INIT_SYSTEM` selects the init system when no positional argument
+is given, and `CASHP_KEEP_CONTAINER=true` keeps the test containers. Run
+`./tests/incus.sh --help` for every option and environment variable.
 
 Coverage profiles are written to a temporary directory under
 `$TMPDIR/{project_org}/{internal_name}-XXXXXX`, never into the repository.
