@@ -9,6 +9,7 @@ PART 0. AI.md itself is read-only; template defects belong only in
 
 - [ ] Verify and complete core configuration, path security, runtime modes, startup validation, and binary behavior (PARTS 4–8, 12).
 - [ ] Verify and complete authentication, authorization, tenant isolation, credential handling, `app_secrets` consumption and rotation, database access, cluster behavior, rate limiting, and error/logging controls (PARTS 9–11).
+- [ ] Complete cluster join end to end: persist/synchronize all shared area YAML and assets in the remote database, wire the admin identity/settings and one-time token pages to the new routes, and verify file/database rollback plus restart/heartbeat behavior (PART 10, PART 11 Join Cluster Flow).
 - [ ] Audit the duplicated `src/admin` and `src/auth` schema and account/session code, then unify schema ownership and runtime flows with the canonical Server Admin account/session contract (PARTS 10–11); do not assume the DDL itself is incompatible without evidence.
 - [ ] Implement PART 34 external identity authentication: multiple OIDC, LDAP, and SAML providers, the specified login/onboarding/session flows, admin provider management, and every documented route; SPEC.md activates PART 34 as REQUIRED.
 - [ ] Verify and complete API route behavior, content negotiation, health/version endpoints, OpenAPI/GraphQL parity, and endpoint integration coverage (PARTS 13–14, 29).
