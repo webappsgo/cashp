@@ -22,7 +22,7 @@ PART 0. AI.md itself is read-only; template defects belong only in
 ## P1 — Required product features and operations
 
 - [ ] Implement the server `--maintenance` command parser, authorization gates, typed confirmations, and every documented subcommand; help currently advertises commands that `parseFlags` cannot accept (PARTS 8, 11, 22–25).
-- [ ] Verify and complete TLS/ACME, email and notifications, internal scheduling, GeoIP, metrics, backup/restore, and updates (PARTS 15, 18–23).
+- [ ] Verify and complete TLS/ACME, email and notifications, internal scheduling, GeoIP, metrics, backup/restore, and updates (PARTS 15, 18–23), including the email-only `notifications.update_available` setting and once-per-version admin WebUI delivery.
 - [ ] Verify and complete privilege/service management for every required platform and init system, including the documented permanent-root exception (PARTS 24–25).
 - [ ] Verify and complete the required `cashp-cli` and optional `cashp-agent`, including command/API parity, authentication, terminal behavior, and platform builds (PART 33).
 - [ ] Verify and complete Tor auto-detection/hidden service and opt-in I2P behavior with overlay-network security and privacy requirements (PART 32).
@@ -40,5 +40,5 @@ PART 0. AI.md itself is read-only; template defects belong only in
 - [ ] Bring README, MkDocs/ReadTheDocs, operator/admin/API/integration/security/CLI docs, generated API references, and examples into sync with implemented behavior (PARTS 3, 14, 30).
 - [ ] Complete translation parity, locale selection, pluralization, accessibility, and server/client text coverage (PART 31).
 - [ ] Maintain aggregate unit coverage at or above AI.md's 60% gate and reach 100% coverage for all HTTP endpoints. Focused locale catalog and referenced-key validation now pass; aggregate coverage and endpoint coverage remain unverified.
-- [ ] Reconcile IDEA.md with AI.md and actual behavior; ensure root instruction files and all 14 `.claude/rules/` files accurately load/summarize the authoritative spec.
+- [ ] Reconcile IDEA.md with AI.md and actual behavior; add the required GraphQL field or explicit exclusion reason to every route-inventory read, and ensure root instruction files and all 14 `.claude/rules/` files accurately load/summarize the authoritative spec.
 - [ ] Complete the AI.md FINAL CHECKPOINT, required unit/route/accessibility/security/E2E validation, documentation checks, and provider workflow validation; resolve every failure.
