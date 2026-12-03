@@ -21,7 +21,7 @@ On every new conversation or after context compaction:
 
 - Server: `cashp`.
 - Required client: `cashp-cli`.
-- Agent: `cashp-agent` (optional by AI.md; implemented only when IDEA.md requires it).
+- Agent: `cashp-agent` (enabled by IDEA.md's `Component: agent` marker).
 - Project/org: `cashp` / `webappsgo`.
 - Frozen internal name/org: `cashp` / `webappsgo`.
 - Admin URL root: `/server/{admin_path}` (default `administration`).

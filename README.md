@@ -10,7 +10,7 @@
 CasHp is a self-hosted hosting control panel for websites, applications,
 containers, virtual machines, email, DNS, databases, security, backups,
 monitoring, and support. It includes the `cashp` server, the required
-`cashp-cli` companion, and the optional `cashp-agent` for remote machines.
+`cashp-cli` companion, and the `cashp-agent` for remote monitoring.
 Product scope and behavior are defined in [IDEA.md](IDEA.md); [AI.md](AI.md)
 is the read-only implementation specification.
 
@@ -26,7 +26,7 @@ generates its OpenAPI contract from registered routes.
 - Hosting, database, workload, billing, and support management
 - Scheduling, backups, notifications, metrics, GeoIP, and updates
 - Tor hidden-service support and optional I2P hosting
-- Static server, client, and optional remote-agent binaries
+- Static server, client, and remote-agent binaries
 
 The embedded language catalogs support English, Spanish, French, German,
 Italian, Arabic, Japanese, and Chinese. The server's `available_languages`
@@ -58,7 +58,7 @@ before deploying.
 ## Client
 
 `cashp-cli` is the command-line companion for interacting with a CasHp server.
-`cashp-agent` is an optional service for remote machines and connects outbound
+`cashp-agent` is a service for remote machines and connects outbound
 to the configured server. `make build` builds all three binaries for the local
 platform and all eight supported platforms. See the [CLI reference](docs/cli.md)
 and run each binary with `--help` for its supported commands and options.

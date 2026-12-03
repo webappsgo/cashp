@@ -1,7 +1,7 @@
 # Command-line Reference
 
 CasHp builds three binaries: `cashp` (server), `cashp-cli` (client), and
-`cashp-agent` (optional remote agent). Each binary accepts `--help` and
+`cashp-agent` (remote monitoring agent). Each binary accepts `--help` and
 `--version`; its help output is the definitive command list for that build.
 
 ## Server: `cashp`
@@ -86,7 +86,7 @@ the nonzero codes returned by client commands.
 | `-v`, `--version` | Print version |
 | `--shell completions [SHELL]`, `--shell init [SHELL]` | Print shell integration |
 | `--config DIR`, `--data DIR`, `--log DIR` | Set agent directories |
-| `--server URL`, `--token TOKEN`, `--org SLUG` | Set enrollment and connection details |
+| `--server URL`, `--token-file PATH`, `--org SLUG` | Set enrollment and connection details; use `-` to read the token from standard input |
 | `--mode MODE`, `--debug`, `--color MODE`, `--lang CODE` | Configure runtime and output |
 | `--status` | Show agent health |
 | `--service CMD` | Install, uninstall, start, stop, restart, or inspect the agent service |

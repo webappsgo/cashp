@@ -3,7 +3,7 @@
 CasHp is a self-hosted hosting control panel for web hosting, applications,
 containers, virtual machines, email, DNS, databases, security, backups,
 monitoring, and support. It runs as a Go server and includes the required
-`cashp-cli` companion plus the optional `cashp-agent` for remote machines.
+`cashp-cli` companion plus the `cashp-agent` for remote monitoring.
 
 The server renders its public pages and administration interface with Go
 templates. Features are available without JavaScript; browser scripts provide

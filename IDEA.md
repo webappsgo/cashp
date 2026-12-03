@@ -50,6 +50,8 @@ every host. `internal_org` defaults to `project_org` at first-time setup.
 
 In scope:
 
+Component: agent
+
 - **Web hosting**: multi-domain virtual hosts, multiple concurrent PHP
   versions (5.6 through latest), automatic Let's Encrypt SSL, git-based
   deploys, FTP/SFTP access.
@@ -504,375 +506,375 @@ organization-role checks are enforced by the route handler. JSON requests use
 resource-shaped request bodies and JSON success/error responses unless the route
 returns a file export.
 
-| Path | Method | Authentication | Purpose | Request → response summary |
-|---|---|---|---|---|
-| `/api/{api_version}/server/auth/register` | POST | Public | Register a user | Registration fields → created public user and session |
-| `/api/{api_version}/server/auth/check-name` | GET | Public | Check username availability | `name` query → availability result |
-| `/api/{api_version}/server/auth/login` | POST | Public | Authenticate a user | Login credentials and optional TOTP → session token and public user |
-| `/api/{api_version}/server/auth/logout` | POST | Authenticated | End the current session | Empty body → success |
-| `/api/{api_version}/server/auth/password/forgot` | POST | Public | Request password recovery | Email → privacy-preserving success |
-| `/api/{api_version}/server/auth/password/reset` | POST | Public recovery token | Reset a password | Recovery token and new password → success |
-| `/api/{api_version}/server/auth/verify` | POST | Public verification token | Verify an email address | Verification token → public user |
-| `/api/{api_version}/server/auth/invite/accept` | POST | Public invitation token | Accept an organization invitation | Invitation token and account details → user and membership |
-| `/api/{api_version}/users` | GET | Authenticated | Read current account | Empty body → public user |
-| `/api/{api_version}/users` | PATCH | Authenticated | Update current account | Profile fields → updated public user |
-| `/api/{api_version}/users` | DELETE | Authenticated | Delete current account | Confirmation fields → success |
-| `/api/{api_version}/users/password` | POST | Authenticated | Change password | Current and new passwords → success and rotated session |
-| `/api/{api_version}/users/sessions` | GET | Authenticated | List user sessions | Empty body → session list |
-| `/api/{api_version}/users/sessions/{id}` | DELETE | Authenticated | Revoke one session | Empty body → success |
-| `/api/{api_version}/users/sessions` | DELETE | Authenticated | Revoke all sessions | Empty body → success |
-| `/api/{api_version}/users/tokens` | GET | Authenticated | List personal API tokens | Empty body → token metadata list |
-| `/api/{api_version}/users/tokens` | POST | Authenticated | Create personal API token | Token name and scopes → token metadata and one-time secret |
-| `/api/{api_version}/users/tokens/{id}` | DELETE | Authenticated | Revoke personal API token | Empty body → success |
-| `/api/{api_version}/users/security/totp` | POST | Authenticated | Begin TOTP enrollment | Empty body → secret and provisioning URI |
-| `/api/{api_version}/users/security/totp` | PUT | Authenticated | Confirm TOTP enrollment | TOTP code → recovery codes |
-| `/api/{api_version}/users/security/totp` | DELETE | Authenticated | Disable TOTP | Password and code → success |
-| `/api/{api_version}/orgs` | GET | Authenticated | List memberships | Empty body → organization list |
-| `/api/{api_version}/orgs` | POST | Authenticated | Create organization | Organization fields → created organization |
-| `/api/{api_version}/orgs/{slug}` | GET | Organization visibility policy | Read organization | Empty body → visible organization |
-| `/api/{api_version}/orgs/{slug}` | PATCH | Organization admin | Update organization | Organization fields → updated organization |
-| `/api/{api_version}/orgs/{slug}` | DELETE | Organization owner | Delete organization | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/members` | GET | Organization member | List members | Empty body → member list |
-| `/api/{api_version}/orgs/{slug}/members` | POST | Organization admin | Add member | Username and role → membership |
-| `/api/{api_version}/orgs/{slug}/members/{id}` | PATCH | Organization admin | Change member role | Role → updated membership |
-| `/api/{api_version}/orgs/{slug}/members/{id}` | DELETE | Organization admin | Remove member | Empty body → success |
-| `/api/{api_version}/orgs/{slug}/transfer` | POST | Organization owner | Transfer ownership | New owner → updated organization |
-| `/api/{api_version}/orgs/{slug}/invites` | GET | Organization admin | List invitations | Empty body → invitation list |
-| `/api/{api_version}/orgs/{slug}/invites` | POST | Organization admin | Create invitation | Email and role → invitation and one-time code |
-| `/api/{api_version}/orgs/{slug}/invites/{id}` | DELETE | Organization admin | Revoke invitation | Empty body → success |
-| `/api/{api_version}/orgs/{slug}/tokens` | GET | Organization admin | List organization tokens | Empty body → token metadata list |
-| `/api/{api_version}/orgs/{slug}/tokens` | POST | Organization admin | Create organization token | Name and scopes → metadata and one-time secret |
-| `/api/{api_version}/orgs/{slug}/tokens/{id}` | DELETE | Organization admin | Revoke organization token | Empty body → success |
-| `/api/{api_version}/users/domains` | GET | Authenticated | List user domains | Empty body → domain list |
-| `/api/{api_version}/users/domains` | POST | Authenticated | Add user domain | Hostname → domain and verification instructions |
-| `/api/{api_version}/users/domains/{domain}` | GET | Authenticated owner | Read domain | Empty body → domain status |
-| `/api/{api_version}/users/domains/{domain}` | DELETE | Authenticated owner | Delete domain | Empty body → success |
-| `/api/{api_version}/users/domains/{domain}/verify` | POST | Authenticated owner | Verify user domain | Empty body → verification result |
-| `/api/{api_version}/users/domains/dns-providers` | GET | Authenticated | List DNS providers available for custom-domain certificates | Empty body → provider identifiers |
-| `/api/{api_version}/users/domains/{domain}/dns` | GET | Authenticated owner | Read DNS configuration instructions | Empty body → required DNS records |
-| `/api/{api_version}/users/domains/{domain}/ssl` | GET | Authenticated owner | Read custom-domain certificate status | Empty body → certificate status |
-| `/api/{api_version}/users/domains/{domain}/ssl` | POST | Authenticated owner | Configure custom-domain SSL | Provider and credentials → certificate request result |
-| `/api/{api_version}/users/domains/{domain}/ssl/renew` | POST | Authenticated owner | Request custom-domain certificate renewal | Empty body → renewal result |
-| `/api/{api_version}/orgs/{slug}/domains` | GET | Organization admin | List organization domains | Empty body → domain list |
-| `/api/{api_version}/orgs/{slug}/domains` | POST | Organization admin | Add organization domain | Hostname → domain and verification instructions |
-| `/api/{api_version}/orgs/{slug}/domains/{domain}` | GET | Organization admin | Read domain | Empty body → domain status |
-| `/api/{api_version}/orgs/{slug}/domains/{domain}` | DELETE | Organization admin | Delete domain | Empty body → success |
-| `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | POST | Organization admin | Verify organization domain | Empty body → verification result |
-| `/api/{api_version}/orgs/{slug}/domains/dns-providers` | GET | Organization admin | List DNS providers available for custom-domain certificates | Empty body → provider identifiers |
-| `/api/{api_version}/orgs/{slug}/domains/{domain}/dns` | GET | Organization admin | Read DNS configuration instructions | Empty body → required DNS records |
-| `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl` | GET | Organization admin | Read custom-domain certificate status | Empty body → certificate status |
-| `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl` | POST | Organization admin | Configure custom-domain SSL | Provider and credentials → certificate request result |
-| `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl/renew` | POST | Organization admin | Request custom-domain certificate renewal | Empty body → renewal result |
-| `/api/{api_version}/orgs/{slug}/billing` | GET | Organization billing access | Read billing overview | Empty body → subscription and balance |
-| `/api/{api_version}/orgs/{slug}/billing/plans` | GET | Organization billing access | List plans | Empty body → available plans |
-| `/api/{api_version}/orgs/{slug}/billing/subscribe` | POST | Organization billing admin | Subscribe to plan | Plan and payment details → subscription |
-| `/api/{api_version}/orgs/{slug}/billing/cancel` | POST | Organization billing admin | Cancel subscription | Cancellation choice → subscription |
-| `/api/{api_version}/orgs/{slug}/billing/resume` | POST | Organization billing admin | Resume subscription | Empty body → subscription |
-| `/api/{api_version}/orgs/{slug}/billing/account` | POST | Organization billing admin | Update billing account | Billing contact/tax fields → updated account |
-| `/api/{api_version}/orgs/{slug}/billing/invoices` | GET | Organization billing access | List invoices | Pagination → invoice list |
-| `/api/{api_version}/orgs/{slug}/billing/invoices/{id}` | GET | Organization billing access | Read invoice | Empty body → invoice |
-| `/api/{api_version}/orgs/{slug}/billing/invoices/{id}/pay` | POST | Organization billing admin | Pay invoice | Payment method → updated invoice |
-| `/api/{api_version}/orgs/{slug}/billing/usage` | GET | Organization billing access | Read usage | Period query → usage records |
-| `/api/{api_version}/orgs/{slug}/billing/payment-methods` | GET | Organization billing access | List payment methods | Empty body → payment method metadata |
-| `/api/{api_version}/orgs/{slug}/billing/payment-methods` | POST | Organization billing admin | Add payment method | Provider token → payment method metadata |
-| `/api/{api_version}/orgs/{slug}/billing/payment-methods/{id}/remove` | POST | Organization billing admin | Remove payment method | Empty body → success |
-| `/api/{api_version}/orgs/{slug}/billing/payment-methods/{id}/default` | POST | Organization billing admin | Set default payment method | Empty body → updated payment method |
-| `/api/{api_version}/orgs/{slug}/billing/export` | GET | Organization billing admin | Export billing records | Format/period query → downloadable export |
-| `/api/{api_version}/support` | GET | Public or authenticated | Read support landing content | Empty body → rendered/negotiated support content |
-| `/api/{api_version}/support/bot-sessions` | POST | Public or authenticated | Send support bot message | Message and session context → response and choices |
-| `/api/{api_version}/support/bot-sessions/{id}/feedback` | POST | Session owner | Rate bot response | Rating → feedback result |
-| `/api/{api_version}/support/bot-sessions/{id}/escalations` | POST | Session owner | Escalate to support | Issue details → ticket reference |
-| `/api/{api_version}/support/tickets` | GET | Ticket owner or support agent | List tickets | Filters/page → ticket list |
-| `/api/{api_version}/support/tickets/{id}` | GET | Ticket owner or support agent | Read ticket | Empty body → ticket and messages |
-| `/api/{api_version}/support/tickets/{id}/edit` | GET | Ticket owner | Read ticket edit form data | Empty body → ticket draft |
-| `/api/{api_version}/support/tickets/{id}/draft` | POST | Ticket owner | Save ticket draft | Draft fields → saved draft |
-| `/api/{api_version}/support/tickets/{id}` | POST | Ticket owner | Submit ticket | Subject/category/body → ticket |
-| `/api/{api_version}/support/tickets/{id}/messages` | POST | Ticket owner | Reply to ticket | Message → appended message |
-| `/api/{api_version}/support/tickets/{id}/close` | POST | Ticket owner | Close ticket | Empty body → updated ticket |
-| `/api/{api_version}/support/tickets/{id}/reopen` | POST | Ticket owner | Reopen ticket | Empty body → updated ticket |
-| `/api/{api_version}/support/tickets/{id}/attachments` | POST | Ticket owner or support agent | Upload attachment | Multipart file → attachment metadata |
-| `/api/{api_version}/support/attachments/{id}` | GET | Attachment owner or support agent | Download attachment | Empty body → file |
-| `/api/{api_version}/support/chats` | GET | Public or authenticated | List caller chats | Empty body → chat list |
-| `/api/{api_version}/support/chats` | POST | Public or authenticated | Start chat | Initial message → chat |
-| `/api/{api_version}/support/chats/{id}` | GET | Chat participant or support agent | Read chat | Empty body → chat and messages |
-| `/api/{api_version}/support/chats/{id}/messages` | POST | Chat participant or support agent | Send chat message | Message → appended message |
-| `/api/{api_version}/support/chats/{id}/close` | POST | Chat participant or support agent | Close chat | Empty body → updated chat |
-| `/api/{api_version}/support/kb` | GET | Public | List knowledge-base articles | Search/page → article list |
-| `/api/{api_version}/support/kb/{slug}` | GET | Public | Read knowledge-base article | Empty body → article |
-| `/api/{api_version}/support/kb/{slug}/feedback` | POST | Public or authenticated | Rate article | Rating → feedback result |
-| `/api/{api_version}/support/agents/queue` | GET | Support agent | Read ticket queue | Filters/page → queue |
-| `/api/{api_version}/support/agents/metrics` | GET | Support agent | Read support metrics | Period → aggregate metrics |
-| `/api/{api_version}/support/agents/support-mode` | GET | Support agent | Read support mode | Empty body → mode state |
-| `/api/{api_version}/support/agents/support-mode/enter` | POST | Support agent | Enter support mode | Reason → mode state |
-| `/api/{api_version}/support/agents/support-mode/exit` | POST | Support agent | Exit support mode | Empty body → mode state |
-| `/api/{api_version}/support/agents/tickets/{id}` | GET | Support agent | Read assigned ticket | Empty body → ticket |
-| `/api/{api_version}/support/agents/tickets/{id}/claim` | POST | Support agent | Claim ticket | Empty body → ticket |
-| `/api/{api_version}/support/agents/tickets/{id}/assign` | POST | Support agent | Assign ticket | Agent ID → ticket |
-| `/api/{api_version}/support/agents/tickets/{id}/messages` | POST | Support agent | Reply to ticket | Message → appended message |
-| `/api/{api_version}/support/agents/tickets/{id}/status` | POST | Support agent | Change ticket status | Status → ticket |
-| `/api/{api_version}/support/agents/chats` | GET | Support agent | List agent chats | Filters/page → chat list |
-| `/api/{api_version}/support/agents/chats/{id}` | GET | Support agent | Read agent chat | Empty body → chat |
-| `/api/{api_version}/support/agents/chats/{id}/accept` | POST | Support agent | Accept chat | Empty body → chat |
-| `/api/{api_version}/support/agents/chats/{id}/messages` | POST | Support agent | Reply in chat | Message → appended message |
-| `/api/{api_version}/support/agents/chats/{id}/close` | POST | Support agent | Close agent chat | Empty body → chat |
-| `/api/{api_version}/support/agents/chats/{id}/escalate` | POST | Support agent | Escalate chat | Escalation details → ticket reference |
-| `/api/{api_version}/support/agents/articles` | GET | Support agent | List knowledge-base articles | Filters/page → article list |
-| `/api/{api_version}/support/agents/articles` | POST | Support agent | Create knowledge-base article | Article fields → article |
-| `/api/{api_version}/support/agents/articles/{id}/edit` | GET | Support agent | Read article edit data | Empty body → article |
-| `/api/{api_version}/support/agents/articles/{id}` | POST | Support agent | Update article | Article fields → updated article |
-| `/api/{api_version}/support/agents/articles/{id}/status` | POST | Support agent | Change article status | Status → article |
-| `/api/{api_version}/support/agents/canned-responses` | GET | Support agent | List canned responses | Empty body → response list |
-| `/api/{api_version}/support/agents/canned-responses` | POST | Support agent | Create canned response | Response fields → response |
-| `/api/{api_version}/support/agents/canned-responses/{id}` | PUT | Support agent | Update canned response | Response fields → updated response |
-| `/api/{api_version}/support/agents/canned-responses/{id}/delete` | POST | Support agent | Delete canned response | Empty body → success |
-| `/api/{api_version}/support/admin` | GET | Support administrator | Read support administration page data | Empty body → settings summary |
-| `/api/{api_version}/support/admin/settings` | POST | Support administrator | Update support settings | Settings fields → updated settings |
-| `/api/{api_version}/support/admin/sla-policies` | POST | Support administrator | Manage SLA policies | Policy fields → policy |
-| `/api/{api_version}/support/admin/departments` | POST | Support administrator | Manage departments | Department fields → department |
-| `/api/{api_version}/support/admin/categories` | POST | Support administrator | Manage ticket categories | Category fields → category |
-| `/api/{api_version}/support/admin/agents` | POST | Support administrator | Manage support agents | Agent fields → agent |
-| `/api/{api_version}/support/admin/canned-responses` | POST | Support administrator | Manage canned responses | Response fields → response |
-| `/api/{api_version}/support/admin/reports/{name}` | GET | Support administrator | Read report | Period/filter query → report data |
+| Path | Method | Authentication | Purpose | Request → response summary | GraphQL field |
+|---|---|---|---|---|---|
+| `/api/{api_version}/server/auth/register` | POST | Public | Register a user | Registration fields → created public user and session | — |
+| `/api/{api_version}/server/auth/check-name` | GET | Public | Check username availability | `name` query → availability result | serverAuthCheckName |
+| `/api/{api_version}/server/auth/login` | POST | Public | Authenticate a user | Login credentials and optional TOTP → session token and public user | — |
+| `/api/{api_version}/server/auth/logout` | POST | Authenticated | End the current session | Empty body → success | — |
+| `/api/{api_version}/server/auth/password/forgot` | POST | Public | Request password recovery | Email → privacy-preserving success | — |
+| `/api/{api_version}/server/auth/password/reset` | POST | Public recovery token | Reset a password | Recovery token and new password → success | — |
+| `/api/{api_version}/server/auth/verify` | POST | Public verification token | Verify an email address | Verification token → public user | — |
+| `/api/{api_version}/server/auth/invite/accept` | POST | Public invitation token | Accept an organization invitation | Invitation token and account details → user and membership | — |
+| `/api/{api_version}/users` | GET | Authenticated | Read current account | Empty body → public user | - (Authenticated) |
+| `/api/{api_version}/users` | PATCH | Authenticated | Update current account | Profile fields → updated public user | — |
+| `/api/{api_version}/users` | DELETE | Authenticated | Delete current account | Confirmation fields → success | — |
+| `/api/{api_version}/users/password` | POST | Authenticated | Change password | Current and new passwords → success and rotated session | — |
+| `/api/{api_version}/users/sessions` | GET | Authenticated | List user sessions | Empty body → session list | - (Authenticated) |
+| `/api/{api_version}/users/sessions/{id}` | DELETE | Authenticated | Revoke one session | Empty body → success | — |
+| `/api/{api_version}/users/sessions` | DELETE | Authenticated | Revoke all sessions | Empty body → success | — |
+| `/api/{api_version}/users/tokens` | GET | Authenticated | List personal API tokens | Empty body → token metadata list | - (Authenticated) |
+| `/api/{api_version}/users/tokens` | POST | Authenticated | Create personal API token | Token name and scopes → token metadata and one-time secret | — |
+| `/api/{api_version}/users/tokens/{id}` | DELETE | Authenticated | Revoke personal API token | Empty body → success | — |
+| `/api/{api_version}/users/security/totp` | POST | Authenticated | Begin TOTP enrollment | Empty body → secret and provisioning URI | — |
+| `/api/{api_version}/users/security/totp` | PUT | Authenticated | Confirm TOTP enrollment | TOTP code → recovery codes | — |
+| `/api/{api_version}/users/security/totp` | DELETE | Authenticated | Disable TOTP | Password and code → success | — |
+| `/api/{api_version}/orgs` | GET | Authenticated | List memberships | Empty body → organization list | - (Authenticated) |
+| `/api/{api_version}/orgs` | POST | Authenticated | Create organization | Organization fields → created organization | — |
+| `/api/{api_version}/orgs/{slug}` | GET | Organization visibility policy | Read organization | Empty body → visible organization | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}` | PATCH | Organization admin | Update organization | Organization fields → updated organization | — |
+| `/api/{api_version}/orgs/{slug}` | DELETE | Organization owner | Delete organization | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/members` | GET | Organization member | List members | Empty body → member list | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/members` | POST | Organization admin | Add member | Username and role → membership | — |
+| `/api/{api_version}/orgs/{slug}/members/{id}` | PATCH | Organization admin | Change member role | Role → updated membership | — |
+| `/api/{api_version}/orgs/{slug}/members/{id}` | DELETE | Organization admin | Remove member | Empty body → success | — |
+| `/api/{api_version}/orgs/{slug}/transfer` | POST | Organization owner | Transfer ownership | New owner → updated organization | — |
+| `/api/{api_version}/orgs/{slug}/invites` | GET | Organization admin | List invitations | Empty body → invitation list | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/invites` | POST | Organization admin | Create invitation | Email and role → invitation and one-time code | — |
+| `/api/{api_version}/orgs/{slug}/invites/{id}` | DELETE | Organization admin | Revoke invitation | Empty body → success | — |
+| `/api/{api_version}/orgs/{slug}/tokens` | GET | Organization admin | List organization tokens | Empty body → token metadata list | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/tokens` | POST | Organization admin | Create organization token | Name and scopes → metadata and one-time secret | — |
+| `/api/{api_version}/orgs/{slug}/tokens/{id}` | DELETE | Organization admin | Revoke organization token | Empty body → success | — |
+| `/api/{api_version}/users/domains` | GET | Authenticated | List user domains | Empty body → domain list | - (Authenticated) |
+| `/api/{api_version}/users/domains` | POST | Authenticated | Add user domain | Hostname → domain and verification instructions | — |
+| `/api/{api_version}/users/domains/{domain}` | GET | Authenticated owner | Read domain | Empty body → domain status | - (Authenticated) |
+| `/api/{api_version}/users/domains/{domain}` | DELETE | Authenticated owner | Delete domain | Empty body → success | — |
+| `/api/{api_version}/users/domains/{domain}/verify` | POST | Authenticated owner | Verify user domain | Empty body → verification result | — |
+| `/api/{api_version}/users/domains/dns-providers` | GET | Authenticated | List DNS providers available for custom-domain certificates | Empty body → provider identifiers | - (Authenticated) |
+| `/api/{api_version}/users/domains/{domain}/dns` | GET | Authenticated owner | Read DNS configuration instructions | Empty body → required DNS records | - (Authenticated) |
+| `/api/{api_version}/users/domains/{domain}/ssl` | GET | Authenticated owner | Read custom-domain certificate status | Empty body → certificate status | - (Authenticated) |
+| `/api/{api_version}/users/domains/{domain}/ssl` | POST | Authenticated owner | Configure custom-domain SSL | Provider and credentials → certificate request result | — |
+| `/api/{api_version}/users/domains/{domain}/ssl/renew` | POST | Authenticated owner | Request custom-domain certificate renewal | Empty body → renewal result | — |
+| `/api/{api_version}/orgs/{slug}/domains` | GET | Organization admin | List organization domains | Empty body → domain list | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/domains` | POST | Organization admin | Add organization domain | Hostname → domain and verification instructions | — |
+| `/api/{api_version}/orgs/{slug}/domains/{domain}` | GET | Organization admin | Read domain | Empty body → domain status | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/domains/{domain}` | DELETE | Organization admin | Delete domain | Empty body → success | — |
+| `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | POST | Organization admin | Verify organization domain | Empty body → verification result | — |
+| `/api/{api_version}/orgs/{slug}/domains/dns-providers` | GET | Organization admin | List DNS providers available for custom-domain certificates | Empty body → provider identifiers | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/domains/{domain}/dns` | GET | Organization admin | Read DNS configuration instructions | Empty body → required DNS records | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl` | GET | Organization admin | Read custom-domain certificate status | Empty body → certificate status | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl` | POST | Organization admin | Configure custom-domain SSL | Provider and credentials → certificate request result | — |
+| `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl/renew` | POST | Organization admin | Request custom-domain certificate renewal | Empty body → renewal result | — |
+| `/api/{api_version}/orgs/{slug}/billing` | GET | Organization billing access | Read billing overview | Empty body → subscription and balance | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/billing/plans` | GET | Organization billing access | List plans | Empty body → available plans | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/billing/subscribe` | POST | Organization billing admin | Subscribe to plan | Plan and payment details → subscription | — |
+| `/api/{api_version}/orgs/{slug}/billing/cancel` | POST | Organization billing admin | Cancel subscription | Cancellation choice → subscription | — |
+| `/api/{api_version}/orgs/{slug}/billing/resume` | POST | Organization billing admin | Resume subscription | Empty body → subscription | — |
+| `/api/{api_version}/orgs/{slug}/billing/account` | POST | Organization billing admin | Update billing account | Billing contact/tax fields → updated account | — |
+| `/api/{api_version}/orgs/{slug}/billing/invoices` | GET | Organization billing access | List invoices | Pagination → invoice list | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/billing/invoices/{id}` | GET | Organization billing access | Read invoice | Empty body → invoice | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/billing/invoices/{id}/pay` | POST | Organization billing admin | Pay invoice | Payment method → updated invoice | — |
+| `/api/{api_version}/orgs/{slug}/billing/usage` | GET | Organization billing access | Read usage | Period query → usage records | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/billing/payment-methods` | GET | Organization billing access | List payment methods | Empty body → payment method metadata | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/billing/payment-methods` | POST | Organization billing admin | Add payment method | Provider token → payment method metadata | — |
+| `/api/{api_version}/orgs/{slug}/billing/payment-methods/{id}/remove` | POST | Organization billing admin | Remove payment method | Empty body → success | — |
+| `/api/{api_version}/orgs/{slug}/billing/payment-methods/{id}/default` | POST | Organization billing admin | Set default payment method | Empty body → updated payment method | — |
+| `/api/{api_version}/orgs/{slug}/billing/export` | GET | Organization billing admin | Export billing records | Format/period query → downloadable export | - (Authenticated) |
+| `/api/{api_version}/support` | GET | Public or authenticated | Read support landing content | Empty body → rendered/negotiated support content | support |
+| `/api/{api_version}/support/bot-sessions` | POST | Public or authenticated | Send support bot message | Message and session context → response and choices | — |
+| `/api/{api_version}/support/bot-sessions/{id}/feedback` | POST | Session owner | Rate bot response | Rating → feedback result | — |
+| `/api/{api_version}/support/bot-sessions/{id}/escalations` | POST | Session owner | Escalate to support | Issue details → ticket reference | — |
+| `/api/{api_version}/support/tickets` | GET | Ticket owner or support agent | List tickets | Filters/page → ticket list | - (Authenticated) |
+| `/api/{api_version}/support/tickets/{id}` | GET | Ticket owner or support agent | Read ticket | Empty body → ticket and messages | - (Authenticated) |
+| `/api/{api_version}/support/tickets/{id}/edit` | GET | Ticket owner | Read ticket edit form data | Empty body → ticket draft | - (Authenticated) |
+| `/api/{api_version}/support/tickets/{id}/draft` | POST | Ticket owner | Save ticket draft | Draft fields → saved draft | — |
+| `/api/{api_version}/support/tickets/{id}` | POST | Ticket owner | Submit ticket | Subject/category/body → ticket | — |
+| `/api/{api_version}/support/tickets/{id}/messages` | POST | Ticket owner | Reply to ticket | Message → appended message | — |
+| `/api/{api_version}/support/tickets/{id}/close` | POST | Ticket owner | Close ticket | Empty body → updated ticket | — |
+| `/api/{api_version}/support/tickets/{id}/reopen` | POST | Ticket owner | Reopen ticket | Empty body → updated ticket | — |
+| `/api/{api_version}/support/tickets/{id}/attachments` | POST | Ticket owner or support agent | Upload attachment | Multipart file → attachment metadata | — |
+| `/api/{api_version}/support/attachments/{id}` | GET | Attachment owner or support agent | Download attachment | Empty body → file | - (Authenticated) |
+| `/api/{api_version}/support/chats` | GET | Public or authenticated | List caller chats | Empty body → chat list | supportChats |
+| `/api/{api_version}/support/chats` | POST | Public or authenticated | Start chat | Initial message → chat | — |
+| `/api/{api_version}/support/chats/{id}` | GET | Chat participant or support agent | Read chat | Empty body → chat and messages | - (Authenticated) |
+| `/api/{api_version}/support/chats/{id}/messages` | POST | Chat participant or support agent | Send chat message | Message → appended message | — |
+| `/api/{api_version}/support/chats/{id}/close` | POST | Chat participant or support agent | Close chat | Empty body → updated chat | — |
+| `/api/{api_version}/support/kb` | GET | Public | List knowledge-base articles | Search/page → article list | supportKb |
+| `/api/{api_version}/support/kb/{slug}` | GET | Public | Read knowledge-base article | Empty body → article | supportKbSlug |
+| `/api/{api_version}/support/kb/{slug}/feedback` | POST | Public or authenticated | Rate article | Rating → feedback result | — |
+| `/api/{api_version}/support/agents/queue` | GET | Support agent | Read ticket queue | Filters/page → queue | - (Authenticated) |
+| `/api/{api_version}/support/agents/metrics` | GET | Support agent | Read support metrics | Period → aggregate metrics | - (Authenticated) |
+| `/api/{api_version}/support/agents/support-mode` | GET | Support agent | Read support mode | Empty body → mode state | - (Authenticated) |
+| `/api/{api_version}/support/agents/support-mode/enter` | POST | Support agent | Enter support mode | Reason → mode state | — |
+| `/api/{api_version}/support/agents/support-mode/exit` | POST | Support agent | Exit support mode | Empty body → mode state | — |
+| `/api/{api_version}/support/agents/tickets/{id}` | GET | Support agent | Read assigned ticket | Empty body → ticket | - (Authenticated) |
+| `/api/{api_version}/support/agents/tickets/{id}/claim` | POST | Support agent | Claim ticket | Empty body → ticket | — |
+| `/api/{api_version}/support/agents/tickets/{id}/assign` | POST | Support agent | Assign ticket | Agent ID → ticket | — |
+| `/api/{api_version}/support/agents/tickets/{id}/messages` | POST | Support agent | Reply to ticket | Message → appended message | — |
+| `/api/{api_version}/support/agents/tickets/{id}/status` | POST | Support agent | Change ticket status | Status → ticket | — |
+| `/api/{api_version}/support/agents/chats` | GET | Support agent | List agent chats | Filters/page → chat list | - (Authenticated) |
+| `/api/{api_version}/support/agents/chats/{id}` | GET | Support agent | Read agent chat | Empty body → chat | - (Authenticated) |
+| `/api/{api_version}/support/agents/chats/{id}/accept` | POST | Support agent | Accept chat | Empty body → chat | — |
+| `/api/{api_version}/support/agents/chats/{id}/messages` | POST | Support agent | Reply in chat | Message → appended message | — |
+| `/api/{api_version}/support/agents/chats/{id}/close` | POST | Support agent | Close agent chat | Empty body → chat | — |
+| `/api/{api_version}/support/agents/chats/{id}/escalate` | POST | Support agent | Escalate chat | Escalation details → ticket reference | — |
+| `/api/{api_version}/support/agents/articles` | GET | Support agent | List knowledge-base articles | Filters/page → article list | - (Authenticated) |
+| `/api/{api_version}/support/agents/articles` | POST | Support agent | Create knowledge-base article | Article fields → article | — |
+| `/api/{api_version}/support/agents/articles/{id}/edit` | GET | Support agent | Read article edit data | Empty body → article | - (Authenticated) |
+| `/api/{api_version}/support/agents/articles/{id}` | POST | Support agent | Update article | Article fields → updated article | — |
+| `/api/{api_version}/support/agents/articles/{id}/status` | POST | Support agent | Change article status | Status → article | — |
+| `/api/{api_version}/support/agents/canned-responses` | GET | Support agent | List canned responses | Empty body → response list | - (Authenticated) |
+| `/api/{api_version}/support/agents/canned-responses` | POST | Support agent | Create canned response | Response fields → response | — |
+| `/api/{api_version}/support/agents/canned-responses/{id}` | PUT | Support agent | Update canned response | Response fields → updated response | — |
+| `/api/{api_version}/support/agents/canned-responses/{id}/delete` | POST | Support agent | Delete canned response | Empty body → success | — |
+| `/api/{api_version}/support/admin` | GET | Support administrator | Read support administration page data | Empty body → settings summary | - (Authenticated) |
+| `/api/{api_version}/support/admin/settings` | POST | Support administrator | Update support settings | Settings fields → updated settings | — |
+| `/api/{api_version}/support/admin/sla-policies` | POST | Support administrator | Manage SLA policies | Policy fields → policy | — |
+| `/api/{api_version}/support/admin/departments` | POST | Support administrator | Manage departments | Department fields → department | — |
+| `/api/{api_version}/support/admin/categories` | POST | Support administrator | Manage ticket categories | Category fields → category | — |
+| `/api/{api_version}/support/admin/agents` | POST | Support administrator | Manage support agents | Agent fields → agent | — |
+| `/api/{api_version}/support/admin/canned-responses` | POST | Support administrator | Manage canned responses | Response fields → response | — |
+| `/api/{api_version}/support/admin/reports/{name}` | GET | Support administrator | Read report | Period/filter query → report data | - (Authenticated) |
 
 #### Hosting and workload endpoints
 
-| `/api/{api_version}/orgs/{slug}/apps` | GET | Organization member or above | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/apps` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}` | DELETE | Organization member or above | Delete apps resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/apps/{id}` | GET | Organization member or above | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}` | PATCH | Organization member or above | Update apps resource | Changed fields → updated resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/deploy` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/env` | GET | Organization member or above | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/env/{key}` | DELETE | Organization member or above | Delete apps resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/env/{key}` | PUT | Organization member or above | Set apps configuration | Configuration value → updated resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/logs` | GET | Organization member or above | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/releases` | GET | Organization member or above | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/rollback` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/scale` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/start` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/apps/{id}/stop` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/dns/records/{id}` | DELETE | Organization member or above | Delete dns resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/dns/records/{id}` | GET | Organization member or above | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/dns/records/{id}` | PATCH | Organization member or above | Update dns resource | Changed fields → updated resource |
-| `/api/{api_version}/orgs/{slug}/dns/zones` | GET | Organization member or above | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/dns/zones` | POST | Organization member or above | Create or operate on dns resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/dns/zones/{id}` | DELETE | Organization member or above | Delete dns resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/dns/zones/{id}` | GET | Organization member or above | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/dns/zones/{id}` | PATCH | Organization member or above | Update dns resource | Changed fields → updated resource |
-| `/api/{api_version}/orgs/{slug}/dns/zones/{id}/file` | GET | Organization member or above | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/dns/zones/{id}/records` | GET | Organization member or above | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/dns/zones/{id}/records` | POST | Organization member or above | Create or operate on dns resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/mail/aliases/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/mail/domains` | GET | Organization member or above | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/mail/domains` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/mail/domains/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/mail/domains/{id}` | GET | Organization member or above | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/aliases` | GET | Organization member or above | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/aliases` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/dns` | GET | Organization member or above | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/mailboxes` | GET | Organization member or above | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/mailboxes` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{id}` | PATCH | Organization member or above | Update mail resource | Changed fields → updated resource |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{id}/password` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages` | GET | Organization member or above | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages/{id}` | GET | Organization member or above | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/security` | GET | Organization member or above | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/sites` | GET | Organization member or above | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/sites` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}` | DELETE | Organization member or above | Delete sites resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/sites/{id}` | GET | Organization member or above | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}` | PATCH | Organization member or above | Update sites resource | Changed fields → updated resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/deploy` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/disable` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/enable` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/releases` | GET | Organization member or above | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/rollback` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts` | GET | Organization member or above | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts/{accountID}` | DELETE | Organization member or above | Delete sites resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts/{accountID}` | GET | Organization member or above | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/sites/{id}/usage` | GET | Organization member or above | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/usage` | GET | Organization member or above | Read usage resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/workloads` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/workloads` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/workloads/events` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/workloads/images` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}` | DELETE | Organization member or above | Delete workloads resource | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/exec` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/logs` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/restart` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/snapshots` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/snapshots` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/snapshots/{snapshot}/restore` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/start` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/workloads/{name}/stop` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/apps` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/users/apps` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/apps/{id}` | DELETE | Authenticated tenant | Delete apps resource | Confirmation → success |
-| `/api/{api_version}/users/apps/{id}` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/users/apps/{id}` | PATCH | Authenticated tenant | Update apps resource | Changed fields → updated resource |
-| `/api/{api_version}/users/apps/{id}/deploy` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/apps/{id}/env` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/users/apps/{id}/env/{key}` | DELETE | Authenticated tenant | Delete apps resource | Confirmation → success |
-| `/api/{api_version}/users/apps/{id}/env/{key}` | PUT | Authenticated tenant | Set apps configuration | Configuration value → updated resource |
-| `/api/{api_version}/users/apps/{id}/logs` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/users/apps/{id}/releases` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource |
-| `/api/{api_version}/users/apps/{id}/rollback` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/apps/{id}/scale` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/apps/{id}/start` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/apps/{id}/stop` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/dns/records/{id}` | DELETE | Authenticated tenant | Delete dns resource | Confirmation → success |
-| `/api/{api_version}/users/dns/records/{id}` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/users/dns/records/{id}` | PATCH | Authenticated tenant | Update dns resource | Changed fields → updated resource |
-| `/api/{api_version}/users/dns/zones` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/users/dns/zones` | POST | Authenticated tenant | Create or operate on dns resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/dns/zones/{id}` | DELETE | Authenticated tenant | Delete dns resource | Confirmation → success |
-| `/api/{api_version}/users/dns/zones/{id}` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/users/dns/zones/{id}` | PATCH | Authenticated tenant | Update dns resource | Changed fields → updated resource |
-| `/api/{api_version}/users/dns/zones/{id}/file` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/users/dns/zones/{id}/records` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/users/dns/zones/{id}/records` | POST | Authenticated tenant | Create or operate on dns resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/mail/aliases/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/users/mail/domains` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/users/mail/domains` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/mail/domains/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/users/mail/domains/{id}` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/users/mail/domains/{id}/aliases` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/users/mail/domains/{id}/aliases` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/mail/domains/{id}/dns` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource |
-| `/api/{api_version}/users/mail/domains/{id}/mailboxes` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/users/mail/domains/{id}/mailboxes` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/mail/mailboxes/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/users/mail/mailboxes/{id}` | PATCH | Authenticated tenant | Update mail resource | Changed fields → updated resource |
-| `/api/{api_version}/users/mail/mailboxes/{id}/password` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success |
-| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages/{id}` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/security` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource |
-| `/api/{api_version}/users/sites` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/users/sites` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/sites/{id}` | DELETE | Authenticated tenant | Delete sites resource | Confirmation → success |
-| `/api/{api_version}/users/sites/{id}` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/users/sites/{id}` | PATCH | Authenticated tenant | Update sites resource | Changed fields → updated resource |
-| `/api/{api_version}/users/sites/{id}/deploy` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/sites/{id}/disable` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/sites/{id}/enable` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/sites/{id}/releases` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/users/sites/{id}/rollback` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/sites/{id}/transfer-accounts` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/users/sites/{id}/transfer-accounts` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/sites/{id}/transfer-accounts/{accountID}` | DELETE | Authenticated tenant | Delete sites resource | Confirmation → success |
-| `/api/{api_version}/users/sites/{id}/transfer-accounts/{accountID}` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/users/sites/{id}/usage` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource |
-| `/api/{api_version}/users/usage` | GET | Authenticated tenant | Read usage resource | Query parameters → requested resource |
-| `/api/{api_version}/users/workloads` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/users/workloads` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/workloads/events` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/users/workloads/images` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/workloads/{name}` | DELETE | Authenticated tenant | Delete workloads resource | Confirmation → success |
-| `/api/{api_version}/users/workloads/{name}` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/users/workloads/{name}/exec` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/workloads/{name}/logs` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/users/workloads/{name}/restart` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/workloads/{name}/snapshots` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource |
-| `/api/{api_version}/users/workloads/{name}/snapshots` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/workloads/{name}/snapshots/{snapshot}/restore` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/workloads/{name}/start` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/users/workloads/{name}/stop` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource |
-| `/api/{api_version}/orgs/{slug}/agents/{name}` | DELETE | Organization member; writes require organization admin | Remove a scoped agent | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}` | DELETE | Organization member; writes require organization admin | Read or delete a managed database instance | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups/{backup}` | DELETE | Organization member; writes require organization admin | List, create, restore, or delete database backups | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases/{name}` | DELETE | Organization member; writes require organization admin | List, create, or drop databases | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas/{replica}` | DELETE | Organization member; writes require organization admin | List, create, or remove database replicas | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}` | DELETE | Organization member; writes require organization admin | List, create, or delete database users | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/grants/{database}` | DELETE | Organization member; writes require organization admin | Grant or revoke database access | Confirmation → success |
-| `/api/{api_version}/users/agents/{name}` | DELETE | Authenticated tenant | Remove a scoped agent | Confirmation → success |
-| `/api/{api_version}/users/database-instances/{id}` | DELETE | Authenticated tenant | List, create, or delete database users | Confirmation → success |
-| `/api/{api_version}/users/database-instances/{id}/backups/{backup}` | DELETE | Authenticated tenant | List, create, restore, or delete database backups | Confirmation → success |
-| `/api/{api_version}/users/database-instances/{id}/databases/{name}` | DELETE | Authenticated tenant | List, create, or drop databases | Confirmation → success |
-| `/api/{api_version}/users/database-instances/{id}/replicas/{replica}` | DELETE | Authenticated tenant | List, create, or remove database replicas | Confirmation → success |
-| `/api/{api_version}/users/database-instances/{id}/users/{username}` | DELETE | Authenticated tenant | List, create, or delete database users | Confirmation → success |
-| `/api/{api_version}/users/database-instances/{id}/users/{username}/grants/{database}` | DELETE | Authenticated tenant | Grant or revoke database access | Confirmation → success |
-| `/api/{api_version}/orgs/{slug}/agents` | GET | Organization member; writes require organization admin | Read scoped agents | Filters → agent list or details |
-| `/api/{api_version}/orgs/{slug}/agents/{name}` | GET | Organization member; writes require organization admin | Read scoped agents | Filters → agent list or details |
-| `/api/{api_version}/orgs/{slug}/agents/{name}/metrics` | GET | Organization member; writes require organization admin | Read agent metrics | Period and limit → metric history |
-| `/api/{api_version}/orgs/{slug}/database-engines` | GET | Organization member; writes require organization admin | List managed database engines or versions | Engine → supported versions and capabilities |
-| `/api/{api_version}/orgs/{slug}/database-engines/{engine}/versions` | GET | Organization member; writes require organization admin | List managed database engines or versions | Engine → supported versions and capabilities |
-| `/api/{api_version}/orgs/{slug}/database-instances` | GET | Organization member; writes require organization admin | List or create managed database instances | Filters → instance list |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}` | GET | Organization member; writes require organization admin | Read or delete a managed database instance | Empty body → instance or operation result |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups` | GET | Organization member; writes require organization admin | List, create, restore, or delete database backups | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases` | GET | Organization member; writes require organization admin | List, create, or drop databases | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/health` | GET | Organization member; writes require organization admin | Probe database instance health | Empty body → health result |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas` | GET | Organization member; writes require organization admin | List, create, or remove database replicas | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/upgrade-path` | GET | Organization member; writes require organization admin | List available database upgrades | Empty body → compatible versions |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/usage` | GET | Organization member; writes require organization admin | Read database instance usage | Empty body → usage and limits |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users` | GET | Organization member; writes require organization admin | List or create database users | Query parameters → requested resource |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/connection` | GET | Organization member; writes require organization admin | Read a masked database connection descriptor | Empty body → masked descriptor |
-| `/api/{api_version}/users/agents` | GET | Authenticated tenant | Read scoped agents | Filters → agent list or details |
-| `/api/{api_version}/users/agents/{name}` | GET | Authenticated tenant | Read scoped agents | Filters → agent list or details |
-| `/api/{api_version}/users/agents/{name}/metrics` | GET | Authenticated tenant | Read agent metrics | Period and limit → metric history |
-| `/api/{api_version}/users/database-engines` | GET | Authenticated tenant | List managed database engines or versions | Engine → supported versions and capabilities |
-| `/api/{api_version}/users/database-engines/{engine}/versions` | GET | Authenticated tenant | List managed database engines or versions | Engine → supported versions and capabilities |
-| `/api/{api_version}/users/database-instances` | GET | Authenticated tenant | List or create managed database instances | Filters → instance list |
-| `/api/{api_version}/users/database-instances/{id}` | GET | Authenticated tenant | List, create, or delete database users | Query parameters → requested resource |
-| `/api/{api_version}/users/database-instances/{id}/backups` | GET | Authenticated tenant | List, create, restore, or delete database backups | Query parameters → requested resource |
-| `/api/{api_version}/users/database-instances/{id}/databases` | GET | Authenticated tenant | List, create, or drop databases | Query parameters → requested resource |
-| `/api/{api_version}/users/database-instances/{id}/health` | GET | Authenticated tenant | Probe database instance health | Empty body → health result |
-| `/api/{api_version}/users/database-instances/{id}/replicas` | GET | Authenticated tenant | List, create, or remove database replicas | Query parameters → requested resource |
-| `/api/{api_version}/users/database-instances/{id}/upgrade-path` | GET | Authenticated tenant | List available database upgrades | Empty body → compatible versions |
-| `/api/{api_version}/users/database-instances/{id}/usage` | GET | Authenticated tenant | Read database instance usage | Empty body → usage and limits |
-| `/api/{api_version}/users/database-instances/{id}/users` | GET | Authenticated tenant | List, create, or delete database users | Query parameters → requested resource |
-| `/api/{api_version}/users/database-instances/{id}/users/{username}/connection` | GET | Authenticated tenant | Read a masked database connection descriptor | Empty body → masked descriptor |
-| `/api/{api_version}/orgs/{slug}/agents/{name}` | PATCH | Organization member; writes require organization admin | Update a scoped agent | Changed name or tags → updated agent |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/limits` | PATCH | Organization member; writes require organization admin | Update database instance resource limits | Limits → updated instance |
-| `/api/{api_version}/users/agents/{name}` | PATCH | Authenticated tenant | Update a scoped agent | Changed name or tags → updated agent |
-| `/api/{api_version}/users/database-instances/{id}/limits` | PATCH | Authenticated tenant | Update database instance resource limits | Limits → updated instance |
-| `/api/{api_version}/orgs/{slug}/agents` | POST | Organization member; writes require organization admin | Create a scoped agent | Agent name, tags, and expiry → agent and one-time token |
-| `/api/{api_version}/orgs/{slug}/agents/heartbeat` | POST | Owner-scoped agent token | Report agent liveness | Heartbeat → updated status |
-| `/api/{api_version}/orgs/{slug}/agents/register` | POST | Owner-scoped agent token | Register an agent | Agent identity → registered agent |
-| `/api/{api_version}/orgs/{slug}/agents/report` | POST | Owner-scoped agent token | Report agent metrics | Metrics → stored report |
-| `/api/{api_version}/orgs/{slug}/agents/{name}/token` | POST | Organization member; writes require organization admin | Rotate agent credential | Expiry → one-time token |
-| `/api/{api_version}/orgs/{slug}/database-instances` | POST | Organization member; writes require organization admin | List or create managed database instances | Engine, name, version, and limits → created instance |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups` | POST | Organization member; writes require organization admin | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups/{backup}/restore` | POST | Organization member; writes require organization admin | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases` | POST | Organization member; writes require organization admin | List, create, or drop databases | Database name → database or operation result |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas` | POST | Organization member; writes require organization admin | List, create, or remove database replicas | Replica name → replica or operation result |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/restart` | POST | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/start` | POST | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/stop` | POST | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/upgrade` | POST | Organization member; writes require organization admin | Upgrade a database instance | Target version → updated instance |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users` | POST | Organization member; writes require organization admin | List or create database users | User fields → user or user list |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/reveal` | POST | Organization member; writes require organization admin | Reveal a database credential once | Empty body → one-time credential |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/rotate` | POST | Organization member; writes require organization admin | Rotate a database user password | Empty body → one-time credential |
-| `/api/{api_version}/users/agents` | POST | Authenticated tenant | Create a scoped agent | Agent name, tags, and expiry → agent and one-time token |
-| `/api/{api_version}/users/agents/heartbeat` | POST | Owner-scoped agent token | Report agent liveness | Heartbeat → updated status |
-| `/api/{api_version}/users/agents/register` | POST | Owner-scoped agent token | Register an agent | Agent identity → registered agent |
-| `/api/{api_version}/users/agents/report` | POST | Owner-scoped agent token | Report agent metrics | Metrics → stored report |
-| `/api/{api_version}/users/agents/{name}/token` | POST | Authenticated tenant | Rotate agent credential | Expiry → one-time token |
-| `/api/{api_version}/users/database-instances` | POST | Authenticated tenant | List or create managed database instances | Engine, name, version, and limits → created instance |
-| `/api/{api_version}/users/database-instances/{id}/backups` | POST | Authenticated tenant | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result |
-| `/api/{api_version}/users/database-instances/{id}/backups/{backup}/restore` | POST | Authenticated tenant | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result |
-| `/api/{api_version}/users/database-instances/{id}/databases` | POST | Authenticated tenant | List, create, or drop databases | Database name → database or operation result |
-| `/api/{api_version}/users/database-instances/{id}/replicas` | POST | Authenticated tenant | List, create, or remove database replicas | Replica name → replica or operation result |
-| `/api/{api_version}/users/database-instances/{id}/restart` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result |
-| `/api/{api_version}/users/database-instances/{id}/start` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result |
-| `/api/{api_version}/users/database-instances/{id}/stop` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result |
-| `/api/{api_version}/users/database-instances/{id}/upgrade` | POST | Authenticated tenant | Upgrade a database instance | Target version → updated instance |
-| `/api/{api_version}/users/database-instances/{id}/users` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result |
-| `/api/{api_version}/users/database-instances/{id}/users/{username}/reveal` | POST | Authenticated tenant | Reveal a database credential once | Empty body → one-time credential |
-| `/api/{api_version}/users/database-instances/{id}/users/{username}/rotate` | POST | Authenticated tenant | Rotate a database user password | Empty body → one-time credential |
-| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/grants` | PUT | Organization member; writes require organization admin | Grant or revoke database access | Database and grant → updated grants |
-| `/api/{api_version}/users/database-instances/{id}/users/{username}/grants` | PUT | Authenticated tenant | Grant or revoke database access | Database and grant → updated grants |
-| `/api/{api_version}/users/hosting/domains` | GET | Authenticated tenant | List hosting-domain claims | Empty body → claimed domain list |
-| `/api/{api_version}/users/hosting/domains` | POST | Authenticated tenant | Claim a domain for hosting | Domain and verification method → claim and proof token |
-| `/api/{api_version}/users/hosting/domains/{domain}/verify` | POST | Authenticated tenant | Verify hosting-domain ownership | Empty body → verified claim |
-| `/api/{api_version}/users/hosting/domains/{domain}` | DELETE | Authenticated tenant | Release a hosting-domain claim | `confirm=true` → success; dependent resources prevent release |
-| `/api/{api_version}/orgs/{slug}/hosting/domains` | GET | Organization member | List organization hosting-domain claims | Empty body → claimed domain list |
-| `/api/{api_version}/orgs/{slug}/hosting/domains` | POST | Organization admin or owner | Claim a domain for organization hosting | Domain and verification method → claim and proof token |
-| `/api/{api_version}/orgs/{slug}/hosting/domains/{domain}/verify` | POST | Organization admin or owner | Verify organization hosting-domain ownership | Empty body → verified claim |
-| `/api/{api_version}/orgs/{slug}/hosting/domains/{domain}` | DELETE | Organization admin or owner | Release an organization hosting-domain claim | `confirm=true` → success; dependent resources prevent release |
+| `/api/{api_version}/orgs/{slug}/apps` | GET | Organization member or above | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/apps` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}` | DELETE | Organization member or above | Delete apps resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}` | GET | Organization member or above | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/apps/{id}` | PATCH | Organization member or above | Update apps resource | Changed fields → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/deploy` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/env` | GET | Organization member or above | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/env/{key}` | DELETE | Organization member or above | Delete apps resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/env/{key}` | PUT | Organization member or above | Set apps configuration | Configuration value → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/logs` | GET | Organization member or above | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/releases` | GET | Organization member or above | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/rollback` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/scale` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/start` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/apps/{id}/stop` | POST | Organization member or above | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/dns/records/{id}` | DELETE | Organization member or above | Delete dns resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/dns/records/{id}` | GET | Organization member or above | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/dns/records/{id}` | PATCH | Organization member or above | Update dns resource | Changed fields → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/dns/zones` | GET | Organization member or above | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/dns/zones` | POST | Organization member or above | Create or operate on dns resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/dns/zones/{id}` | DELETE | Organization member or above | Delete dns resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/dns/zones/{id}` | GET | Organization member or above | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/dns/zones/{id}` | PATCH | Organization member or above | Update dns resource | Changed fields → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/dns/zones/{id}/file` | GET | Organization member or above | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/dns/zones/{id}/records` | GET | Organization member or above | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/dns/zones/{id}/records` | POST | Organization member or above | Create or operate on dns resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/mail/aliases/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/mail/domains` | GET | Organization member or above | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/mail/domains` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/mail/domains/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/mail/domains/{id}` | GET | Organization member or above | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/aliases` | GET | Organization member or above | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/aliases` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/dns` | GET | Organization member or above | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/mailboxes` | GET | Organization member or above | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/mail/domains/{id}/mailboxes` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{id}` | PATCH | Organization member or above | Update mail resource | Changed fields → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{id}/password` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages` | GET | Organization member or above | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages` | POST | Organization member or above | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages/{id}` | DELETE | Organization member or above | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/messages/{id}` | GET | Organization member or above | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/mail/mailboxes/{mailboxID}/security` | GET | Organization member or above | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/sites` | GET | Organization member or above | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/sites` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}` | DELETE | Organization member or above | Delete sites resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}` | GET | Organization member or above | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/sites/{id}` | PATCH | Organization member or above | Update sites resource | Changed fields → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/deploy` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/disable` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/enable` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/releases` | GET | Organization member or above | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/rollback` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts` | GET | Organization member or above | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts` | POST | Organization member or above | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts/{accountID}` | DELETE | Organization member or above | Delete sites resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/transfer-accounts/{accountID}` | GET | Organization member or above | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/sites/{id}/usage` | GET | Organization member or above | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/usage` | GET | Organization member or above | Read usage resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/workloads` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/workloads` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/workloads/events` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/workloads/images` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}` | DELETE | Organization member or above | Delete workloads resource | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/exec` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/logs` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/restart` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/snapshots` | GET | Organization member or above | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/snapshots` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/snapshots/{snapshot}/restore` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/start` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/workloads/{name}/stop` | POST | Organization member or above | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/apps` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/apps` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/apps/{id}` | DELETE | Authenticated tenant | Delete apps resource | Confirmation → success | — |
+| `/api/{api_version}/users/apps/{id}` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/apps/{id}` | PATCH | Authenticated tenant | Update apps resource | Changed fields → updated resource | — |
+| `/api/{api_version}/users/apps/{id}/deploy` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/apps/{id}/env` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/apps/{id}/env/{key}` | DELETE | Authenticated tenant | Delete apps resource | Confirmation → success | — |
+| `/api/{api_version}/users/apps/{id}/env/{key}` | PUT | Authenticated tenant | Set apps configuration | Configuration value → updated resource | — |
+| `/api/{api_version}/users/apps/{id}/logs` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/apps/{id}/releases` | GET | Authenticated tenant | Read apps resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/apps/{id}/rollback` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/apps/{id}/scale` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/apps/{id}/start` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/apps/{id}/stop` | POST | Authenticated tenant | Create or operate on apps resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/dns/records/{id}` | DELETE | Authenticated tenant | Delete dns resource | Confirmation → success | — |
+| `/api/{api_version}/users/dns/records/{id}` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/dns/records/{id}` | PATCH | Authenticated tenant | Update dns resource | Changed fields → updated resource | — |
+| `/api/{api_version}/users/dns/zones` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/dns/zones` | POST | Authenticated tenant | Create or operate on dns resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/dns/zones/{id}` | DELETE | Authenticated tenant | Delete dns resource | Confirmation → success | — |
+| `/api/{api_version}/users/dns/zones/{id}` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/dns/zones/{id}` | PATCH | Authenticated tenant | Update dns resource | Changed fields → updated resource | — |
+| `/api/{api_version}/users/dns/zones/{id}/file` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/dns/zones/{id}/records` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/dns/zones/{id}/records` | POST | Authenticated tenant | Create or operate on dns resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/mail/aliases/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/users/mail/domains` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/mail/domains` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/mail/domains/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/users/mail/domains/{id}` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/mail/domains/{id}/aliases` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/mail/domains/{id}/aliases` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/mail/domains/{id}/dns` | GET | Authenticated tenant | Read dns resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/mail/domains/{id}/mailboxes` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/mail/domains/{id}/mailboxes` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/mail/mailboxes/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/users/mail/mailboxes/{id}` | PATCH | Authenticated tenant | Update mail resource | Changed fields → updated resource | — |
+| `/api/{api_version}/users/mail/mailboxes/{id}/password` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages` | POST | Authenticated tenant | Create or operate on mail resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages/{id}` | DELETE | Authenticated tenant | Delete mail resource | Confirmation → success | — |
+| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/messages/{id}` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/mail/mailboxes/{mailboxID}/security` | GET | Authenticated tenant | Read mail resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/sites` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/sites` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/sites/{id}` | DELETE | Authenticated tenant | Delete sites resource | Confirmation → success | — |
+| `/api/{api_version}/users/sites/{id}` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/sites/{id}` | PATCH | Authenticated tenant | Update sites resource | Changed fields → updated resource | — |
+| `/api/{api_version}/users/sites/{id}/deploy` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/sites/{id}/disable` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/sites/{id}/enable` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/sites/{id}/releases` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/sites/{id}/rollback` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/sites/{id}/transfer-accounts` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/sites/{id}/transfer-accounts` | POST | Authenticated tenant | Create or operate on sites resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/sites/{id}/transfer-accounts/{accountID}` | DELETE | Authenticated tenant | Delete sites resource | Confirmation → success | — |
+| `/api/{api_version}/users/sites/{id}/transfer-accounts/{accountID}` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/sites/{id}/usage` | GET | Authenticated tenant | Read sites resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/usage` | GET | Authenticated tenant | Read usage resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/workloads` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/workloads` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/workloads/events` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/workloads/images` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/workloads/{name}` | DELETE | Authenticated tenant | Delete workloads resource | Confirmation → success | — |
+| `/api/{api_version}/users/workloads/{name}` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/workloads/{name}/exec` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/workloads/{name}/logs` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/workloads/{name}/restart` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/workloads/{name}/snapshots` | GET | Authenticated tenant | Read workloads resource | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/workloads/{name}/snapshots` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/workloads/{name}/snapshots/{snapshot}/restore` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/workloads/{name}/start` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/users/workloads/{name}/stop` | POST | Authenticated tenant | Create or operate on workloads resource | Resource fields or action parameters → updated resource | — |
+| `/api/{api_version}/orgs/{slug}/agents/{name}` | DELETE | Organization member; writes require organization admin | Remove a scoped agent | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}` | DELETE | Organization member; writes require organization admin | Read or delete a managed database instance | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups/{backup}` | DELETE | Organization member; writes require organization admin | List, create, restore, or delete database backups | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases/{name}` | DELETE | Organization member; writes require organization admin | List, create, or drop databases | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas/{replica}` | DELETE | Organization member; writes require organization admin | List, create, or remove database replicas | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}` | DELETE | Organization member; writes require organization admin | List, create, or delete database users | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/grants/{database}` | DELETE | Organization member; writes require organization admin | Grant or revoke database access | Confirmation → success | — |
+| `/api/{api_version}/users/agents/{name}` | DELETE | Authenticated tenant | Remove a scoped agent | Confirmation → success | — |
+| `/api/{api_version}/users/database-instances/{id}` | DELETE | Authenticated tenant | List, create, or delete database users | Confirmation → success | — |
+| `/api/{api_version}/users/database-instances/{id}/backups/{backup}` | DELETE | Authenticated tenant | List, create, restore, or delete database backups | Confirmation → success | — |
+| `/api/{api_version}/users/database-instances/{id}/databases/{name}` | DELETE | Authenticated tenant | List, create, or drop databases | Confirmation → success | — |
+| `/api/{api_version}/users/database-instances/{id}/replicas/{replica}` | DELETE | Authenticated tenant | List, create, or remove database replicas | Confirmation → success | — |
+| `/api/{api_version}/users/database-instances/{id}/users/{username}` | DELETE | Authenticated tenant | List, create, or delete database users | Confirmation → success | — |
+| `/api/{api_version}/users/database-instances/{id}/users/{username}/grants/{database}` | DELETE | Authenticated tenant | Grant or revoke database access | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/agents` | GET | Organization member; writes require organization admin | Read scoped agents | Filters → agent list or details | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/agents/{name}` | GET | Organization member; writes require organization admin | Read scoped agents | Filters → agent list or details | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/agents/{name}/metrics` | GET | Organization member; writes require organization admin | Read agent metrics | Period and limit → metric history | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-engines` | GET | Organization member; writes require organization admin | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-engines/{engine}/versions` | GET | Organization member; writes require organization admin | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances` | GET | Organization member; writes require organization admin | List or create managed database instances | Filters → instance list | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}` | GET | Organization member; writes require organization admin | Read or delete a managed database instance | Empty body → instance or operation result | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups` | GET | Organization member; writes require organization admin | List, create, restore, or delete database backups | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases` | GET | Organization member; writes require organization admin | List, create, or drop databases | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/health` | GET | Organization member; writes require organization admin | Probe database instance health | Empty body → health result | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas` | GET | Organization member; writes require organization admin | List, create, or remove database replicas | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/upgrade-path` | GET | Organization member; writes require organization admin | List available database upgrades | Empty body → compatible versions | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/usage` | GET | Organization member; writes require organization admin | Read database instance usage | Empty body → usage and limits | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users` | GET | Organization member; writes require organization admin | List or create database users | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/connection` | GET | Organization member; writes require organization admin | Read a masked database connection descriptor | Empty body → masked descriptor | - (Authenticated) |
+| `/api/{api_version}/users/agents` | GET | Authenticated tenant | Read scoped agents | Filters → agent list or details | - (Authenticated) |
+| `/api/{api_version}/users/agents/{name}` | GET | Authenticated tenant | Read scoped agents | Filters → agent list or details | - (Authenticated) |
+| `/api/{api_version}/users/agents/{name}/metrics` | GET | Authenticated tenant | Read agent metrics | Period and limit → metric history | - (Authenticated) |
+| `/api/{api_version}/users/database-engines` | GET | Authenticated tenant | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
+| `/api/{api_version}/users/database-engines/{engine}/versions` | GET | Authenticated tenant | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
+| `/api/{api_version}/users/database-instances` | GET | Authenticated tenant | List or create managed database instances | Filters → instance list | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}` | GET | Authenticated tenant | List, create, or delete database users | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/backups` | GET | Authenticated tenant | List, create, restore, or delete database backups | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/databases` | GET | Authenticated tenant | List, create, or drop databases | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/health` | GET | Authenticated tenant | Probe database instance health | Empty body → health result | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/replicas` | GET | Authenticated tenant | List, create, or remove database replicas | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/upgrade-path` | GET | Authenticated tenant | List available database upgrades | Empty body → compatible versions | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/usage` | GET | Authenticated tenant | Read database instance usage | Empty body → usage and limits | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/users` | GET | Authenticated tenant | List, create, or delete database users | Query parameters → requested resource | - (Authenticated) |
+| `/api/{api_version}/users/database-instances/{id}/users/{username}/connection` | GET | Authenticated tenant | Read a masked database connection descriptor | Empty body → masked descriptor | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/agents/{name}` | PATCH | Organization member; writes require organization admin | Update a scoped agent | Changed name or tags → updated agent | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/limits` | PATCH | Organization member; writes require organization admin | Update database instance resource limits | Limits → updated instance | — |
+| `/api/{api_version}/users/agents/{name}` | PATCH | Authenticated tenant | Update a scoped agent | Changed name or tags → updated agent | — |
+| `/api/{api_version}/users/database-instances/{id}/limits` | PATCH | Authenticated tenant | Update database instance resource limits | Limits → updated instance | — |
+| `/api/{api_version}/orgs/{slug}/agents` | POST | Organization member; writes require organization admin | Create a scoped agent | Agent name, tags, and expiry → agent and one-time token | — |
+| `/api/{api_version}/orgs/{slug}/agents/heartbeat` | POST | Owner-scoped agent token | Report agent liveness | Heartbeat → updated status | — |
+| `/api/{api_version}/orgs/{slug}/agents/register` | POST | Owner-scoped agent token | Register an agent | Agent identity → registered agent | — |
+| `/api/{api_version}/orgs/{slug}/agents/report` | POST | Owner-scoped agent token | Report agent metrics | Metrics → stored report | — |
+| `/api/{api_version}/orgs/{slug}/agents/{name}/token` | POST | Organization member; writes require organization admin | Rotate agent credential | Expiry → one-time token | — |
+| `/api/{api_version}/orgs/{slug}/database-instances` | POST | Organization member; writes require organization admin | List or create managed database instances | Engine, name, version, and limits → created instance | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups` | POST | Organization member; writes require organization admin | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups/{backup}/restore` | POST | Organization member; writes require organization admin | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases` | POST | Organization member; writes require organization admin | List, create, or drop databases | Database name → database or operation result | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas` | POST | Organization member; writes require organization admin | List, create, or remove database replicas | Replica name → replica or operation result | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/restart` | POST | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/start` | POST | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/stop` | POST | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/upgrade` | POST | Organization member; writes require organization admin | Upgrade a database instance | Target version → updated instance | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users` | POST | Organization member; writes require organization admin | List or create database users | User fields → user or user list | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/reveal` | POST | Organization member; writes require organization admin | Reveal a database credential once | Empty body → one-time credential | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/rotate` | POST | Organization member; writes require organization admin | Rotate a database user password | Empty body → one-time credential | — |
+| `/api/{api_version}/users/agents` | POST | Authenticated tenant | Create a scoped agent | Agent name, tags, and expiry → agent and one-time token | — |
+| `/api/{api_version}/users/agents/heartbeat` | POST | Owner-scoped agent token | Report agent liveness | Heartbeat → updated status | — |
+| `/api/{api_version}/users/agents/register` | POST | Owner-scoped agent token | Register an agent | Agent identity → registered agent | — |
+| `/api/{api_version}/users/agents/report` | POST | Owner-scoped agent token | Report agent metrics | Metrics → stored report | — |
+| `/api/{api_version}/users/agents/{name}/token` | POST | Authenticated tenant | Rotate agent credential | Expiry → one-time token | — |
+| `/api/{api_version}/users/database-instances` | POST | Authenticated tenant | List or create managed database instances | Engine, name, version, and limits → created instance | — |
+| `/api/{api_version}/users/database-instances/{id}/backups` | POST | Authenticated tenant | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/backups/{backup}/restore` | POST | Authenticated tenant | List, create, restore, or delete database backups | Database or confirmation → backup metadata or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/databases` | POST | Authenticated tenant | List, create, or drop databases | Database name → database or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/replicas` | POST | Authenticated tenant | List, create, or remove database replicas | Replica name → replica or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/restart` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/start` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/stop` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/upgrade` | POST | Authenticated tenant | Upgrade a database instance | Target version → updated instance | — |
+| `/api/{api_version}/users/database-instances/{id}/users` | POST | Authenticated tenant | List, create, or delete database users | User fields → user or operation result | — |
+| `/api/{api_version}/users/database-instances/{id}/users/{username}/reveal` | POST | Authenticated tenant | Reveal a database credential once | Empty body → one-time credential | — |
+| `/api/{api_version}/users/database-instances/{id}/users/{username}/rotate` | POST | Authenticated tenant | Rotate a database user password | Empty body → one-time credential | — |
+| `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/grants` | PUT | Organization member; writes require organization admin | Grant or revoke database access | Database and grant → updated grants | — |
+| `/api/{api_version}/users/database-instances/{id}/users/{username}/grants` | PUT | Authenticated tenant | Grant or revoke database access | Database and grant → updated grants | — |
+| `/api/{api_version}/users/hosting/domains` | GET | Authenticated tenant | List hosting-domain claims | Empty body → claimed domain list | - (Authenticated) |
+| `/api/{api_version}/users/hosting/domains` | POST | Authenticated tenant | Claim a domain for hosting | Domain and verification method → claim and proof token | — |
+| `/api/{api_version}/users/hosting/domains/{domain}/verify` | POST | Authenticated tenant | Verify hosting-domain ownership | Empty body → verified claim | — |
+| `/api/{api_version}/users/hosting/domains/{domain}` | DELETE | Authenticated tenant | Release a hosting-domain claim | `confirm=true` → success; dependent resources prevent release | — |
+| `/api/{api_version}/orgs/{slug}/hosting/domains` | GET | Organization member | List organization hosting-domain claims | Empty body → claimed domain list | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/hosting/domains` | POST | Organization admin or owner | Claim a domain for organization hosting | Domain and verification method → claim and proof token | — |
+| `/api/{api_version}/orgs/{slug}/hosting/domains/{domain}/verify` | POST | Organization admin or owner | Verify organization hosting-domain ownership | Empty body → verified claim | — |
+| `/api/{api_version}/orgs/{slug}/hosting/domains/{domain}` | DELETE | Organization admin or owner | Release an organization hosting-domain claim | `confirm=true` → success; dependent resources prevent release | — |

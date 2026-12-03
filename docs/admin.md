@@ -19,8 +19,8 @@ validation. Debug mode does not bypass authentication.
 
 The panel provides a dashboard, setup and sign-in flows, server settings,
 administrator account management, logs and audit history, server information,
-help, administrator profile and preferences, and agent management when the
-optional agent component is enabled. The agent pages list connected hosts and
+help, administrator profile and preferences, and agent management. The agent
+pages list connected hosts and
 their health, show system and recent metric details, and provide forms to add,
 edit, remove, or rotate an agent credential. A newly generated agent command is
 shown once and should be treated as a secret. Set `server.fqdn` (or the

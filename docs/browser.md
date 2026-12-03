@@ -79,9 +79,8 @@ families and the running server's OpenAPI document for the enabled contract.
 The protected panel is served below `/server/{admin_path}`; the default path
 is `/server/administration`. It includes setup and login, dashboard, server
 settings, administrator accounts, logs and audit history, system information,
-help, preferences, and security reports. Agent management appears when the
-optional agent component is enabled. See the [Admin Panel](admin.md) guide for
-access and operational details.
+help, preferences, security reports, and agent management. See the
+[Admin Panel](admin.md) guide for access and operational details.
 
 Configured analytics providers load only after the visitor accepts the
 analytics cookie category. The server serves provider setup code from

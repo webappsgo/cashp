@@ -114,13 +114,15 @@ volume mounts. Native installs use their platform-specific resolved paths.
 
 ## Agent service
 
-When the optional `cashp-agent` binary is enabled, sign in to the server and
+The `cashp-agent` binary is included. Sign in to the server and
 open **Agents** in the server panel. Choose **Add Agent** to set its name,
 tags, and token expiry. The panel shows a one-time command containing the
 agent-scoped token; copy it to the target host and run it with the required
-service-management privileges. The agent registers, stores its configuration,
-and installs itself as a service. Treat the command as a secret until it has
-been used, then clear it from shell history and other temporary locations.
+service-management privileges. The command pipes the token through standard
+input so it does not appear in agent process arguments. The agent registers,
+stores its token in owner-only `agent.yml`, and installs itself as a service.
+Treat the command as a secret until it has been used, then clear it from shell
+history and other temporary locations.
 
 Use `cashp-agent test` to check the server connection and enrollment, and
 `cashp-agent status` to inspect the local enrollment state. For manual
