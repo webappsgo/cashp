@@ -219,6 +219,7 @@ configuration and are never written to a file.
 | `PID_FILE` | Every start | PID file path |
 | `CONFIG_DIR`, `DATA_DIR`, `DATABASE_DIR`, `BACKUP_DIR`, `CACHE_DIR`, `LOG_DIR` | Every start | Application paths |
 | `NO_COLOR`, `TERM`, `TZ` | Every start | Terminal output and server time zone |
+| `HOSTNAME` | FQDN fallback | Used after `os.Hostname()` when resolving the server's public hostname |
 | `APPLICATION_NAME`, `APPLICATION_TAGLINE` | First run | `server.branding.title`, `server.branding.tagline` |
 | `DATABASE_DRIVER` | First run | Database driver when `DATABASE_URL` is unset |
 | `DATABASE_URL`, `CACHE_URL` | First run | Database and cache connection strings; credentials are stored in `secrets.yml` |
@@ -227,6 +228,8 @@ configuration and are never written to a file.
 | `SMTP_PASSWORD` | First run | SMTP password in `secrets.yml` |
 | `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | First run | SMTP sender identity |
 | `CASHP_OUTPUT_COLOR`, `CASHP_OUTPUT_EMOJI` | Command output | Server terminal output; see the binary-specific rules below |
+| `CLUSTER_API_KEY` | Until cluster join | Optional global cluster administrator key for automated enrollment; never store or log the value |
+| `CLUSTER_API_SERVER` | Until cluster join | Optional primary URL for automated enrollment |
 
 The CLI reads `CASHP_SERVER_PRIMARY`, `CASHP_SERVER_TIMEOUT`, `CASHP_TOKEN`,
 `CASHP_OUTPUT_FORMAT`, `CASHP_OUTPUT_COLOR`, and `CASHP_DEBUG`. The token is
@@ -235,6 +238,16 @@ read for authentication and is never copied into `cli.yml`. The agent reads
 `CASHP_AGENT_COLLECTION_INTERVAL`, and `CASHP_DEBUG`. Shared output variables
 are described in the AI.md binary output rules; their inclusion in the
 client/agent closed lists is recorded in the SERVER template issue tracker.
+`CASHP_BACKUP_PASSWORD` is read only by `--maintenance restore` and
+`--maintenance backup test`; `CASHP_BACKUP_PASSWORD_NEW` is read only by
+`--maintenance restore`. Both are intended for non-interactive use and are
+never logged. `CASHP_UPDATE_ATTEMPT` is an internal one-time update marker set
+by the updater, not an operator setting.
+
+`CLUSTER_API_KEY` is a non-expiring, unlimited key with Server Admin authority.
+Use the token-based join flow when an operator can complete enrollment in the
+admin panel. Automated join keeps retrying until the node joins; configure the
+key only when automation requires it and remove it when it no longer does.
 
 `NO_COLOR` and `TERM` control terminal color and emoji defaults. Explicit
 `server.output.color` and `server.output.emoji` settings override `NO_COLOR`
