@@ -205,34 +205,36 @@ kept alongside it.
 
 ## Environment overrides
 
-These names are read at startup by the config loader or shared path resolver.
-Values marked **first run** seed configuration once and are not re-applied
-after `server.yml` exists. Runtime values are checked on every startup.
+The server reads only the variables listed here and in its command-specific
+sections. Values marked **First run** seed configuration once and are ignored
+after the initial `server.yml` is created. Every-start values override saved
+configuration and are never written to a file.
 
 | Variable | When | Setting |
 |---|---|---|
-| `LISTEN` | Runtime | `server.address` |
-| `PORT` | Runtime | `server.port` |
-| `APPLICATION_NAME` | First run | `server.branding.title` |
-| `APPLICATION_TAGLINE` | First run | `server.branding.tagline` |
-| `CONFIG_DIR` | Runtime | Configuration directory |
-| `DATA_DIR` | Runtime | Data directory |
-| `DATABASE_DIR` | Runtime | Database directory |
-| `BACKUP_DIR` | Runtime | Backup directory |
-| `CACHE_DIR` | Runtime | Cache directory |
-| `LOG_DIR` | Runtime | Log directory |
-| `PID_FILE` | Runtime | PID file path |
-| `MODE` | Runtime | `server.mode` |
-| `DOMAIN` | Runtime | `server.fqdn` |
-| `DEBUG` | Runtime | Enable debug mode when truthy |
-| `I2P_ENABLED` | Runtime | `server.i2p.enabled` |
-| `CASHP_OUTPUT_COLOR` | Runtime | `server.output.color` |
-| `CASHP_OUTPUT_EMOJI` | Runtime | `server.output.emoji` |
+| `LISTEN` | Every start | `server.address` |
+| `PORT` | Every start | `server.port` |
+| `DOMAIN` | Every start | Primary and allowed FQDNs |
+| `MODE`, `DEBUG` | Every start | Run mode and debug flag |
+| `PID_FILE` | Every start | PID file path |
+| `CONFIG_DIR`, `DATA_DIR`, `DATABASE_DIR`, `BACKUP_DIR`, `CACHE_DIR`, `LOG_DIR` | Every start | Application paths |
+| `NO_COLOR`, `TERM`, `TZ` | Every start | Terminal output and server time zone |
+| `APPLICATION_NAME`, `APPLICATION_TAGLINE` | First run | `server.branding.title`, `server.branding.tagline` |
 | `DATABASE_DRIVER` | First run | Database driver when `DATABASE_URL` is unset |
-| `DATABASE_URL` | First run | Full database connection string |
-| `CACHE_URL` | First run | Full cache connection string |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS` | Runtime | Outbound SMTP |
-| `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | Runtime | SMTP sender identity |
+| `DATABASE_URL`, `CACHE_URL` | First run | Database and cache connection strings; credentials are stored in `secrets.yml` |
+| `I2P_ENABLED` | First run | `server.i2p.enabled` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | First run | Outbound SMTP connection settings |
+| `SMTP_PASSWORD` | First run | SMTP password in `secrets.yml` |
+| `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | First run | SMTP sender identity |
+| `CASHP_OUTPUT_COLOR`, `CASHP_OUTPUT_EMOJI` | Command output | Server terminal output; see the binary-specific rules below |
+
+The CLI reads `CASHP_SERVER_PRIMARY`, `CASHP_SERVER_TIMEOUT`, `CASHP_TOKEN`,
+`CASHP_OUTPUT_FORMAT`, `CASHP_OUTPUT_COLOR`, and `CASHP_DEBUG`. The token is
+read for authentication and is never copied into `cli.yml`. The agent reads
+`CASHP_AGENT_SERVER_PRIMARY`, `CASHP_AGENT_TOKEN`, `CASHP_AGENT_HOSTNAME`,
+`CASHP_AGENT_COLLECTION_INTERVAL`, and `CASHP_DEBUG`. Shared output variables
+are described in the AI.md binary output rules; their inclusion in the
+client/agent closed lists is recorded in the SERVER template issue tracker.
 
 `NO_COLOR` and `TERM` control terminal color and emoji defaults. Explicit
 `server.output.color` and `server.output.emoji` settings override `NO_COLOR`
