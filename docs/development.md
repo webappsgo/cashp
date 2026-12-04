@@ -18,7 +18,9 @@ make build
 ```
 
 `make build` creates the debug server, CLI, and agent binaries for the local
-platform and all eight supported platforms in `binaries/`.
+platform and all eight supported platforms under `$PROJECT_TMP_DIR/go/bin/`.
+By default, `$PROJECT_TMP_DIR` is `$TMPDIR/webappsgo/cashp` or
+`$HOME/.local/tmp/webappsgo/cashp`.
 
 !!! warning "Use the project toolchain"
     Go builds, tests, and linters run inside `casjaysdev/go:latest` through
@@ -32,8 +34,6 @@ src/client/     cashp-cli
 src/agent/      cashp-agent
 docker/         Dockerfile and compose files
 docs/           This documentation
-binaries/       Build output (gitignored)
-releases/       Release artifacts (gitignored)
 ```
 
 `src/` is the server's `main` package. `src/client/` and `src/agent/` are the
@@ -45,14 +45,15 @@ two additional binaries, and each is built only if its directory exists.
 |---|---|
 | `make build` | Build debug server, CLI, and agent binaries for the local platform and all eight supported platforms |
 | `make test` | Run Go vet, staticcheck, govulncheck, shell lint and formatting checks, unit tests with coverage, then the basic binary checks |
-| `make release` | Build production binaries for all eight platforms and create version, source archive, and checksum files in `releases/`; does not publish |
+| `make release` | Build production binaries for all eight platforms and create version, source archive, and checksum files in `$PROJECT_TMP_DIR/go/release/`; does not publish |
 | `make docker` | Build and load the host-platform container image locally; does not push |
-| `make clean` | Remove `binaries/` and `releases/` |
+| `make clean` | Remove `$PROJECT_TMP_DIR/go/bin/` and `$PROJECT_TMP_DIR/go/release/` |
 | `make help` | List the available Makefile targets (also the default target) |
 
 `make build` depends on `clean`, so each build starts with empty output
-directories. `make release` empties only `releases/` and builds production
-artifacts directly there without using or modifying `binaries/`.
+directories. `make release` empties only `$PROJECT_TMP_DIR/go/release/` and
+builds production artifacts there without using or modifying
+`$PROJECT_TMP_DIR/go/bin/`.
 
 ### Build variables
 

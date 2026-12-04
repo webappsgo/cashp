@@ -43,13 +43,15 @@ tool.
 git clone https://github.com/webappsgo/cashp.git
 cd cashp
 make build
-./binaries/cashp
 ```
 
-The server creates its default `server.yml` on first run, selects and persists
-an available port in the configured range when no port is set, and prints a
-one-time administrator setup token. Redeem it at the setup URL shown in
-startup output. See [installation](docs/installation.md) and
+Build outputs stay outside the checkout under `$PROJECT_TMP_DIR/go/bin`; by
+default, `$PROJECT_TMP_DIR` is `$TMPDIR/webappsgo/cashp` or
+`$HOME/.local/tmp/webappsgo/cashp`. Use a published image or a release binary
+for deployment. The server creates its default `server.yml` on first run,
+selects and persists an available port in the configured range when no port is
+set, and prints a one-time administrator setup token. Redeem it at the setup
+URL shown in startup output. See [installation](docs/installation.md) and
 [configuration](docs/configuration.md).
 
 For a container image, use `make docker`. Persistent application data belongs

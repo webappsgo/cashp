@@ -24,11 +24,12 @@ clearnet traffic. The image's default health check reports server readiness.
 
 Download the release binary for the target operating system and architecture
 from the [GitHub releases page](https://github.com/webappsgo/cashp/releases),
-then mark it executable and run it:
+rename the Linux artifact to `cashp`, then mark it executable and run it:
 
 ```sh
-chmod +x cashp-linux-amd64
-./cashp-linux-amd64
+mv cashp-linux-amd64 cashp
+chmod +x cashp
+./cashp
 ```
 
 Use the matching release artifact for other supported platforms. Run
@@ -44,21 +45,24 @@ make build
 
 `make build` creates debug binaries with symbols for `cashp`, `cashp-cli`, and
 `cashp-agent` for the local platform and all eight supported platforms in
-`binaries/`. Run `make test` for the lint, vulnerability, unit, and basic
-binary checks. The server manages Linux hosts, as specified in
+`$PROJECT_TMP_DIR/go/bin/`. The default project output directory is
+`$TMPDIR/webappsgo/cashp` or `$HOME/.local/tmp/webappsgo/cashp`. Run
+`make test` for the lint, vulnerability, unit, and basic binary checks.
+`make release` creates production artifacts under
+`$PROJECT_TMP_DIR/go/release/`; neither target writes build artifacts into the
+checkout. The server manages Linux hosts, as specified in
 [IDEA.md](https://github.com/webappsgo/cashp/blob/main/IDEA.md).
 
-`make release` creates stripped production binaries, checksums, and a source
-archive in `releases/`; it does not tag, push, or publish. `make docker` uses
-Docker Buildx to build and load an image for the host platform without pushing
-it to a registry.
+The release target does not tag, push, or publish. `make docker` uses Docker
+Buildx to build and load an image for the host platform without pushing it to
+a registry.
 
 ## Start the server
 
-Run the server in the foreground:
+Run the downloaded Linux release binary in the foreground:
 
 ```sh
-./binaries/cashp
+./cashp
 ```
 
 On first start, CasHp creates `server.yml` in the resolved configuration

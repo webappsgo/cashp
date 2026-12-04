@@ -235,6 +235,7 @@ configuration and are never written to a file.
 | `APPLICATION_NAME`, `APPLICATION_TAGLINE` | First run | `server.branding.title`, `server.branding.tagline` |
 | `DATABASE_DRIVER` | First run | Database driver when `DATABASE_URL` is unset |
 | `DATABASE_URL`, `CACHE_URL` | First run | Database and cache connection strings; credentials are stored in `secrets.yml` |
+| `CACHE_TYPE`, `CACHE_HOST`, `CACHE_PORT`, `CACHE_DB`, `CACHE_USER`, `CACHE_PASSWORD` | First run | Separate Valkey/Redis settings; a Unix socket host ignores the port |
 | `I2P_ENABLED` | First run | `server.i2p.enabled` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | First run | Outbound SMTP connection settings |
 | `SMTP_PASSWORD` | First run | SMTP password in `secrets.yml` |
@@ -255,6 +256,12 @@ client/agent closed lists is recorded in the SERVER template issue tracker.
 `--maintenance restore`. Both are intended for non-interactive use and are
 never logged. `CASHP_UPDATE_ATTEMPT` is an internal one-time update marker set
 by the updater, not an operator setting.
+
+For a cache Unix socket, set `server.cache.type: valkey` and
+`server.cache.host: unix:///run/valkey/valkey.sock`; the separate username,
+password, and database settings still apply. `server.cache.url` may instead
+use `unix:///run/valkey/valkey.sock?db=0` or
+`unix://:{password}@/run/valkey/valkey.sock?db=0`. Unix sockets do not use TLS.
 
 `CLUSTER_API_KEY` is a non-expiring, unlimited key with Server Admin authority.
 Use the token-based join flow when an operator can complete enrollment in the
