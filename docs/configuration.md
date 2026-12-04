@@ -142,6 +142,10 @@ release has been public for that many days. Manual update commands bypass this
 delay. The `devel` channel ignores the delay because its release is rebuilt
 nightly.
 
+Source builds use `server.builds.egress_proxy` for the upstream proxy URL and
+`server.builds.egress_proxy_token` for its bearer credential. The token is
+stored in `secrets.yml`; configure both values to enable build networking.
+
 ## Privacy and consent
 
 Privacy settings are under `server.privacy` and can be edited in the protected
