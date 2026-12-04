@@ -115,6 +115,26 @@ allow all, deny none, and can be configured with `server.geoip`.
 The update service checks the configured channel and can install updates when
 automatic installation is enabled.
 
+## IP and domain blocklists
+
+When `server.security.blocklists.enabled` is true, the built-in FireHOL
+`firehol_level1` source and enabled operator sources are loaded from
+`{data_dir}/security/blocklists/`. Sources use HTTPS and one IP, CIDR, or
+hostname per line; gzip downloads are decompressed automatically. Invalid
+entries are skipped, while an empty or invalid download leaves the last good
+copy active. Files are replaced atomically after validation. Refresh runs
+daily through the built-in `blocklist_update` task, and missing first-run data
+is fetched asynchronously. `auto_update: false` disables scheduled refreshes
+but still permits startup initialization and manual refreshes.
+
+The `action` setting chooses a forbidden response or a silent connection drop.
+Allowlisted clients bypass blocklists, rate limits, and GeoIP restrictions,
+but still authenticate normally. Each source has a `blocklist_{id}` health
+check; missing or older than 72 hours data degrades that check while allowing
+requests through when data is unavailable. Configure operator-owned sources
+under `server.security.blocklists.extra_sources` and manage them through the
+administrator network blocklists page and API.
+
 ## Host services and external providers
 
 The product requirements include web servers and PHP, application runtimes,

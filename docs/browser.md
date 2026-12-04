@@ -90,12 +90,15 @@ path opens the account home. Custom-domain management is available at
 `/users/domains`.
 
 Account settings are available at `/users/settings`. The page edits display
-name, biography, location, website, timezone, date format, and time format with
-a server-rendered CSRF-protected form that works without JavaScript. Websites
-must use HTTPS. Timezones use IANA names; blank selects Auto-detect and stores
-no account zone. The API equivalent is `GET` and `PATCH`
-`/api/{api_version}/users/settings`, where an unset timezone is returned as
-`null`.
+name, biography, location, website, and timezone with a server-rendered
+CSRF-protected form that works without JavaScript. Websites must use HTTPS.
+Timezones use IANA names; blank selects Auto-detect and stores no account zone.
+The API equivalent is `GET` and `PATCH` `/api/{api_version}/users/settings`,
+where an unset timezone is returned as `null`. Display formats and appearance
+preferences are managed separately at `/users/settings/appearance`.
+Profile privacy is managed at `/users/settings/privacy`; it controls profile
+visibility, public email display, organization membership display, and basic
+profile visibility inside organizations.
 
 The sign-in page also offers discoverable passkey login when the browser
 supports WebAuthn. Passkey assertions run through a five-minute server-stored

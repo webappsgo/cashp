@@ -99,6 +99,14 @@ admin panel exposes field-driven server settings; restart-required values take
 effect after restart. Scheduler settings are loaded from persisted admin
 settings when the scheduler starts.
 
+External IP and domain blocklists are configured under
+`server.security.blocklists`. The built-in FireHOL source is active when the
+master setting is enabled; operator sources belong in `extra_sources` with a
+unique `id`, `type` (`ip` or `domain`), HTTPS `url`, optional `format`, and
+`enabled` flag. Lists are stored in `{data_dir}/security/blocklists/`. The
+master keys `auto_update`, `action`, `reject_message`, and `log_blocked` apply
+to every source.
+
 `server.output.color` and `server.output.emoji` apply only when stdout is a
 TTY. Omitted values follow terminal detection and `NO_COLOR`; explicit values
 can override `NO_COLOR` on a non-dumb TTY. `TERM=dumb` still disables
