@@ -139,7 +139,7 @@ the init system; the default is `all`. For example, run
 `./tests/incus.sh openrc` to test only OpenRC. Use `--port PORT` to change the
 service port, `--keep` to retain each container for inspection, `--debug` or
 `DEBUG=true` to show sanitized progress diagnostics, and
-`--color auto|yes|no` to control output. `CASHP_INCUS_IMAGE` and
+`--color auto|on|off` to control output. `CASHP_INCUS_IMAGE` and
 `CASHP_INCUS_OPENRC_IMAGE` select the Debian Trixie and Alpine images;
 `CASHP_GO_IMAGE` selects the build image and `CASHP_STARTUP_TIMEOUT` sets the
 container startup wait. `PROJECT_TMP_DIR` sets the absolute temporary output

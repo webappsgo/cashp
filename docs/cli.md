@@ -13,7 +13,7 @@ CasHp builds three binaries: `cashp` (server), `cashp-cli` (client), and
 | `--status` | Probe the local health endpoint; healthy returns `0`, unhealthy or unreachable returns `1` |
 | `--mode production\|development\|debug` | Select the application mode for this run |
 | `--debug` | Enable debug logging and debug endpoints |
-| `--color auto\|yes\|no` | Select terminal color behavior |
+| `--color auto\|on\|off` | Select terminal color behavior; `on` and `off` also accept the project's truthy/falsey values |
 | `--lang CODE` | Select the language for command output |
 | `--config DIR` | Set the configuration directory |
 | `--data DIR` | Set the data directory |

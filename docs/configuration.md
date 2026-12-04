@@ -49,6 +49,8 @@ server:
   port: 64580
   admin_path: administration
   api_version: v1
+  cluster:
+    prune_after: 1h
   output:
     # Boolean overrides; omit either value for automatic behavior.
     color: true
@@ -89,6 +91,11 @@ Tor has no enable toggle: a detected Tor binary starts the hidden service.
 I2P is opt-in on bare metal and virtual machines and defaults on in a
 container. The example above explicitly disables I2P.
 
+In a cluster, `server.cluster.prune_after` defaults to `1h`. Use `0` to
+disable automatic removal, or a whole number of minutes, hours, or days (for
+example `5m` or `2d`). A bare number is hours. Values below `1m` and invalid
+values fall back to `1h`; the primary checks for stale nodes once per minute.
+
 The notification settings control toast position and auto-dismiss time. Set
 either duration to `0` to require manual dismissal; errors always require
 manual dismissal. The schema includes listener and URL detection, TLS, request limits, trusted
@@ -108,11 +115,12 @@ master keys `auto_update`, `action`, `reject_message`, and `log_blocked` apply
 to every source.
 
 `server.output.color` and `server.output.emoji` apply only when stdout is a
-TTY. Omitted values follow terminal detection and `NO_COLOR`; explicit values
-can override `NO_COLOR` on a non-dumb TTY. `TERM=dumb` still disables
-configured color and emoji. The server's `--color=yes` flag may force ANSI
-color on a TTY, including with `TERM=dumb` or `NO_COLOR`; it does not enable
-emoji. `NO_COLOR` does not affect Unicode table borders.
+TTY. A non-empty `NO_COLOR` disables both and nothing overrides it. Omitted
+values follow terminal detection. `TERM=dumb` blocks configured color and all
+emoji; on a TTY, `--color=on` may restore ANSI color under `TERM=dumb`, but
+never under `NO_COLOR` and never enables emoji. The `--color` flag accepts
+`auto`, `on`, `off`, and the project's other truthy/falsey boolean values.
+`NO_COLOR` does not affect Unicode table borders.
 
 `server.users.auth.partial_session_ttl` controls how long the post-password,
 pre-MFA login continuation remains valid. It defaults to `5m`; values outside
