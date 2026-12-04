@@ -105,11 +105,17 @@ The standalone endpoint checks run against an already-running server and do
 not build or start one. They read the live OpenAPI document, enumerate public
 and module/admin browser page routes, and exercise every advertised API method
 and path. GET routes receive JSON, plain-text, and HTML content-negotiation
-requests, alongside explicit metrics and static-route checks:
+requests; every OpenAPI GET route also receives a HEAD check for matching
+status and content type with an empty response body. The suite includes
+explicit metrics and static-route checks:
 
 ```sh
 CASHP_BASE_URL=http://localhost:64580 ./tests/test_endpoints.sh
 ```
+
+Use `--debug` to enable Bash execution tracing and `--color auto|yes|no` to
+control colored output. `TEST_ENDPOINTS_COLOR_FLAG` sets the default color
+mode, while `NO_COLOR` disables colors when set.
 
 The browser end-to-end suite is separate and runs on demand in Docker:
 

@@ -313,3 +313,8 @@ GraphQL is query-only. Its public read fields are derived from the mounted API
 routes and their response schemas; object and list results are typed, while
 dynamic maps are returned as sorted key/value entries. The `{ok,data}` REST
 envelope is omitted from a GraphQL field result.
+
+GraphQL accepts POST requests and GET queries with a required `query` parameter
+and optional JSON `variables` and `operationName` parameters. Parse and execution
+errors use the GraphQL response shape with HTTP 200. Transport failures such as
+malformed JSON keep the canonical API error envelope and their HTTP status.

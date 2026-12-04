@@ -49,6 +49,10 @@ server:
   port: 64580
   admin_path: administration
   api_version: v1
+  output:
+    # Boolean overrides; omit either value for automatic behavior.
+    color: true
+    emoji: true
   database:
     driver: sqlite
   users:
@@ -90,6 +94,13 @@ maintenance, feature, user, organization, I2P, web UI, and CORS settings. The
 admin panel exposes field-driven server settings; restart-required values take
 effect after restart. Scheduler settings are loaded from persisted admin
 settings when the scheduler starts.
+
+`server.output.color` and `server.output.emoji` apply only when stdout is a
+TTY. Omitted values follow terminal detection and `NO_COLOR`; explicit values
+can override `NO_COLOR` on a non-dumb TTY. `TERM=dumb` still disables
+configured color and emoji. The server's `--color=yes` flag may force ANSI
+color on a TTY, including with `TERM=dumb` or `NO_COLOR`; it does not enable
+emoji. `NO_COLOR` does not affect Unicode table borders.
 
 `server.users.auth.partial_session_ttl` controls how long the post-password,
 pre-MFA login continuation remains valid. It defaults to `5m`; values outside
@@ -174,29 +185,38 @@ kept alongside it.
 
 ## Environment overrides
 
-These names are read by the config loader. Values marked **first run** are
-copied into a newly generated configuration and are not re-applied after
-`server.yml` exists. Runtime values override the file each time it is loaded.
+These names are read at startup by the config loader or shared path resolver.
+Values marked **first run** seed configuration once and are not re-applied
+after `server.yml` exists. Runtime values are checked on every startup.
 
 | Variable | When | Setting |
 |---|---|---|
-| `LISTEN` | First run | `server.address` |
-| `PORT` | First run | `server.port` |
+| `LISTEN` | Runtime | `server.address` |
+| `PORT` | Runtime | `server.port` |
 | `APPLICATION_NAME` | First run | `server.branding.title` |
 | `APPLICATION_TAGLINE` | First run | `server.branding.tagline` |
-| `DATABASE_DIR` | First run and path resolver | Database directory |
-| `BACKUP_DIR` | First run and path resolver | Backup directory |
-| `LOG_DIR` | First run and path resolver | Log directory |
+| `CONFIG_DIR` | Runtime | Configuration directory |
+| `DATA_DIR` | Runtime | Data directory |
+| `DATABASE_DIR` | Runtime | Database directory |
+| `BACKUP_DIR` | Runtime | Backup directory |
+| `CACHE_DIR` | Runtime | Cache directory |
+| `LOG_DIR` | Runtime | Log directory |
+| `PID_FILE` | Runtime | PID file path |
 | `MODE` | Runtime | `server.mode` |
 | `DOMAIN` | Runtime | `server.fqdn` |
+| `DEBUG` | Runtime | Enable debug mode when truthy |
+| `I2P_ENABLED` | Runtime | `server.i2p.enabled` |
+| `CASHP_OUTPUT_COLOR` | Runtime | `server.output.color` |
+| `CASHP_OUTPUT_EMOJI` | Runtime | `server.output.emoji` |
 | `DATABASE_DRIVER` | First run | Database driver when `DATABASE_URL` is unset |
 | `DATABASE_URL` | First run | Full database connection string |
+| `CACHE_URL` | First run | Full cache connection string |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS` | Runtime | Outbound SMTP |
 | `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | Runtime | SMTP sender identity |
 
-`COLOR` and `NO_COLOR` control terminal color handling. Directory environment
-variables such as `CONFIG_DIR`, `DATA_DIR`, `CACHE_DIR`, `LOG_DIR`, and
-`PID_FILE` are resolved by the shared path package rather than the YAML loader.
+`NO_COLOR` and `TERM` control terminal color and emoji defaults. Explicit
+`server.output.color` and `server.output.emoji` settings override `NO_COLOR`
+only on a non-dumb TTY; they cannot enable output for a pipe or file.
 
 ## Related
 

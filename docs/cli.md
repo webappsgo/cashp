@@ -40,7 +40,9 @@ permissions before server startup.
 
 Without overrides, the server reads `server.yml` from the resolved config
 directory. See [Configuration](configuration.md) for directory precedence and
-environment variables.
+environment variables. `server.output.color` and `server.output.emoji` in
+`server.yml` and `CASHP_OUTPUT_COLOR` / `CASHP_OUTPUT_EMOJI` control terminal
+output under the TTY, `TERM`, and `NO_COLOR` rules described there.
 
 ## Client: `cashp-cli`
 
@@ -72,6 +74,10 @@ Global options can appear before or after command words:
 
 The output formats and command groups are defined in `src/client/cmd`; the
 live API reference describes the server routes used by commands.
+Client output preferences are stored in `cli.yml`; `CASHP_OUTPUT_COLOR` and
+`CASHP_OUTPUT_EMOJI` override its `output.color` and `output.emoji` settings.
+Color and emoji output require a TTY. Explicit settings can override
+`NO_COLOR` on a non-dumb TTY, while `TERM=dumb` keeps them disabled.
 
 The client uses shared exit codes: `0` success, `1` general failure, `2` usage,
 `65` invalid input, `66` not found, `69` unavailable server, `77` authentication
@@ -95,7 +101,10 @@ the nonzero codes returned by client commands.
 
 The positional agent commands are `status`, `test`, and `register`. The agent
 opens outbound connections to the configured server and does not listen for
-incoming commands. Its shared exit codes include `0` for success, `1` for a
+incoming commands. Its output preferences are stored in `agent.yml`; the same
+`CASHP_OUTPUT_COLOR` and `CASHP_OUTPUT_EMOJI` variables override
+`output.color` and `output.emoji`. Its shared exit codes include `0` for
+success, `1` for a
 general failure, `2` for usage, `65` for invalid input, `66` for not found,
 `69` for an unavailable server, and `77` for authentication or permission
 failure; `cashp-agent --help` lists the nonzero codes its commands return.
