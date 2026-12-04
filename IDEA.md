@@ -511,6 +511,12 @@ This inventory lists cashp feature pages and their HTML form actions. Shared tem
 | `/users/mail` | POST | Create or update tenant mail; API counterpart follows the same resource path. |
 | `/users/apps` | GET | List and manage tenant apps; API counterpart follows the same resource path. |
 | `/users/apps` | POST | Create or update tenant apps; API counterpart follows the same resource path. |
+| `/users/settings` | GET | Edit the signed-in user's account details. |
+| `/users/settings` | POST | Save the signed-in user's account details. |
+| `/users/settings/appearance` | GET | Edit the signed-in user's theme, font size, date format, and time format. |
+| `/users/settings/appearance` | POST | Save the signed-in user's appearance preferences. |
+| `/users/settings/privacy` | GET | Review the signed-in user's profile and organization visibility settings. |
+| `/users/settings/privacy` | POST | Save the signed-in user's privacy settings. |
 | `/users/usage` | GET | Show tenant resource usage. |
 | `/users/hosting/domains` | GET | List tenant hosting domains. |
 | `/users/hosting/domains` | POST | Add a tenant hosting domain. |
@@ -660,6 +666,12 @@ returns a file export.
 | `/api/{api_version}/users/tokens` | GET | Authenticated | List personal API tokens | Empty body → token metadata list | - (Authenticated) |
 | `/api/{api_version}/users/tokens` | POST | Authenticated | Create personal API token | Token name and scopes → token metadata and one-time secret | — |
 | `/api/{api_version}/users/tokens/{id}` | DELETE | Authenticated | Revoke personal API token | Empty body → success | — |
+| `/api/{api_version}/users/settings` | GET | Authenticated | Read account details | Empty body → account settings | - (Authenticated) |
+| `/api/{api_version}/users/settings` | PATCH | Authenticated | Update account details | Account fields → updated account settings | — |
+| `/api/{api_version}/users/settings/appearance` | GET | Authenticated | Read appearance preferences | Empty body → appearance settings | - (Authenticated) |
+| `/api/{api_version}/users/settings/appearance` | PATCH | Authenticated | Update appearance preferences | Theme, font size, date format, and time format → updated settings | — |
+| `/api/{api_version}/users/settings/privacy` | GET | Authenticated | Read privacy preferences | Empty body → privacy settings | - (Authenticated) |
+| `/api/{api_version}/users/settings/privacy` | PATCH | Authenticated | Update privacy preferences | Visibility and disclosure preferences → updated privacy settings | — |
 | `/api/{api_version}/users/security/2fa/start` | POST | Authenticated | Begin TOTP enrollment | Current password → secret, provisioning URI, and QR payload | — |
 | `/api/{api_version}/users/security/2fa/verify` | POST | Authenticated | Verify pending TOTP enrollment | TOTP code → one-time recovery keys and acknowledgement ID | — |
 | `/api/{api_version}/users/security/recovery-keys/ack` | POST | Authenticated | Acknowledge recovery keys | Acknowledgement ID and saved confirmation → activate pending TOTP | — |
