@@ -497,6 +497,136 @@ username enumeration for targeted attacks.
   a free-tier tenant runs the same code path as a paid tenant, just with
   lower limits.
 
+### Page routes
+
+This inventory lists cashp feature pages and their HTML form actions. Shared template pages defined in `AI.md` are documented there. Each state-changing form has a corresponding API resource route documented in the API inventory below.
+
+| Path | Method | Description |
+|---|---|---|
+| `/users/sites` | GET | List and manage tenant sites; API counterpart follows the same resource path. |
+| `/users/sites` | POST | Create or update tenant sites; API counterpart follows the same resource path. |
+| `/users/dns` | GET | List and manage tenant dns; API counterpart follows the same resource path. |
+| `/users/dns` | POST | Create or update tenant dns; API counterpart follows the same resource path. |
+| `/users/mail` | GET | List and manage tenant mail; API counterpart follows the same resource path. |
+| `/users/mail` | POST | Create or update tenant mail; API counterpart follows the same resource path. |
+| `/users/apps` | GET | List and manage tenant apps; API counterpart follows the same resource path. |
+| `/users/apps` | POST | Create or update tenant apps; API counterpart follows the same resource path. |
+| `/users/usage` | GET | Show tenant resource usage. |
+| `/users/hosting/domains` | GET | List tenant hosting domains. |
+| `/users/hosting/domains` | POST | Add a tenant hosting domain. |
+| `/users/sites/{id}/releases` | GET | List releases for a site. |
+| `/users/sites/{id}/deploy` | POST | Deploy a site release. |
+| `/users/sites/{id}/rollback` | POST | Roll back a site release. |
+| `/users/sites/{id}/access` | GET | Show site access credentials and connection details. |
+| `/users/sites/{id}/access` | POST | Rotate or update site access credentials. |
+| `/users/mail/{mailboxID}/messages` | GET | List messages in a mailbox. |
+| `/users/mail/{mailboxID}/messages` | POST | Send a mailbox message. |
+| `/users/mail/{mailboxID}/messages/{messageID}` | GET | Read one mailbox message. |
+| `/orgs/{slug}/sites` | GET | List and manage tenant sites; API counterpart follows the same resource path. |
+| `/orgs/{slug}/sites` | POST | Create or update tenant sites; API counterpart follows the same resource path. |
+| `/orgs/{slug}/dns` | GET | List and manage tenant dns; API counterpart follows the same resource path. |
+| `/orgs/{slug}/dns` | POST | Create or update tenant dns; API counterpart follows the same resource path. |
+| `/orgs/{slug}/mail` | GET | List and manage tenant mail; API counterpart follows the same resource path. |
+| `/orgs/{slug}/mail` | POST | Create or update tenant mail; API counterpart follows the same resource path. |
+| `/orgs/{slug}/apps` | GET | List and manage tenant apps; API counterpart follows the same resource path. |
+| `/orgs/{slug}/apps` | POST | Create or update tenant apps; API counterpart follows the same resource path. |
+| `/orgs/{slug}/usage` | GET | Show tenant resource usage. |
+| `/orgs/{slug}/hosting/domains` | GET | List tenant hosting domains. |
+| `/orgs/{slug}/hosting/domains` | POST | Add a tenant hosting domain. |
+| `/orgs/{slug}/sites/{id}/releases` | GET | List releases for a site. |
+| `/orgs/{slug}/sites/{id}/deploy` | POST | Deploy a site release. |
+| `/orgs/{slug}/sites/{id}/rollback` | POST | Roll back a site release. |
+| `/orgs/{slug}/sites/{id}/access` | GET | Show site access credentials and connection details. |
+| `/orgs/{slug}/sites/{id}/access` | POST | Rotate or update site access credentials. |
+| `/orgs/{slug}/mail/{mailboxID}/messages` | GET | List messages in a mailbox. |
+| `/orgs/{slug}/mail/{mailboxID}/messages` | POST | Send a mailbox message. |
+| `/orgs/{slug}/mail/{mailboxID}/messages/{messageID}` | GET | Read one mailbox message. |
+| `/users/database-instances` | GET | List user database instances. |
+| `/users/database-instances` | POST | Create a user database instance. |
+| `/users/database-instances/{id}` | GET | Show a database instance. |
+| `/users/database-instances/{id}/{action}` | POST | Perform an allowed lifecycle action on a database instance. |
+| `/orgs/{slug}/database-instances` | GET | List organization database instances. |
+| `/orgs/{slug}/database-instances` | POST | Create a organization database instance. |
+| `/orgs/{slug}/database-instances/{id}` | GET | Show a database instance. |
+| `/orgs/{slug}/database-instances/{id}/{action}` | POST | Perform an allowed lifecycle action on a database instance. |
+| `/users/workloads` | GET | List user workloads. |
+| `/users/workloads` | POST | Create a user workload. |
+| `/users/workloads/{name}` | GET | Show a workload. |
+| `/users/workloads/{name}/{action}` | POST | Perform an allowed lifecycle action on a workload. |
+| `/orgs/{slug}/workloads` | GET | List organization workloads. |
+| `/orgs/{slug}/workloads` | POST | Create a organization workload. |
+| `/orgs/{slug}/workloads/{name}` | GET | Show a workload. |
+| `/orgs/{slug}/workloads/{name}/{action}` | POST | Perform an allowed lifecycle action on a workload. |
+| `/orgs/{slug}/billing` | GET | View organization billing information. |
+| `/orgs/{slug}/billing/plans` | GET | View organization billing information. |
+| `/orgs/{slug}/billing/invoices` | GET | View organization billing information. |
+| `/orgs/{slug}/billing/invoices/{id}` | GET | View organization billing information. |
+| `/orgs/{slug}/billing/usage` | GET | View organization billing information. |
+| `/orgs/{slug}/billing/payment-methods` | GET | View organization billing information. |
+| `/orgs/{slug}/billing/export` | GET | View organization billing information. |
+| `/orgs/{slug}/billing/subscribe` | POST | Subscribe the organization to a plan. |
+| `/orgs/{slug}/billing/cancel` | POST | Cancel the organization subscription. |
+| `/orgs/{slug}/billing/resume` | POST | Resume the organization subscription. |
+| `/orgs/{slug}/billing/account` | POST | Update the organization billing account. |
+| `/orgs/{slug}/billing/invoices/{id}/pay` | POST | Pay an organization invoice. |
+| `/orgs/{slug}/billing/payment-methods` | POST | Add an organization payment method. |
+| `/orgs/{slug}/billing/payment-methods/{id}/remove` | POST | Remove an organization payment method. |
+| `/orgs/{slug}/billing/payment-methods/{id}/default` | POST | Set the default organization payment method. |
+| `/support` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/tickets` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/tickets/{id}` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/tickets/{id}/edit` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/attachments/{id}` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/chats` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/chats/{id}` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/kb` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/kb/{slug}` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/queue` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/metrics` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/support-mode` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/tickets/{id}` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/chats` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/chats/{id}` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/articles` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/articles/{id}/edit` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/agents/canned-responses` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/admin` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/admin/reports/{name}` | GET | Render the support, agent, or operator view for this resource. |
+| `/support/bot-sessions` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/bot-sessions/{id}/feedback` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/bot-sessions/{id}/escalations` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/tickets/{id}/draft` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/tickets/{id}` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/tickets/{id}/messages` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/tickets/{id}/close` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/tickets/{id}/reopen` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/tickets/{id}/attachments` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/chats` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/chats/{id}/messages` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/chats/{id}/close` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/kb/{slug}/feedback` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/support-mode/enter` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/support-mode/exit` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/tickets/{id}/claim` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/tickets/{id}/assign` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/tickets/{id}/messages` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/tickets/{id}/status` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/chats/{id}/accept` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/chats/{id}/messages` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/chats/{id}/close` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/chats/{id}/escalate` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/articles` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/articles/{id}` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/articles/{id}/status` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/canned-responses` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/agents/canned-responses/{id}/delete` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/admin/settings` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/admin/sla-policies` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/admin/departments` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/admin/categories` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/admin/agents` | POST | Submit the corresponding support, agent, or operator form. |
+| `/support/admin/canned-responses` | POST | Submit the corresponding support, agent, or operator form. |
+
 ### API routes
 
 These project-defined routes extend the template routes in `AI.md`. `{api_version}`

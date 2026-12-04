@@ -18,7 +18,7 @@ Started: 2026-12-04
 - [x] `docs/configuration.md` omitted `CACHE_URL` and mislabeled startup and path variables; its environment table now reflects AI.md's init-only/runtime distinction and includes the required directory and feature variables.
 
 ## Pass 5: Spec Compliance
-- [ ] IDEA.md has no `### Page routes` inventory, so the complete feature page/action route set and page-to-route parity cannot be established without inventing business routes.
+- [ ] IDEA.md now has a `### Page routes` inventory based on IDEA product scope and registered feature handlers. Verify exact page/action coverage and page-to-API pairings against the route registry; add drift tests so omissions fail validation.
 - [ ] `src/web/templates_test.go` applies shared-shell assertions only to `Renderer.PageNames()`, while feature page templates are rendered by separate packages and bypass that conformance coverage.
 - [ ] Auth and billing layouts use legacy `page-head`/`lede` markup rather than the required shared `page-header`/`page-title`/`page-lead` shell classes.
 - [ ] Hosting, database, workload, and agent pages use separate layouts and classes rather than the shared page shell and component classes required for registered pages.
