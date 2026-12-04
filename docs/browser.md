@@ -24,10 +24,13 @@ honor the configured base path where one is set.
 | OpenAPI explorer | `/server/docs/swagger` | Interactive API documentation |
 | GraphQL explorer | `/server/docs/graphql` | Query-only API explorer |
 
-Security report status links use `/server/security/report/{tracking_id}` and a
-private status token. See [Security](security.md) for the encrypted report and
-administrator review process. The security page shows alternate channels when
-the private form is unavailable.
+Security report status links use
+`/server/security/report/{tracking_id}?token=...` and a private status token.
+The security-report form opens at `/server/contact?security_id=...` from the
+security page or the `Contact` line in `/.well-known/security.txt`. See
+[Security](security.md) for the encrypted report and administrator review
+process. The security page shows alternate channels when the private form is
+unavailable.
 
 The server also serves the privacy-preference pages and actions under
 `/server/preferences`, theme and consent actions under `/server/theme` and

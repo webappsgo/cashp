@@ -16,6 +16,15 @@ configuration, admin panel, CLI, or cluster join. The URL takes precedence over
 separate connection fields. The server creates the schema during startup and
 exposes both database connections to its health checks.
 
+libSQL is supported for a single server instance and cannot back a cluster.
+Keep its URL credential-free and set `server.database.token` in `secrets.yml`;
+when a legacy URL contains `authToken`, `auth_token`, or `jwt`, startup moves
+the value to that secret and removes it from the saved URL. The driver rejects
+credential and TLS query parameters. `libsql://` always uses TLS; an `http://`
+sqld URL is accepted only for loopback or private-network hosts. A private CA
+must be installed in the host trust store because the driver does not support
+per-connection CA configuration.
+
 ## TLS and certificates
 
 The server can open HTTP and HTTPS listeners. It loads a configured
@@ -27,7 +36,10 @@ handled by the HTTP listener. See `server.ssl` in
 ## Public discovery and protocol endpoints
 
 - `/api/autodiscover` provides client bootstrap data before a client selects an
-  API version. It is unversioned by design and has no versioned form.
+  API version. Its response includes the project name and version, current API
+  version, public origins, exposed Tor and I2P addresses, and client and agent
+  update versions. Overlay addresses are listed separately from public
+  origins. It is unversioned by design and has no versioned form.
 - `/api/{api_version}/server/swagger` and `/api/swagger` serve generated
   OpenAPI JSON. `/server/docs/swagger` is the browser explorer.
 - `/api/{api_version}/server/graphql` and `/api/graphql` expose the GraphQL
@@ -44,8 +56,16 @@ handled by the HTTP listener. See `server.ssl` in
   response is `/api/{api_version}/server/help/mcp`.
 - `/.well-known/security.txt` provides vulnerability reporting details and
   `/.well-known/llms.txt` describes the public site for language-model
-  clients. These are the two generated well-known files; other well-known
-  paths are not enabled by this server.
+  clients; the latter is also available at `/llms.txt`. Operators can replace
+  either generated body with a file under `{data_dir}/web/.well-known/`.
+- `/.well-known/pgp-key.asc` serves the security-report public key after an
+  administrator generates a keypair; it returns 404 until then. The
+  `Encryption` field in `security.txt` is present only while that key exists.
+- `/.well-known/change-password` redirects signed-in users to
+  `/users/security/password` and other visitors to
+  `/server/auth/password/forgot`.
+- Other unimplemented well-known paths return 404. This namespace is reserved
+  for protocol endpoints and is not a static-file directory.
 - Health and readiness endpoints are listed in the [API reference](api.md).
 
 The generated OpenAPI document is the complete route inventory for the
@@ -72,6 +92,12 @@ configured user, organization, and custom-domain feature settings. Billing
 and customer-support services are composed with the shared identity service;
 their APIs and server-rendered routes are listed in the [API reference](api.md)
 and generated OpenAPI document.
+
+When enabled and configured, external sign-in providers can use OIDC, LDAP,
+or SAML 2.0. Provider settings, credentials, and flow availability are managed
+in the administrator panel; see its [identity provider settings](admin.md).
+These providers authenticate to CasHp and do not make this server an OIDC
+provider or authorization server.
 
 ## Metrics, GeoIP, and updates
 

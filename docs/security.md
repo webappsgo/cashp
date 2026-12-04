@@ -29,25 +29,37 @@ credentials. When operating behind a reverse proxy, configure its addresses in
 `server.trusted_proxies`; do not trust forwarding headers from arbitrary
 clients.
 
-The server publishes a machine-readable `/.well-known/security.txt` with the
-project's GitHub security advisory URL and disclosure policy. Operator contact
-information can be configured under `server.contact`. For a vulnerability in
-CasHp, use the [private vulnerability reporting page](https://github.com/webappsgo/cashp/security/advisories/new)
+The server publishes a machine-readable `/.well-known/security.txt` with
+reporting channels in preference order. GitHub private vulnerability
+reporting is the primary channel; when the contact form is enabled, the file
+also includes a security-report URL at `/server/contact?security_id=...`.
+The security page renders the same channels in human-readable form. Operator
+contact information can be configured under `server.contact`. For a
+vulnerability in CasHp, use the [private vulnerability reporting page](https://github.com/webappsgo/cashp/security/advisories/new)
 instead of filing a public issue.
 
-The public security surface also includes `/.well-known/llms.txt`,
-`/server/security`, and `/server/security/policy`. The server exposes public
-health status at `/server/healthz`, the versioned API health route, and the
-`/api/healthz` alias. See the [API reference](api.md) for canonical paths.
-Only `security.txt` and `llms.txt` are generated under `/.well-known/`; unknown
-entries return 404. Operators can provide override files for these two entries
-under `{data_dir}/web/.well-known/`.
+The public security surface also includes `/.well-known/llms.txt` (also served
+at `/llms.txt`), `/server/security`, `/server/security/policy`, and
+`/server/security/thanks`. The server exposes public health status at
+`/server/healthz`, the versioned API health route, and the `/api/healthz`
+alias. See the [API reference](api.md) for canonical paths.
 
-The security page links to the private reporting form when the encrypted
-reporting pipeline is available. Submitted reports are encrypted before being
-stored, and the submitter receives a tracking link with a status token. Keep
-that link private; it grants access to status updates for the report. An
-authenticated administrator reviews and decrypts reports in
+`/.well-known/security.txt` and `/.well-known/llms.txt` are always generated;
+operator files under `{data_dir}/web/.well-known/` may replace the body of
+those same entries. When an administrator generates a security-report PGP
+keypair, `/.well-known/pgp-key.asc` serves its public key and the security
+page and `security.txt` publish the encryption link. It returns 404 until a
+keypair exists. `/.well-known/change-password` directs signed-in users to
+`/users/security/password` and other visitors to `/server/auth/password/forgot`.
+Unknown well-known paths return 404.
+
+The security page links to the private reporting form. Its security mode is
+opened with the `security_id` supplied by `security.txt`; do not share that
+URL publicly. Submitted reports are encrypted before being stored, and the
+submitter receives a status link at
+`/server/security/report/{tracking_id}?token=...`. Keep that link private; it
+grants access to status updates for the report. An authenticated administrator
+reviews and decrypts reports in
 `/server/{admin_path}/security/reports`, updates their status and severity,
 and can add a researcher-facing comment and disclosure date. The reporter is
 notified of status changes when outgoing mail is available. If the form is

@@ -9,7 +9,7 @@ PART 0. AI.md itself is read-only; template defects belong only in
 
 - [ ] Verify and complete core configuration, path security, runtime modes, startup validation, and binary behavior (PARTS 4–8, 12).
 - [ ] Verify and complete authentication, authorization, tenant isolation, credential handling, `app_secrets` consumption and rotation, database access, cluster behavior, rate limiting, and error/logging controls (PARTS 9–11).
-- [ ] Complete user and admin MFA: WebAuthn/passkey registration, login, revocation and naming; server-side five-minute challenge storage; recovery-key acknowledgment and expiry for every TOTP/passkey setup; setup-token scoped admin enrollment; shared login partial-session flow; server-rendered management pages (PARTS 34, 17, 11).
+- [ ] Complete user and admin MFA to the canonical PART 11 schema: one `totp_secrets` store with explicit enrollment states (no TOTP columns on `admins` or `users`), server-side five-minute WebAuthn challenges and reauthentication proofs, recovery-key acknowledgment and pending-credential expiry, setup-token scoped admin enrollment, shared login partial-session flow, and server-rendered management pages (PARTS 34, 17, 11).
 - [ ] Complete cluster join end to end: persist/synchronize all shared area YAML and assets in the remote database, wire the admin identity/settings and one-time token pages to the new routes, and verify file/database rollback plus restart/heartbeat behavior (PART 10, PART 11 Join Cluster Flow).
 - [ ] Audit the duplicated `src/admin` and `src/auth` schema and account/session code, then unify schema ownership and runtime flows with the canonical Server Admin account/session contract (PARTS 10–11); do not assume the DDL itself is incompatible without evidence.
 - [ ] Implement PART 34 external identity authentication: multiple OIDC, LDAP, and SAML providers, the specified login/onboarding/session flows, admin provider management, and every documented route; SPEC.md activates PART 34 as REQUIRED.
@@ -41,6 +41,6 @@ PART 0. AI.md itself is read-only; template defects belong only in
 
 - [ ] Bring README, MkDocs/ReadTheDocs, operator/admin/API/integration/security/CLI docs, generated API references, and examples into sync with implemented behavior (PARTS 3, 14, 30).
 - [ ] Complete translation parity, locale selection, pluralization, accessibility, and server/client text coverage (PART 31).
-- [ ] Maintain aggregate unit coverage at or above AI.md's 60% gate and reach 100% coverage for all HTTP endpoints. Focused locale catalog and referenced-key validation now pass; aggregate coverage and endpoint coverage remain unverified.
+- [ ] Maintain aggregate unit coverage at or above AI.md's 60% gate and reach 100% coverage for all HTTP endpoints. The aggregate unit gate now passes; endpoint coverage remains unverified.
 - [ ] Reconcile IDEA.md with AI.md and actual behavior; generate typed GraphQL response objects from OpenAPI schemas with lowerCamelCase fields, sorted `{key,value}` lists for maps, and no JSON scalar; ensure root instruction files and all 14 `.claude/rules/` files accurately load/summarize the authoritative spec.
 - [ ] Complete the AI.md FINAL CHECKPOINT, required unit/route/accessibility/security/E2E validation, documentation checks, and provider workflow validation; resolve every failure.
