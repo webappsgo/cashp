@@ -89,6 +89,12 @@ available when passkeys are unsupported. The `/users`
 path opens the account home. Custom-domain management is available at
 `/users/domains`.
 
+Account settings are available at `/users/settings`. The page edits display
+name, biography, location, website, timezone, date format, and time format with
+a server-rendered CSRF-protected form that works without JavaScript. Timezones
+use IANA names; the API equivalent is `GET` and `PATCH`
+`/api/{api_version}/users/settings`.
+
 The sign-in page also offers discoverable passkey login when the browser
 supports WebAuthn. Passkey assertions run through a five-minute server-stored
 challenge; password and TOTP forms remain available without JavaScript.

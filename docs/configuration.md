@@ -62,6 +62,10 @@ server:
   i18n:
     default_language: en
     available_languages: [en, es, fr, de, it, ar, ja, zh]
+  update:
+    branch: stable
+    auto_install: false
+    defer_days: 0
   tor:
     binary: ""
     expose: false
@@ -113,6 +117,14 @@ and Arabic enabled. The available list drives request negotiation and the
 language selector. The embedded languages are English, Spanish, French,
 German, Italian, Arabic, Japanese, and Chinese; see the
 [translation guide](translating.md) for locale details.
+
+`server.update.branch` selects `stable`, `beta`, or `devel`. The scheduled
+update check only installs automatically when `auto_install` is enabled and
+the server started with the required system privileges; otherwise it notifies
+administrators. `defer_days` delays scheduled stable and beta updates until the
+release has been public for that many days. Manual update commands bypass this
+delay. The `devel` channel ignores the delay because its release is rebuilt
+nightly.
 
 ## Privacy and consent
 

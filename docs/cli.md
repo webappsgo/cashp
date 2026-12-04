@@ -38,6 +38,14 @@ returns `1` when the local server is unhealthy or unreachable. Directory overrid
 segments, then create the resolved directory tree with owner or system
 permissions before server startup.
 
+`cashp --update check` checks the configured release channel without
+installing. `cashp --update` or `cashp --update yes` installs an available
+server update; `cashp --update branch stable|beta|devel` changes the server's
+channel. `--maintenance update` is an alias. Scheduled update checks honor
+`server.update.defer_days`; manual checks do not. Scheduled auto-install is
+off by default and requires a system-privileged server process. Windows service
+updates stop and start the service through the Service Control Manager.
+
 Without overrides, the server reads `server.yml` from the resolved config
 directory. See [Configuration](configuration.md) for directory precedence and
 environment variables. `server.output.color` and `server.output.emoji` in

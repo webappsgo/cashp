@@ -33,6 +33,11 @@ The server publishes a machine-readable `/.well-known/security.txt` with
 reporting channels in preference order. GitHub private vulnerability
 reporting is the primary channel; when the contact form is enabled, the file
 also includes a security-report URL at `/server/contact?security_id=...`.
+For clearnet requests, `Preferred-Languages` follows the configured available
+languages with the default language first. Tor and I2P responses omit that
+field to reduce locale fingerprinting. Tor responses use onion URLs, omit the
+clearnet reporting URL, and show only `server.tor.contact_email` when set;
+I2P responses omit email contacts.
 The security page renders the same channels in human-readable form. Operator
 contact information can be configured under `server.contact`. For a
 vulnerability in CasHp, use the [private vulnerability reporting page](https://github.com/webappsgo/cashp/security/advisories/new)
@@ -46,7 +51,8 @@ alias. See the [API reference](api.md) for canonical paths.
 
 `/.well-known/security.txt` and `/.well-known/llms.txt` are always generated;
 operator files under `{data_dir}/web/.well-known/` may replace the body of
-those same entries. When an administrator generates a security-report PGP
+those same entries on clearnet requests. Overlay requests generate their
+privacy-specific body for each request. When an administrator generates a security-report PGP
 keypair, `/.well-known/pgp-key.asc` serves its public key and the security
 page and `security.txt` publish the encryption link. It returns 404 until a
 keypair exists. `/.well-known/change-password` directs signed-in users to

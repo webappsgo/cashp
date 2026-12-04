@@ -117,6 +117,7 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/server/auth/password/reset` | Public | Complete password recovery |
 | `POST` | `/api/{api_version}/server/auth/verify` | Public | Verify an email address |
 | `GET`, `PATCH`, `DELETE` | `/api/{api_version}/users` | Authenticated | Read, update, or delete the current account |
+| `GET`, `PATCH` | `/api/{api_version}/users/settings` | Authenticated | Read or partially update the current user's display name, bio, location, website, timezone, date format, and time format; omitted PATCH fields stay unchanged |
 | `POST` | `/api/{api_version}/users/password` | Authenticated | Change the current password |
 | `GET`, `DELETE` | `/api/{api_version}/users/sessions[/{id}]` | Authenticated | List and revoke sessions |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/users/tokens[/{id}]` | Authenticated | Manage personal API tokens |

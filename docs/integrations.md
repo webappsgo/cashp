@@ -57,7 +57,9 @@ handled by the HTTP listener. See `server.ssl` in
 - `/.well-known/security.txt` provides vulnerability reporting details and
   `/.well-known/llms.txt` describes the public site for language-model
   clients; the latter is also available at `/llms.txt`. Operators can replace
-  either generated body with a file under `{data_dir}/web/.well-known/`.
+  either generated body for clearnet requests with a file under
+  `{data_dir}/web/.well-known/`; overlay requests retain their per-request
+  privacy-specific content.
 - `/.well-known/pgp-key.asc` serves the security-report public key after an
   administrator generates a keypair; it returns 404 until then. The
   `Encryption` field in `security.txt` is present only while that key exists.
