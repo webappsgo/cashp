@@ -107,7 +107,11 @@ also enforce the role shown by the organization membership policy.
 |---|---|---|---|
 | `POST` | `/api/{api_version}/server/auth/register` | Public | Register an account |
 | `GET` | `/api/{api_version}/server/auth/check-name` | Public | Check username availability |
-| `POST` | `/api/{api_version}/server/auth/login` | Public | Authenticate an account |
+| `POST` | `/api/{api_version}/server/auth/login` | Public | Authenticate an admin or user; returns a 24-hour bearer token or a five-minute partial token when MFA is required |
+| `POST` | `/api/{api_version}/server/auth/2fa` | Public partial session | Complete TOTP verification and exchange the single-use partial token for an account-scoped bearer token |
+| `POST` | `/api/{api_version}/server/auth/recovery/use` | Public partial session | Consume a user recovery key and exchange the partial token for a bearer token; returns remaining keys |
+| `POST` | `/api/{api_version}/server/auth/passkey/challenge` | Public | Start a discoverable WebAuthn assertion challenge |
+| `POST` | `/api/{api_version}/server/auth/passkey/verify` | Public challenge | Verify the assertion and issue a 24-hour user bearer token |
 | `POST` | `/api/{api_version}/server/auth/logout` | Authenticated | End the current session |
 | `POST` | `/api/{api_version}/server/auth/password/forgot` | Public | Request password recovery |
 | `POST` | `/api/{api_version}/server/auth/password/reset` | Public | Complete password recovery |
@@ -116,7 +120,15 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/users/password` | Authenticated | Change the current password |
 | `GET`, `DELETE` | `/api/{api_version}/users/sessions[/{id}]` | Authenticated | List and revoke sessions |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/users/tokens[/{id}]` | Authenticated | Manage personal API tokens |
-| `POST`, `PUT`, `DELETE` | `/api/{api_version}/users/security/totp` | Authenticated | Enroll, confirm, or disable TOTP |
+| `POST` | `/api/{api_version}/users/security/2fa/start` | Authenticated | Confirm the current password and start TOTP enrollment; returns the manual secret, provisioning URI, and base64 PNG `qr_code` |
+| `POST` | `/api/{api_version}/users/security/2fa/verify` | Authenticated | Verify the pending TOTP secret and return one-time recovery keys |
+| `POST` | `/api/{api_version}/users/security/recovery-keys/ack` | Authenticated | Acknowledge saved recovery keys and activate the pending TOTP or passkey |
+| `POST` | `/api/{api_version}/users/security/2fa/disable` | Authenticated | Disable TOTP after password and second-factor verification |
+| `POST` | `/api/{api_version}/users/security/recovery/regenerate` | Authenticated | Replace recovery keys after reauthentication |
+| `GET` | `/api/{api_version}/users/security/passkeys` | Authenticated | List the current user's passkeys |
+| `POST` | `/api/{api_version}/users/security/passkeys/registration/start` | Authenticated | Confirm `current_password`; return WebAuthn creation options and an opaque five-minute `challenge_id` |
+| `POST` | `/api/{api_version}/users/security/passkeys/registration/complete` | Authenticated | Submit `challenge_id`, the browser's `credential` JSON, and a `name`; returns one-time recovery keys pending acknowledgement |
+| `DELETE` | `/api/{api_version}/users/security/passkeys/{passkey_id}` | Authenticated | Revoke an owned passkey after `current_password`; unknown or unowned IDs return `404` |
 | `GET`, `POST` | `/api/{api_version}/orgs` | Authenticated | List or create organizations |
 | `GET`, `PATCH`, `DELETE` | `/api/{api_version}/orgs/{slug}` | Membership / role checked | Read, update, or delete an organization |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/{api_version}/orgs/{slug}/members[/{id}]` | Membership / admin role | Manage organization members |
@@ -128,6 +140,25 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/users/domains/{domain}/verify` | Authenticated | Verify a user custom domain |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | Organization admin | Verify an organization custom domain |
+
+Passkey challenges are bound server-side to the authenticated user, configured
+public origin, and RP ID. They are single-use and expire after five minutes.
+A new credential remains inactive until the user saves the returned recovery
+keys and acknowledges them; the pending credential expires after 15 minutes.
+The web security page submits the same ceremony through CSRF-protected forms
+and uses JavaScript only for the browser WebAuthn call.
+
+API login returns `202` with `requires_2fa`, `partial_token`, and `expires_in`
+when a second factor is needed. Submit the token and TOTP `code` to `/2fa`, or
+the token and `recovery_key` to `/recovery/use`. Successful completion returns
+an `adm_` or `usr_` bearer token with a 24-hour lifetime; the partial token is
+single-use and is never a full API credential.
+
+Passkey login is discoverable and does not require a username in the challenge
+request. POST `{}` to `/passkey/challenge`, then submit `challenge_id` and the
+browser assertion as `credential` to `/passkey/verify`. To use a passkey as the
+second factor after password login, include `partial_token` in the challenge
+request instead. The challenge is single-use and expires after five minutes.
 
 ## Server administration routes
 

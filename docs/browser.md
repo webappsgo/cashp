@@ -76,10 +76,26 @@ page does not discard those changes.
 
 The account sign-in and recovery pages are under `/server/auth/`: login,
 registration, password recovery and reset, email verification, and invitation
-acceptance. A signed-in user can manage their profile, password, TOTP, active
-sessions, API tokens, and account deletion at `/users/account`. The `/users`
+acceptance. A signed-in user can manage their profile, password, active
+sessions, API tokens, and account deletion at `/users/account`. TOTP enrollment
+shows a scannable QR code and manual secret; recovery keys and disablement are
+managed at `/users/security`. The same page lists and revokes passkeys. Passkey
+registration uses a CSRF-protected server form and the browser WebAuthn API;
+JavaScript is required only for that authenticator ceremony, and TOTP remains
+available when passkeys are unsupported. The `/users`
 path opens the account home. Custom-domain management is available at
 `/users/domains`.
+
+The sign-in page also offers discoverable passkey login when the browser
+supports WebAuthn. Passkey assertions run through a five-minute server-stored
+challenge; password and TOTP forms remain available without JavaScript.
+
+Admin and user sign-ins share `/server/auth/login`. Accounts with TOTP receive
+a five-minute, HttpOnly partial-session cookie and continue at
+`/server/auth/2fa`; the full account session is created only after valid
+verification. A recovery key can be submitted from that page and is consumed
+once; successful recovery signs the user in and opens `/users/security` to
+manage MFA. The login and second-factor forms work without JavaScript.
 
 Organization pages are rooted at `/orgs` and `/orgs/{slug}`. Depending on the
 user's organization role, these pages support organization settings, members,

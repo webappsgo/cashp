@@ -11,7 +11,9 @@ On first start, the server bootstraps the primary administrator if none exists.
 The one-time setup token is shown in the startup output and can be redeemed at
 `/server/{admin_path}/setup`. After setup, sign in at the shared
 `/server/auth/login` page. Unauthenticated requests to the panel redirect to
-that form. Setup tokens are single-use. Protected panel pages
+that form. Admins with TOTP continue through the shared `/server/auth/2fa`
+form using a short-lived, single-use partial session before an admin session
+is created. Setup tokens are single-use. Protected panel pages
 require an administrator session, and state-changing forms require CSRF
 validation. Debug mode does not bypass authentication.
 
@@ -66,6 +68,12 @@ The panel's administrator list does not expose other administrators'
 credentials or private profile details. The primary administrator cannot be
 removed through the panel. Token plaintext is shown only when a token is
 created; the stored token is hashed.
+
+An administrator can enroll an authenticator from their profile. The pending
+setup shows a QR code and the manual setup key; entering a valid six-digit code
+finishes enrollment. Recovery codes are shown only when issued, stored as
+hashes, and each code can be used once. The profile also lets the administrator
+replace recovery codes or turn off TOTP after confirming the current password.
 
 ## Settings API
 

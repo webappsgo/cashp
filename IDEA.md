@@ -510,7 +510,11 @@ returns a file export.
 |---|---|---|---|---|---|
 | `/api/{api_version}/server/auth/register` | POST | Public | Register a user | Registration fields → created public user and session | — |
 | `/api/{api_version}/server/auth/check-name` | GET | Public | Check username availability | `name` query → availability result | serverAuthCheckName |
-| `/api/{api_version}/server/auth/login` | POST | Public | Authenticate a user | Login credentials and optional TOTP → session token and public user | — |
+| `/api/{api_version}/server/auth/login` | POST | Public | Authenticate a user | Login credentials → session token and public user, or a short-lived partial token when a second factor is required | — |
+| `/api/{api_version}/server/auth/2fa` | POST | Public partial session | Complete second-factor authentication | Partial token and TOTP code → session token and public account | — |
+| `/api/{api_version}/server/auth/recovery/use` | POST | Public partial session | Complete second-factor authentication with a recovery key | Partial token and one-time recovery key → session token and remaining recovery keys | — |
+| `/api/{api_version}/server/auth/passkey/challenge` | POST | Public or public partial session | Start passkey sign-in or second-factor verification | Optional partial token → WebAuthn assertion options and challenge ID | — |
+| `/api/{api_version}/server/auth/passkey/verify` | POST | Public or public partial session | Complete passkey sign-in or second-factor verification | Challenge ID and WebAuthn assertion → session token and public user | — |
 | `/api/{api_version}/server/auth/logout` | POST | Authenticated | End the current session | Empty body → success | — |
 | `/api/{api_version}/server/auth/password/forgot` | POST | Public | Request password recovery | Email → privacy-preserving success | — |
 | `/api/{api_version}/server/auth/password/reset` | POST | Public recovery token | Reset a password | Recovery token and new password → success | — |
@@ -526,9 +530,15 @@ returns a file export.
 | `/api/{api_version}/users/tokens` | GET | Authenticated | List personal API tokens | Empty body → token metadata list | - (Authenticated) |
 | `/api/{api_version}/users/tokens` | POST | Authenticated | Create personal API token | Token name and scopes → token metadata and one-time secret | — |
 | `/api/{api_version}/users/tokens/{id}` | DELETE | Authenticated | Revoke personal API token | Empty body → success | — |
-| `/api/{api_version}/users/security/totp` | POST | Authenticated | Begin TOTP enrollment | Empty body → secret and provisioning URI | — |
-| `/api/{api_version}/users/security/totp` | PUT | Authenticated | Confirm TOTP enrollment | TOTP code → recovery codes | — |
-| `/api/{api_version}/users/security/totp` | DELETE | Authenticated | Disable TOTP | Password and code → success | — |
+| `/api/{api_version}/users/security/2fa/start` | POST | Authenticated | Begin TOTP enrollment | Current password → secret, provisioning URI, and QR payload | — |
+| `/api/{api_version}/users/security/2fa/verify` | POST | Authenticated | Verify pending TOTP enrollment | TOTP code → one-time recovery keys and acknowledgement ID | — |
+| `/api/{api_version}/users/security/recovery-keys/ack` | POST | Authenticated | Acknowledge recovery keys | Acknowledgement ID and saved confirmation → activate pending TOTP | — |
+| `/api/{api_version}/users/security/2fa/disable` | POST | Authenticated | Disable TOTP | Current password and TOTP or recovery code → success | — |
+| `/api/{api_version}/users/security/recovery/regenerate` | POST | Authenticated | Replace recovery keys | Current password and TOTP or recovery code → one-time recovery keys | — |
+| `/api/{api_version}/users/security/passkeys` | GET | Authenticated | List registered passkeys | Empty body → passkey metadata list | — |
+| `/api/{api_version}/users/security/passkeys/registration/start` | POST | Authenticated | Begin passkey registration | Current password → WebAuthn creation options and challenge ID | — |
+| `/api/{api_version}/users/security/passkeys/registration/complete` | POST | Authenticated | Complete passkey registration | Challenge ID and WebAuthn attestation → registered passkey and recovery keys | — |
+| `/api/{api_version}/users/security/passkeys/{passkey_id}` | DELETE | Authenticated | Revoke one passkey | Empty body → success | — |
 | `/api/{api_version}/orgs` | GET | Authenticated | List memberships | Empty body → organization list | - (Authenticated) |
 | `/api/{api_version}/orgs` | POST | Authenticated | Create organization | Organization fields → created organization | — |
 | `/api/{api_version}/orgs/{slug}` | GET | Organization visibility policy | Read organization | Empty body → visible organization | - (Authenticated) |

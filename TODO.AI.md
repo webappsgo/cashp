@@ -9,6 +9,7 @@ PART 0. AI.md itself is read-only; template defects belong only in
 
 - [ ] Verify and complete core configuration, path security, runtime modes, startup validation, and binary behavior (PARTS 4–8, 12).
 - [ ] Verify and complete authentication, authorization, tenant isolation, credential handling, `app_secrets` consumption and rotation, database access, cluster behavior, rate limiting, and error/logging controls (PARTS 9–11).
+- [ ] Complete user and admin MFA: WebAuthn/passkey registration, login, revocation and naming; server-side five-minute challenge storage; recovery-key acknowledgment and expiry for every TOTP/passkey setup; setup-token scoped admin enrollment; shared login partial-session flow; server-rendered management pages (PARTS 34, 17, 11).
 - [ ] Complete cluster join end to end: persist/synchronize all shared area YAML and assets in the remote database, wire the admin identity/settings and one-time token pages to the new routes, and verify file/database rollback plus restart/heartbeat behavior (PART 10, PART 11 Join Cluster Flow).
 - [ ] Audit the duplicated `src/admin` and `src/auth` schema and account/session code, then unify schema ownership and runtime flows with the canonical Server Admin account/session contract (PARTS 10–11); do not assume the DDL itself is incompatible without evidence.
 - [ ] Implement PART 34 external identity authentication: multiple OIDC, LDAP, and SAML providers, the specified login/onboarding/session flows, admin provider management, and every documented route; SPEC.md activates PART 34 as REQUIRED.
@@ -25,7 +26,7 @@ PART 0. AI.md itself is read-only; template defects belong only in
 - [ ] Implement the server `--maintenance` command parser, authorization gates, typed confirmations, and every documented subcommand; help currently advertises commands that `parseFlags` cannot accept (PARTS 8, 11, 22–25).
 - [ ] Verify and complete TLS/ACME, email and notifications, internal scheduling, GeoIP, metrics, backup/restore, and updates (PARTS 15, 18–23), including the email-only `notifications.update_available` setting and once-per-version admin WebUI delivery.
 - [ ] Verify and complete privilege/service management for every required platform and init system, including the documented permanent-root exception (PARTS 24–25).
-- [ ] Verify and complete the required `cashp-cli` and optional `cashp-agent`, including command/API parity, authentication, terminal behavior, and platform builds (PART 33).
+- [ ] Verify and complete the required `cashp-cli` and required `cashp-agent` (`IDEA.md` declares `Component: agent`), including command/API parity, authentication, terminal behavior, and platform builds (PART 33).
 - [ ] Verify and complete Tor auto-detection/hidden service and opt-in I2P behavior with overlay-network security and privacy requirements (PART 32).
 - [ ] Implement and verify all product capabilities and abuse defenses in IDEA.md, including hosting, deployment, containers, VMs, mail, DNS, databases, security, clustering, billing, backups, monitoring, and support.
 
