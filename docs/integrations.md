@@ -105,9 +105,15 @@ provider or authorization server.
 
 Metrics handlers are mounted when `server.metrics.enabled` is true. Their
 paths, authentication, and metric families follow `server.metrics` settings.
-The GeoIP database is initialized from the configured data directory and can
-be updated by the scheduler. The update service checks the configured channel
-and can install updates when automatic installation is enabled.
+GeoIP is always active and opens any available databases from
+`{data_dir}/security/geoip`. The built-in scheduler downloads and validates
+the ASN, country, and IPv4/IPv6 city databases from the ip-location-db GitHub
+release assets. A missing or stale database degrades GeoIP only; stale data
+continues to be used while the scheduler retries. Country rules default to
+allow all, deny none, and can be configured with `server.geoip`.
+
+The update service checks the configured channel and can install updates when
+automatic installation is enabled.
 
 ## Host services and external providers
 

@@ -377,11 +377,11 @@ limitations under the License.
 
 | Database | License | Source | No copyright holder stated in module files |
 |----------|---------|--------|
-| ASN | PDDL | iptoasn.com (RouteViews / RIR data) | No copyright holder stated in module files |
-| Country | PDDL | iptoasn.com (RIR data) | No copyright holder stated in module files |
+| ASN | PDDL | ip-location-db public routing data | No copyright holder stated in module files |
+| Country | PDDL | ip-location-db public network data | No copyright holder stated in module files |
 | City | CC BY 4.0 | DB-IP | No copyright holder stated in module files |
 
-City data attribution: [IP Geolocation by DB-IP](https://db-ip.com/).
+City data attribution: <a href="https://db-ip.com/">IP Geolocation by DB-IP</a>
 
 
 ---
