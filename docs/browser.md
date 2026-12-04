@@ -66,7 +66,10 @@ optional and does not change the server-rendered, no-JavaScript page flows.
 
 Offline copies are limited to public pages that do not contain visitor-specific
 or signed-in data. The cached copy follows the page's theme, language, and
-consent choices. Other pages use a translated offline message. Forms are not
+consent choices. Other pages use a translated fallback. A failed or timed-out
+navigation is retried once before that fallback appears. The fallback says the
+browser is offline only when it reports no network; otherwise it says the site
+did not respond and retries automatically every 10 seconds. Forms are not
 saved or submitted while offline; retry them after reconnecting.
 
 An installed app shows an update banner with Update now and Later actions when
