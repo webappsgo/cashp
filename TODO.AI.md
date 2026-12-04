@@ -32,7 +32,7 @@ PART 0. AI.md itself is read-only; template defects belong only in
 
 ## P2 — Build, release, CI/CD, and project structure
 
-- [ ] Verify and complete repository layout, license/attribution, file naming, generated assets, configuration samples, and forbidden-file checks (PARTS 2–4).
+- [ ] Verify remaining repository layout, file naming, generated assets, configuration samples, and forbidden-file checks (PARTS 2–4). Third-party license inventory now covers 227 dependencies and the license gate passes.
 - [ ] Verify and complete Makefile targets, Docker images/compose files/rootfs overlays, and safe container execution (PARTS 26–27).
 - [ ] Align GitHub, Gitea, Forgejo, GitLab, and Jenkins pipelines with required build, test, coverage, security, release, provenance, and platform matrices (PART 28).
 - [ ] Verify the full eight-platform build matrix and release artifacts for every required binary (PARTS 7, 28, 33).

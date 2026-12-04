@@ -22,8 +22,9 @@ make build
 ```
 
 The debug build writes local binaries and server, CLI, and agent binaries for
-all eight supported platforms to `binaries/`. Run `binaries/cashp --help` for
-server options. The server creates its configuration and runtime directories on
+all eight supported platforms to `binaries/`. See the [CLI reference](cli.md)
+for server options; run project binaries only in the prescribed container
+workflow. The server creates its configuration and runtime directories on
 first start. See the
 [installation](installation.md) and [configuration](configuration.md) guides.
 
