@@ -124,6 +124,27 @@ Non-goals:
   itself.
 - No AI/ML-based moderation or decision-making in the product.
 
+### Homepage
+
+- title: app_name
+- description: the branding tagline
+- actions:
+  - id: sign-in
+    label: Sign in
+    url: /server/auth/login
+- sections:
+  - id: learn-more
+    title: Learn more
+    items:
+      - id: about
+        label: About CasHp
+        description: Learn about CasHp and its hosting control panel.
+        url: /server/about
+      - id: help
+        label: Help
+        description: Read setup, configuration, and operator guidance.
+        url: /server/help
+
 ### Roles & permissions
 
 | Role | Scope | Powers |
