@@ -1,24 +1,53 @@
 # Configuration
 
-The server reads `server.yml` from the resolved configuration directory. Its
-typed schema and defaults are in `src/config`; settings are grouped under the
-top-level `server`, `web`, and optional `data` keys. Tor and I2P settings are
-under `server.tor` and `server.i2p`. Invalid values are reported during
-validation. A missing file is created from defaults; a legacy
-`server.yaml` is renamed to `server.yml` on startup.
+The server loads one merged configuration from `server.yml`, optional
+`server.d/` drop-ins, and `secrets.yml`. The schema and defaults are defined by
+the server; settings are grouped under `server`, `web`, and optional `data`
+keys. A missing `server.yml` is created on first run. A legacy `server.yaml`
+is renamed to `server.yml` at startup.
 
-Shared page content belongs in area files under `{config_dir}/yaml.d`, not in
-`server.yml`. Public Help Markdown and the MCP guide's project section are
-stored at `server.pages.help.content` and `server.pages.help.mcp` in
-`pages.yml`. Operator-authored About, Privacy,
+## Configuration files and precedence
+
+| File | Purpose |
+|---|---|
+| `{config_dir}/server.yml` | Base configuration; any setting may be stored here. |
+| `{config_dir}/server.d/*.yml` or `*.yaml` | Optional drop-ins; files are applied in byte-wise filename order. Hidden files, backups, other extensions, and subdirectories are ignored. |
+| `{config_dir}/server.d/cluster.yml` | Generated shared-settings snapshot in Cluster Mode; it is applied after all other drop-ins. Do not edit it. |
+| `{config_dir}/secrets.yml` | Credentials only. |
+
+The precedence from lowest to highest is built-in defaults, `server.yml`,
+`server.d/` drop-ins, generated `server.d/cluster.yml` in Cluster Mode,
+`secrets.yml`, every-start environment variables, and command-line flags.
+Maps merge recursively; a higher layer replaces a scalar or list as a whole.
+Missing or `null` values fall through to the next lower layer. Empty values
+also fall through unless that setting explicitly defines empty as meaningful.
+An invalid value is ignored with a warning and the lower-layer value applies.
+
+Changes made through setup, the admin panel, the CLI, or the API are written
+to the file that currently supplies the setting. A setting using only its
+built-in default is written to `server.yml`; credentials go to `secrets.yml`.
+In Cluster Mode, shared settings are written to the database and replicated
+through `server.d/cluster.yml`. Values supplied by an environment variable or
+flag are read-only from the admin panel. The server refuses a change if its
+source file is read-only; it does not save the value in another file.
+
+Earlier versions used `{config_dir}/yaml.d/`. If `server.d/` is absent and
+`yaml.d/` exists, startup renames the directory to `server.d/`; its files are
+then ordinary drop-ins. If both directories exist, `server.d/` is used and
+`yaml.d/` is ignored with a warning. A read-only config directory keeps the
+legacy directory in place and reads it as `server.d/`.
+
+Shared page content belongs in drop-ins under `{config_dir}/server.d/`, not
+in a separate `yaml.d/` directory. Public Help Markdown and the MCP guide's
+project section are stored at `server.pages.help.content` and
+`server.pages.help.mcp` in `pages.yml`. Operator-authored About, Privacy,
 Terms, header, and footer content belongs under `server.branding.content` in
 `branding.yml`; page bodies use `{format: md, body: ...}` and header/footer
 fragments use `{format: html, body: ...}`. Body may be one string or a map of
 language codes to strings with an optional `default`. About and Privacy extend
 their built-in pages; Terms replaces its built-in United States text. Header
 and footer content is sanitized before rendering. Drop-ins use private
-permissions (`0700` directory and `0600` files), and the normal config merge
-applies their values.
+permissions (`0700` directory and `0600` files).
 
 ## Paths
 
@@ -271,6 +300,146 @@ key only when automation requires it and remove it when it no longer does.
 `NO_COLOR` and `TERM` control terminal color and emoji defaults. Explicit
 `server.output.color` and `server.output.emoji` settings override `NO_COLOR`
 only on a non-dumb TTY; they cannot enable output for a pipe or file.
+
+## Configuration reference
+
+Most settings hot-reload after saving. The settings that require a server
+restart are `server.address`, `server.port`, the TLS listener fields
+`server.ssl.enabled`, `server.ssl.cert`, `server.ssl.key`, and
+`server.ssl.min_version`, `server.daemonize`, `server.pidfile`, and every
+`server.database.*` field. The `server.ssl.letsencrypt.*` settings do not
+require a restart. Changes to `server.tor.*` restart only the Tor child
+process; the server continues serving requests.
+
+The external identity provider settings below are optional. Providers are
+identified by a unique name and are disabled unless their family is enabled
+and their individual configuration validates. Provider credentials are
+stored in `secrets.yml`; other provider settings use the normal config merge.
+Changes hot-reload.
+
+### Health and metrics aliases
+
+| Setting | Type | Default | Restart | Meaning |
+|---|---|---:|---|---|
+| `server.healthz.root.enabled` | boolean | `false` | No | Mount the same public health handler at `/healthz`. The canonical `/server/healthz` route always exists. |
+| `server.metrics.enabled` | boolean | `true` | No | Enable the protected metrics endpoints. |
+| `server.metrics.root.enabled` | boolean | `true` | No | Mount the metrics handler at the root `/metrics` alias. |
+
+### External identity providers
+
+All paths below use `{name}` for a provider's configured name. The `providers`
+lists default to empty. A provider's `enabled` flag defaults to `true` once a
+provider entry exists, but its family-level `enabled` flag defaults to
+`false`. Every listed setting hot-reloads and does not require a server
+restart.
+
+#### OpenID Connect
+
+| Setting | Type | Default | Meaning |
+|---|---|---|---|
+| `server.auth.oidc.enabled` | boolean | `false` | Enable OIDC sign-in. |
+| `server.auth.oidc.providers` | list | `[]` | Configured OIDC relying parties. Entries merge by `name`. |
+| `server.auth.oidc.providers.{name}.name` | string | empty | Unique provider key (lowercase letter followed by up to 62 lowercase letters, digits, `_` or `-`). |
+| `...display_name` | string | empty | Label shown to users. |
+| `...enabled` | boolean | `true` | Enable this provider after its required values validate. |
+| `...issuer` | URL | empty | HTTPS OIDC issuer URL. |
+| `...client_id` | string | empty | OAuth client identifier. |
+| `...client_secret` | secret string | empty | OAuth client secret; stored in `secrets.yml`. |
+| `...scopes` | list of strings | `[openid, profile, email]` | Scopes requested during sign-in. |
+| `...auto_register` | boolean | `false` | Create a local account for a first-time identity. |
+| `...claims_mapping.username` | string | `preferred_username` | OIDC claim used for the local username. |
+| `...claims_mapping.email` | string | `email` | OIDC claim used for email. |
+| `...claims_mapping.name` | string | `name` | OIDC claim used for display name. |
+| `...claims_mapping.groups` | string | `groups` | OIDC claim used for group membership. |
+| `...username_resolution.mode` | string | `prompt_on_first_login` | Ask for a username when creating the first local account. |
+| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Allow a user-selected username during first sign-in. |
+| `...admin_groups` | list of strings | `[]` | External groups allowed to map to administrator access. |
+| `...role_mapping.admin` | list of strings | `[]` | External groups mapped to the admin role. |
+| `...role_mapping.moderator` | list of strings | `[]` | External groups mapped to the moderator role. |
+| `...role_mapping.user` | list of strings | `[]` | External groups mapped to the user role. |
+| `...pkce` | boolean | `true` | Require PKCE with S256. |
+| `...use_state` | boolean | `true` | Validate the OAuth state value. |
+| `...use_nonce` | boolean | `true` | Validate the OIDC nonce. |
+| `...discovery_cache_ttl` | duration | `1h` | Cache issuer discovery and JWKS data for this duration. |
+| `...clock_skew` | duration | `2m` | Allowed clock difference when validating tokens. |
+| `...token_refresh_interval` | duration | `15m` | Refresh interval for provider tokens; `0` disables refresh. |
+| `...rp_initiated_logout` | boolean | `true` | Enable relying-party initiated logout when supported. |
+| `...backchannel_logout` | boolean | `false` | Enable provider back-channel logout handling. |
+| `...revoke_sessions_on_delete` | boolean | `true` | Revoke provider sessions when the local account is deleted. |
+
+#### LDAP
+
+| Setting | Type | Default | Meaning |
+|---|---|---|---|
+| `server.auth.ldap.enabled` | boolean | `false` | Enable LDAP sign-in. |
+| `server.auth.ldap.providers` | list | `[]` | Configured LDAP directories. Entries merge by `name`. |
+| `server.auth.ldap.providers.{name}.name` | string | empty | Unique provider key, using the same name format as OIDC. |
+| `...display_name` | string | empty | Label shown to users. |
+| `...enabled` | boolean | `true` | Enable this provider after its required values validate. |
+| `...server` | URL | empty | LDAP or LDAPS server URL. |
+| `...bind_dn` | string | empty | Service bind distinguished name. |
+| `...bind_password` | secret string | empty | Service bind password; stored in `secrets.yml`. |
+| `...base_dn` | string | empty | Search base for user records. |
+| `...user_filter` | string | empty | LDAP filter used to locate a user. |
+| `...auto_register` | boolean | `false` | Create a local account for a first-time identity. |
+| `...attributes.username` | string | `uid` | LDAP attribute used for the local username. |
+| `...attributes.email` | string | `mail` | LDAP attribute used for email. |
+| `...attributes.name` | string | `cn` | LDAP attribute used for display name. |
+| `...attributes.groups` | string | `memberOf` | LDAP attribute used for group membership. |
+| `...username_resolution.mode` | string | `prompt_on_first_login` | Ask for a username when creating the first local account. |
+| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Allow a user-selected username during first sign-in. |
+| `...admin_groups` | list of strings | `[]` | External groups allowed to map to administrator access. |
+| `...role_mapping.admin` | list of strings | `[]` | External groups mapped to the admin role. |
+| `...role_mapping.moderator` | list of strings | `[]` | External groups mapped to the moderator role. |
+| `...role_mapping.user` | list of strings | `[]` | External groups mapped to the user role. |
+| `...tls_mode` | string | `starttls` | LDAP transport security: `ldaps`, `starttls`, or loopback-only `none`. |
+| `...tls_verify` | boolean | `true` | Verify the LDAP server certificate. |
+| `...connect_timeout` | duration | `5s` | Connection establishment timeout. |
+| `...request_timeout` | duration | `10s` | LDAP request timeout. |
+| `...pool.max_conns` | integer | `10` | Maximum pooled service-bind connections. |
+| `...pool.max_idle` | integer | `5` | Maximum idle pooled connections. |
+| `...pool.reconnect` | boolean | `true` | Reconnect pooled connections after a connection failure. |
+| `...failover_servers` | list of strings | `[]` | Alternate LDAP server URLs. |
+| `...follow_referrals` | boolean | `false` | Follow LDAP referrals. |
+| `...page_size` | integer | `500` | Maximum LDAP results per search page. |
+| `...nested_groups` | boolean | `false` | Resolve nested group membership. |
+| `...bind_failure_backoff` | duration | `30s` | Delay before retrying after a bind failure. |
+
+#### SAML 2.0
+
+| Setting | Type | Default | Meaning |
+|---|---|---|---|
+| `server.auth.saml.enabled` | boolean | `false` | Enable SAML service-provider sign-in. |
+| `server.auth.saml.providers` | list | `[]` | Configured SAML identity providers. Entries merge by `name`. |
+| `server.auth.saml.providers.{name}.name` | string | empty | Unique provider key, using the same name format as OIDC. |
+| `...display_name` | string | empty | Label shown to users. |
+| `...enabled` | boolean | `true` | Enable this provider after its required values validate. |
+| `...idp_metadata_url` | URL | empty | HTTPS identity-provider metadata URL; configure this or inline metadata, not both. |
+| `...idp_metadata_xml` | XML string | empty | Inline identity-provider metadata; configure this or a metadata URL, not both. |
+| `...sp_entity_id` | URL | empty | Optional HTTPS service-provider entity ID. |
+| `...acs_url` | URL | empty | Optional HTTPS assertion consumer service URL. |
+| `...sign_requests` | boolean | `true` | Sign service-provider requests. |
+| `...clock_skew` | duration | `2m` | Allowed clock difference when validating assertions. |
+| `...auto_register` | boolean | `false` | Create a local account for a first-time identity. |
+| `...attribute_mapping.username` | string | `urn:oid:0.9.2342.19200300.100.1.1` | SAML attribute used for the local username. |
+| `...attribute_mapping.email` | string | `urn:oid:0.9.2342.19200300.100.1.3` | SAML attribute used for email. |
+| `...attribute_mapping.name` | string | `urn:oid:2.16.840.1.113730.3.1.241` | SAML attribute used for display name. |
+| `...attribute_mapping.groups` | string | `groups` | SAML attribute used for group membership. |
+| `...username_resolution.mode` | string | `prompt_on_first_login` | Ask for a username when creating the first local account. |
+| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Allow a user-selected username during first sign-in. |
+| `...admin_groups` | list of strings | `[]` | External groups allowed to map to administrator access. |
+| `...role_mapping.admin` | list of strings | `[]` | External groups mapped to the admin role. |
+| `...role_mapping.moderator` | list of strings | `[]` | External groups mapped to the moderator role. |
+| `...role_mapping.user` | list of strings | `[]` | External groups mapped to the user role. |
+| `...nameid_format` | string | `urn:oasis:names:tc:SAML:2.0:nameid-format:persistent` | Requested SAML NameID format. |
+| `...auto_generate_cert` | boolean | `true` | Generate a service-provider certificate when needed. |
+| `...sp_cert_path` | path | empty | Service-provider certificate path when using a supplied certificate. |
+| `...sp_key_path` | path | empty | Service-provider private-key path when using a supplied certificate. |
+| `...sp_private_key_pem` | secret string | empty | Service-provider private key material; encrypted and stored in `secrets.yml`. |
+| `...cert_expiry_days` | integer | `3650` | Lifetime for a generated service-provider certificate. |
+| `...slo_enabled` | boolean | `true` | Enable single logout when supported. |
+| `...idp_slo_url` | URL | empty | Identity-provider single logout URL. |
+| `...allow_idp_initiated` | boolean | `false` | Accept identity-provider initiated sign-in. |
 
 ## Related
 
