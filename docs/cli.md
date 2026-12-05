@@ -84,12 +84,15 @@ The output formats and command groups are defined in `src/client/cmd`; the
 live API reference describes the server routes used by commands.
 The client environment overrides are `CASHP_SERVER_PRIMARY`,
 `CASHP_SERVER_TIMEOUT`, `CASHP_TOKEN`, `CASHP_OUTPUT_FORMAT`,
-`CASHP_OUTPUT_COLOR`, and `CASHP_DEBUG`. The token is used for authentication
-and is never copied into `cli.yml`. Client output preferences are stored in
-`cli.yml`; `CASHP_OUTPUT_COLOR` overrides `output.color`. `CASHP_OUTPUT_EMOJI`
-is also honored by the shared output policy as specified in AI.md PART 8.
-Color and emoji output require a TTY. Explicit settings can override
-`NO_COLOR` on a non-dumb TTY, while `TERM=dumb` keeps them disabled.
+`CASHP_OUTPUT_COLOR`, `CASHP_OUTPUT_EMOJI`, and `CASHP_DEBUG`. When
+`CASHP_SERVER_PRIMARY` is unset, `DOMAIN` supplies the server host or full URL;
+`PORT` supplies its port when `DOMAIN` is a host. When `CASHP_TOKEN` is unset,
+`TOKEN` supplies the authentication token. These environment values are never
+copied into `cli.yml`. Client output preferences are stored in `cli.yml` and
+the two output variables override their corresponding preferences. Color and
+emoji output require a TTY. A non-empty `NO_COLOR` disables both and cannot be
+overridden; `TERM=dumb` disables emojis and configured color, while explicit
+`--color=on` can enable ANSI color on a TTY unless `NO_COLOR` is set.
 
 The client uses shared exit codes: `0` success, `1` general failure, `2` usage,
 `65` invalid input, `66` not found, `69` unavailable server, `77` authentication
@@ -118,6 +121,10 @@ incoming commands. Its environment overrides are `CASHP_AGENT_SERVER_PRIMARY`,
 `CASHP_AGENT_COLLECTION_INTERVAL`, and `CASHP_DEBUG`. Its output preferences
 are stored in `agent.yml`; the shared output policy also honors
 `CASHP_OUTPUT_COLOR` and `CASHP_OUTPUT_EMOJI` as specified in AI.md PART 8.
+When `CASHP_AGENT_SERVER_PRIMARY` is unset, `DOMAIN` and optional `PORT`
+provide the server address. When `CASHP_AGENT_TOKEN` is unset, `TOKEN` supplies
+the authentication token. These environment values are never copied into
+`agent.yml`.
 Its shared exit codes include `0` for
 success, `1` for a
 general failure, `2` for usage, `65` for invalid input, `66` for not found,
