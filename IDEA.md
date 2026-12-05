@@ -44,6 +44,17 @@ and never edited. A project rename only changes `project_name`/`project_org`;
 `{log_dir}` / `{cache_dir}` / systemd unit / `{plist_name}` remain stable on
 every host. `internal_org` defaults to `project_org` at first-time setup.
 
+## Interface
+
+### UI components
+
+| Component | Block and elements | Variants and states | Gallery entry |
+|-----------|--------------------|---------------------|---------------|
+| Component gallery | `.component-gallery` | `data-gallery-theme="light"` or `"dark"` | `/debug/components` renders both theme and direction combinations |
+| Log output | `.log-block`, `.log-head`, `.log-title`, `.log-source`, `.log-output`, `.log-empty` | Empty or populated; live output uses the `log` role | `/debug/components` |
+| Usage meter | `.meter`, `.meter-head`, `.meter-value`, `.meter-bar`, `.meter-note`, `.meter-warning` | `.meter-warning`, `.meter-critical` | `/debug/components` |
+| Pagination | `.pagination`, `.pagination-list`, `.pagination-link`, `.pagination-link-disabled`, `.pagination-status` | Previous, next, disabled and current-page status | `/debug/components` |
+
 ## Business logic
 
 ### Product scope & non-goals
