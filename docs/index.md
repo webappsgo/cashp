@@ -29,6 +29,13 @@ options. Use a published image or release binary for deployment. The server
 creates its configuration and runtime directories on first start. See the
 [installation](installation.md) and [configuration](configuration.md) guides.
 
+## Features
+
+- Self-hosted websites, applications, mail, DNS, databases, and workloads
+- Server-rendered operator and customer pages with no-JavaScript form flows
+- Cluster-aware configuration, monitoring, backups, security, and support
+- Required `cashp-cli` companion and optional remote monitoring agent
+
 ## Guides
 
 - [Installation](installation.md)
@@ -56,4 +63,8 @@ apply to all generated links.
 - [Source repository](https://github.com/webappsgo/cashp)
 - [Issue tracker](https://github.com/webappsgo/cashp/issues)
 - [Product requirements](https://github.com/webappsgo/cashp/blob/main/IDEA.md)
-- [License](https://github.com/webappsgo/cashp/blob/main/LICENSE.md)
+- [Read the Docs](https://webappsgo-cashp.readthedocs.io)
+
+## License
+
+MIT. See [LICENSE.md](https://github.com/webappsgo/cashp/blob/main/LICENSE.md).

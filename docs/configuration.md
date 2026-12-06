@@ -73,8 +73,8 @@ moved between files, except that a credential is moved to `secrets.yml`.
 Values supplied by an environment variable or flag are read-only in the admin
 panel and name their source.
 
-Shared page content belongs in drop-ins under `{config_dir}/server.d/`, not
-in a separate `yaml.d/` directory. Public Help Markdown and the MCP guide's
+Shared page content belongs in drop-ins under `{config_dir}/server.d/`.
+Public Help Markdown and the MCP guide's
 project section are stored at `server.pages.help.content` and
 `server.pages.help.mcp` in `pages.yml`. Operator-authored About, Privacy,
 Terms, header, and footer content belongs under `server.branding.content` in
@@ -143,6 +143,10 @@ server:
     enabled: false
     expose: false
   notifications:
+    database_error:
+      enabled: true
+      failures: 3
+      repeat: 24h
     webui:
       position: top-right
       duration: 3
@@ -161,8 +165,14 @@ disable automatic removal, or a whole number of minutes, hours, or days (for
 example `5m` or `2d`). A bare number is hours. Values below `1m` and invalid
 values fall back to `1h`; the primary checks for stale nodes once per minute.
 
-The notification settings control toast position and auto-dismiss time. Set
-either duration to `0` to require manual dismissal; errors always require
+Database connection notifications use the `database_check` scheduler task
+(default: every minute). Local database alerts wait for the configured number
+of consecutive failures; a remote database outage switches to its local mirror
+immediately. Notifications repeat no more often than `repeat` while the
+outage continues. Set `enabled` to `false` to disable these notifications.
+
+The web UI notification settings control toast position and auto-dismiss time.
+Set either duration to `0` to require manual dismissal; errors always require
 manual dismissal. The schema includes listener and URL detection, TLS, request limits, trusted
 proxies, sessions, rate limits, security, privacy, database, logging,
 scheduler, backup, compliance, updates, metrics, GeoIP, notifications,
@@ -366,6 +376,15 @@ first node seeds the database from its merged config; afterward the database
 is authoritative. If it is unavailable, the last generated file is used in
 read-only degraded mode.
 
+Secrets are synchronized separately through the encrypted `srv_secrets`
+table. Each node polls the table and its own `secrets.yml` every five seconds;
+database changes are decrypted and atomically merged into that node's file,
+preserving comments. A hand edit is encrypted and published on the next poll.
+Stored rows carry a monotonically increasing version, so the higher version
+wins a concurrent edit. The `config.secret_changed` audit event records the
+key and node identifiers but never the value. The encryption key itself is
+excluded from the table; a joining node receives it through the join payload.
+
 ## Upgrading
 
 The first run creates `server.yml`; a legacy `server.yaml` is renamed to
@@ -420,6 +439,12 @@ lists default to empty. A provider's `enabled` flag defaults to `true` once a
 provider entry exists, but its family-level `enabled` flag defaults to
 `false`. Every listed setting hot-reloads and does not require a server
 restart.
+
+### Request limits
+
+| Setting | Type | Default | Meaning |
+|---|---|---:|---|
+| `server.limits.max_body_size` | size | `10MB` | Caps HTTP request bodies before form submissions are buffered; handlers may enforce smaller limits for specific operations. |
 
 #### OpenID Connect
 

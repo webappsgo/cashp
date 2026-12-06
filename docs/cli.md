@@ -29,6 +29,8 @@ CasHp builds three binaries: `cashp` (server), `cashp-cli` (client), and
 | `--shell ACTION [SHELL]` | Print shell completions or initialization instructions |
 | `--service CMD` | Start, stop, restart, reload, install, disable, or uninstall the service |
 | `--maintenance CMD` | Run a maintenance operation |
+| `--maintenance setup-token` | Rotate the pending first-run setup token (root and interactive stdin/stdout TTY required) |
+| `--maintenance token` | Show the operator token as `adm_...` plus its last four characters |
 | `--update [CMD]` | Check for or apply a server update |
 
 Use `cashp --service --help` to inspect the service manager and available
@@ -38,6 +40,13 @@ returns `1` when the local server is unhealthy or unreachable. Directory overrid
 segments, then create the resolved directory tree with owner or system
 permissions before server startup.
 
+The server, `cashp-cli`, and `cashp-agent` expose the same shell integration.
+Use `--shell completions [SHELL]` to print completions for Bash, Zsh, Fish, or
+PowerShell (`powershell` or `pwsh`); omitting `SHELL` detects it from `$SHELL`.
+`--shell init [SHELL]` prints the corresponding profile command. For `sh`,
+`dash`, or `ksh`, initialization prints a comment that evaluates as a no-op;
+`completions` returns a usage error (exit 2).
+
 `cashp --update check` checks the configured release channel without
 installing. `cashp --update` or `cashp --update yes` installs an available
 server update; `cashp --update branch stable|beta|devel` changes the server's
@@ -45,6 +54,16 @@ channel. `--maintenance update` is an alias. Scheduled update checks honor
 `server.update.defer_days`; manual checks do not. Scheduled auto-install is
 off by default and requires a system-privileged server process. Windows service
 updates stop and start the service through the Service Control Manager.
+
+`cashp --maintenance setup-token` atomically replaces only the pending setup
+token hash in `setup_token.txt` and prints the replacement once. It requires
+administrator privileges and an interactive terminal on both stdin and
+stdout; it refuses after the token has been redeemed or setup has completed.
+It does not reset configuration or database state.
+
+`cashp --maintenance token` displays only the masked operator token. It never
+prints the full credential; use the owner-only `secrets.yml` file to retrieve
+the token when its raw value is needed.
 
 Without overrides, the server reads `server.yml` from the resolved config
 directory. See [Configuration](configuration.md) for directory precedence and

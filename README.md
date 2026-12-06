@@ -106,9 +106,12 @@ matrix.
 The standalone endpoint checks run against an already-running server and do
 not build or start one. They read the live OpenAPI document, enumerate public
 and module/admin browser page routes, and exercise every advertised API method
-and path. GET routes receive JSON, plain-text, and HTML content-negotiation
-requests; every OpenAPI GET route also receives a HEAD check for matching
-status and content type with an empty response body. The suite includes
+and path. Each response status must match an exact status, range, or default
+response declared for the operation. GET routes receive JSON, plain-text, and
+HTML content-negotiation requests; HEAD checks require matching status, content
+type, and representation metadata, an empty response body, and no
+`Set-Cookie` header. The HTTP suite cannot snapshot application database state;
+Go-side route tests cover GET and HEAD state-invariance. The suite also includes
 explicit metrics and static-route checks:
 
 ```sh

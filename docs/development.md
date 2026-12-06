@@ -149,6 +149,26 @@ locations. `CASHP_INIT_SYSTEM` selects the init system when no positional argume
 is given, and `CASHP_KEEP_CONTAINER=true` keeps the test containers. Run
 `./tests/incus.sh --help` for every option and environment variable.
 
+`tests/test_endpoints.sh` checks a running server without building or starting
+it. It reads the live OpenAPI document, exercises each advertised API method
+and path, and requires each response status to match an exact status, range,
+or default response declared by that operation. GET operations are requested
+with JSON, plain text, and HTML negotiation. Their HEAD checks require matching
+status, content type, and representation metadata, an empty response body, and
+no `Set-Cookie` header. This HTTP suite cannot snapshot application database
+state; GET and HEAD state-invariance is covered by Go-side route tests. It also
+checks registered browser pages, metrics authorization, and static routes. Set
+`CASHP_BASE_URL`, `CASHP_API_VERSION`, and `CASHP_ADMIN_PATH` to target a
+different running server.
+
+`tests/e2e.sh` runs the SSR, no-JavaScript, and full-browser tiers through a
+Chromium sidecar. It uses the same project-scoped Go caches as the Make targets,
+stores browser artifacts under `$PROJECT_TMP_DIR/runs/`, and mounts the source
+checkout read-only. `PROJECT_TMP_DIR`, `GO_CACHE`, and `GO_BUILD` can override
+those paths. The script removes its sidecar, network, runner, and temporary
+artifacts when the run ends; use `--keep-artifacts` to retain failure artifacts.
+Use `--debug` or `DEBUG=true` for sanitized progress diagnostics.
+
 Coverage profiles are written to a temporary directory under
 `$TMPDIR/{project_org}/{internal_name}-XXXXXX`, never into the repository.
 

@@ -25,6 +25,20 @@ sqld URL is accepted only for loopback or private-network hosts. A private CA
 must be installed in the host trust store because the driver does not support
 per-connection CA configuration.
 
+Every remote primary also keeps a local SQLite mirror at
+`server.database.cache.path` (default `{data_dir}/db/cache.db`). The mirror is
+secured as a private file and directory, refreshed on
+`server.database.cache.sync_interval` (default `30s`), and tables older than
+`server.database.cache.max_age` (default `1h`) are read from the remote while
+it is reachable. If the remote connection fails, the server switches to a
+completed mirror and journals local writes. On recovery it replays journal
+entries with conflict checks, then performs a full table sync before writes
+return to the remote. A first start with the remote unavailable serves a
+maintenance response and retries until the remote can initialize the schema
+and mirror. Mirrored `app_secrets` values are encrypted with
+`server.security.encryption_key`; secret rotation is refused while degraded.
+The mirror is not a backup and is rebuilt from the remote after recovery.
+
 ## TLS and certificates
 
 The server can open HTTP and HTTPS listeners. It loads a configured
