@@ -42,6 +42,11 @@ moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
 
+The logs and audit pages use GET filters for category and search text. Filtered
+views can be bookmarked, exported, and paged while retaining their query. The
+results use a horizontally scrollable table; empty searches identify the query
+and link back to the unfiltered log view.
+
 Privacy and consent settings have a dedicated page at
 `/server/{admin_path}/privacy`. It edits the consent notice, policy link and
 version, button labels and position, cookie-category descriptions and offered

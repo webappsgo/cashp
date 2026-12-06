@@ -50,10 +50,12 @@ every host. `internal_org` defaults to `project_org` at first-time setup.
 
 | Component | Block and elements | Variants and states | Gallery entry |
 |-----------|--------------------|---------------------|---------------|
-| Component gallery | `.component-gallery` | `data-gallery-theme="light"` or `"dark"` | `/debug/components` renders both theme and direction combinations |
+| Component gallery | `.component-gallery` | `data-gallery-theme="light"` or `"dark"`; `dir="ltr"` or `"rtl"` | `/debug/components` renders all four theme and direction combinations |
 | Log output | `.log-block`, `.log-head`, `.log-title`, `.log-source`, `.log-output`, `.log-empty` | Empty or populated; live output uses the `log` role | `/debug/components` |
 | Usage meter | `.meter`, `.meter-head`, `.meter-value`, `.meter-bar`, `.meter-note`, `.meter-warning` | `.meter-warning`, `.meter-critical` | `/debug/components` |
-| Pagination | `.pagination`, `.pagination-list`, `.pagination-link`, `.pagination-link-disabled`, `.pagination-status` | Previous, next, disabled and current-page status | `/debug/components` |
+| Shared search and results | `.search-form`, `.search-form-row`, `.filter-bar`, `.filter-bar-field`, `.result-list`, `.result-item`, `.result-title`, `.result-meta`, `.result-desc`, `.result-actions` | Default, invalid query, populated results, empty state, long title and URL | `/debug/components` |
+| Pagination | `.pagination`, `.pagination-link`, `.pagination-info` | First, middle and last page; disabled edges; current page; one page hidden | `/debug/components` |
+| Shared summary patterns | `.stats-grid`, `.stat`, `.stat-label`, `.stat-value`, `.tag-list`, `.tag`, `.tag-meta`, `.tag-remove`, `.progress` | Short and long stat values, removable tag, determinate and indeterminate progress | `/debug/components` |
 
 ## Business logic
 

@@ -125,7 +125,9 @@ Signed-in users and organization members can manage hosting resources through
 the pages under `/users/` and `/orgs/{slug}/`. The enabled service sections
 include sites, DNS, hosted mail, applications, usage, and managed databases.
 Billing pages are under `/orgs/{slug}/billing`; customer support pages are
-under `/support/`. Page availability depends on the feature and backend
+under `/support/`. The public knowledge base uses a GET search form, server-
+rendered results, query-preserving pagination, and an empty state that repeats
+the search term. Page availability depends on the feature and backend
 configuration. See [API Reference](api.md) for the corresponding route
 families and the running server's OpenAPI document for the enabled contract.
 
