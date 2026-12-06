@@ -123,6 +123,13 @@ also enforce the role shown by the organization membership policy.
 | `GET`, `PATCH` | `/api/{api_version}/users/settings` | Authenticated | Read or partially update display name, bio, location, HTTPS website, and nullable IANA timezone; omitted PATCH fields stay unchanged and `timezone: null` selects Auto-detect |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/appearance` | Authenticated | Read or partially update theme, font size, date format, time format, and reduced-motion preference |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/privacy` | Authenticated | Read or partially update profile visibility, public email display, organization display, and organization member visibility |
+| `POST` | `/api/{api_version}/users/reauthenticate` | Authenticated | Verify the current password and enrolled second factor, creating a one-use 15-minute proof bound to this session or token |
+| `POST` | `/api/{api_version}/users/reauthenticate/passkey/challenge` | Authenticated | Issue five-minute WebAuthn request options bound to this account, session or token, origin, and RP ID |
+| `POST` | `/api/{api_version}/users/data/export` | Authenticated | Queue a format 1 personal data export after reauthentication |
+| `GET` | `/api/{api_version}/users/data/export/{export_id}` | Authenticated | Download the caller's ready export while it remains available |
+| `GET` | `/api/{api_version}/users/data/requests/{request_id}` | Authenticated | Read the caller's privacy request state |
+| `POST` | `/api/{api_version}/users/data/delete` | Authenticated | Queue account deletion with `confirm: true`, a 24-hour cooling period, and a one-time status capability |
+| `POST` | `/api/{api_version}/users/data/delete/{request_id}/cancel` | Authenticated | Cancel the caller's queued deletion after fresh reauthentication |
 | `POST` | `/api/{api_version}/users/password` | Authenticated | Change the current password |
 | `GET`, `DELETE` | `/api/{api_version}/users/sessions[/{id}]` | Authenticated | List and revoke sessions |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/users/tokens[/{id}]` | Authenticated | Manage personal API tokens |
@@ -175,6 +182,15 @@ request. POST `{}` to `/passkey/challenge`, then submit `challenge_id` and the
 browser assertion as `credential` to `/passkey/verify`. To use a passkey as the
 second factor after password login, include `partial_token` in the challenge
 request instead. The challenge is single-use and expires after five minutes.
+
+Sensitive privacy requests first consume the proof from `/users/reauthenticate`.
+For a passkey second factor, call `/users/reauthenticate/passkey/challenge` and
+submit its `challenge_id` with the WebAuthn assertion object as
+`second_factor.proof`; a passkey challenge is also single-use and expires after
+five minutes. Export and deletion requests return `202`. Deletion includes a
+status capability once; keep it private because it is required to retrieve the
+terminal result after the account is removed. The capability is never accepted
+in a URL.
 
 ## Server administration routes
 
