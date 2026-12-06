@@ -22,6 +22,13 @@ run. HSTS and HTTPS redirects are disabled for Tor and I2P requests.
   issue or require CSRF tokens; API authentication and authorization still
   apply according to each route's contract. Bearer credentials are not
   browser cookies and are handled by the API middleware.
+- A supplied `Origin` or `Referer` must match the application origin on
+  frontend mutations. Anonymous public forms still require the matching
+  double-submit token on same-origin posts. Authenticated same-origin requests
+  with the `SameSite=Strict` session cookie can skip the redundant token check.
+- CSRF failures are written to the separate JSON `security.log` as
+  `security.csrf_failure`, with the client IP, endpoint path, and failure
+  reason. The file rotates monthly when `server.logs.security.enabled` is on.
 - Login attempts are rate-limited. Authentication failures use generic
   messages and do not disclose whether an account exists.
 - The server creates and persists installation, cookie-signing, and CSRF
