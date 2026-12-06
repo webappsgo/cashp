@@ -551,6 +551,14 @@ This inventory lists cashp feature pages and their HTML form actions. Shared tem
 | `/users/settings/appearance` | POST | Save the signed-in user's appearance preferences. |
 | `/users/settings/privacy` | GET | Review the signed-in user's profile and organization visibility settings. |
 | `/users/settings/privacy` | POST | Save the signed-in user's privacy settings. |
+| `/users/data/export` | GET | Request and track the signed-in user's personal data export. |
+| `/users/data/export` | POST | Request the signed-in user's personal data export after fresh identity verification. |
+| `/users/data/export/{id}` | GET | Download the signed-in user's completed personal data export. |
+| `/users/data/delete` | GET | Review account deletion consequences, cooling period, and pending request state. |
+| `/users/data/delete` | POST | Request account deletion after fresh identity verification and explicit confirmation. |
+| `/users/data/delete/{request_id}/cancel` | POST | Cancel a queued deletion after fresh identity verification. |
+| `/users/data/requests/{request_id}/status` | GET | Enter the one-time deletion status capability without exposing it in a URL. |
+| `/users/data/requests/{request_id}/status` | POST | Consume the capability and display terminal deletion status once. |
 | `/users/usage` | GET | Show tenant resource usage. |
 | `/users/hosting/domains` | GET | List tenant hosting domains. |
 | `/users/hosting/domains` | POST | Add a tenant hosting domain. |
@@ -710,9 +718,12 @@ returns a file export.
 | `/api/{api_version}/users/settings/privacy` | GET | Authenticated | Read privacy preferences | Empty body → privacy settings | - (Authenticated) |
 | `/api/{api_version}/users/settings/privacy` | PATCH | Authenticated | Update privacy preferences | Visibility and disclosure preferences → updated privacy settings | — |
 | `/api/{api_version}/users/reauthenticate` | POST | Authenticated | Establish a fresh session-bound identity proof | Password and enrolled second factor → verification expiry | — |
+| `/api/{api_version}/users/reauthenticate/passkey/challenge` | POST | Authenticated | Issue a one-use WebAuthn challenge bound to this account and session | Empty body → challenge ID and public key options | — |
 | `/api/{api_version}/users/data/export` | POST | Authenticated | Request the caller's personal data export | Fresh identity proof → queued request ID and status URL | — |
+| `/api/{api_version}/users/data/export/{export_id}` | GET | Authenticated | Download the caller's completed personal data export | Export ID → encrypted format 1 JSON download | - (Authenticated) |
 | `/api/{api_version}/users/data/requests/{request_id}` | GET | Authenticated | Read the caller's privacy request state | Empty body → request status | - (Authenticated) |
 | `/api/{api_version}/users/data/delete` | POST | Authenticated | Request account deletion after its cooling-off period | Fresh identity proof and `confirm: true` → request ID, status URL, and one-time status capability | — |
+| `/api/{api_version}/users/data/delete/{request_id}/cancel` | POST | Authenticated | Cancel a queued deletion using a fresh identity proof | Empty body → success | — |
 | `/api/{api_version}/users/security/2fa/start` | POST | Authenticated | Begin TOTP enrollment | Current password → secret, provisioning URI, and QR payload | — |
 | `/api/{api_version}/users/security/2fa/verify` | POST | Authenticated | Verify pending TOTP enrollment | TOTP code → one-time recovery keys and acknowledgement ID | — |
 | `/api/{api_version}/users/security/recovery-keys/ack` | POST | Authenticated | Acknowledge recovery keys | Acknowledgement ID and saved confirmation → activate pending TOTP | — |
