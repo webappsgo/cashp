@@ -112,6 +112,7 @@ server:
   mode: production
   address: "[::]"
   port: 64580
+  public_origin: https://accounts.example.com
   admin_path: administration
   api_version: v1
   cluster:
@@ -180,6 +181,19 @@ maintenance, feature, user, organization, I2P, web UI, and CORS settings. The
 admin panel exposes field-driven server settings; restart-required values take
 effect after restart. Scheduler settings are loaded from persisted admin
 settings when the scheduler starts.
+
+`server.public_origin` is the absolute origin used for account activation links
+that must be independent of the incoming request. It has no path, query,
+fragment, or user information; clearnet origins require HTTPS. `PUBLIC_ORIGIN`
+is the every-start environment equivalent, and the config key takes precedence.
+When neither is set, activation links use the first valid `DOMAIN` hostname with
+HTTPS. The request `Host` is never an activation-link origin.
+
+For page and document URLs, a direct request's `Host` must be a valid hostname
+and, when `DOMAIN` is set, match one of its entries or its inferred wildcard.
+An unlisted host resolves to the first valid `DOMAIN` entry. Forwarded host
+headers are accepted only from configured trusted proxies and must also pass
+hostname validation.
 
 External IP and domain blocklists are configured under
 `server.security.blocklists`. The built-in FireHOL source is active when the
@@ -304,6 +318,7 @@ on the first run only; changing them later has no effect.
 | `CONFIG_DIR`, `DATA_DIR`, `DATABASE_DIR`, `BACKUP_DIR`, `CACHE_DIR`, `LOG_DIR` | Application directories; a matching flag takes precedence. |
 | `LISTEN`, `PORT`, `PID_FILE` | Listen address, port, and PID file path; matching flags take precedence. |
 | `DOMAIN` | Primary and allowed public hostnames. |
+| `PUBLIC_ORIGIN` | Absolute activation-link origin; same rules as `server.public_origin`, with the config key taking precedence. |
 | `HOSTNAME` | Hostname fallback after `os.Hostname()`; read from the runtime, never stored. |
 | `MODE`, `DEBUG` | Run mode and debug flag. |
 | `NO_COLOR`, `TERM`, `TZ` | Terminal output policy and server time zone. |
@@ -445,6 +460,10 @@ restart.
 | Setting | Type | Default | Meaning |
 |---|---|---:|---|
 | `server.limits.max_body_size` | size | `10MB` | Caps HTTP request bodies before form submissions are buffered; handlers may enforce smaller limits for specific operations. |
+| `server.limits.max_active_requests` | integer | CPU-scaled | Caps concurrently executing HTTP handlers at `max(32, min(4096, logical CPUs × 64))`; valid overrides are `1` through `65536`. Requests over the limit receive `503` with `Retry-After: 1`. |
+| `server.limits.read_timeout` | duration | `30s` | Maximum time to read a request. |
+| `server.limits.write_timeout` | duration | `30s` | Maximum time to write a response. |
+| `server.limits.idle_timeout` | duration | `120s` | Maximum idle keep-alive connection time. |
 
 #### OpenID Connect
 

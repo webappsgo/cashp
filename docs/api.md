@@ -116,6 +116,9 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/server/auth/password/forgot` | Public | Request password recovery |
 | `POST` | `/api/{api_version}/server/auth/password/reset` | Public | Complete password recovery |
 | `POST` | `/api/{api_version}/server/auth/verify` | Public | Verify an email address |
+| `POST` | `/api/{api_version}/server/administration/users` | Server Admin | Create a pending user and send or return a one-use activation link |
+| `GET` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Validate an activation link without consuming it |
+| `POST` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Set the initial password and activate the account |
 | `GET`, `PATCH`, `DELETE` | `/api/{api_version}/users` | Authenticated | Read, update, or delete the current account |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings` | Authenticated | Read or partially update display name, bio, location, HTTPS website, and nullable IANA timezone; omitted PATCH fields stay unchanged and `timezone: null` selects Auto-detect |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/appearance` | Authenticated | Read or partially update theme, font size, date format, time format, and reduced-motion preference |
@@ -150,6 +153,16 @@ A new credential remains inactive until the user saves the returned recovery
 keys and acknowledges them; the pending credential expires after 15 minutes.
 The web security page submits the same ceremony through CSRF-protected forms
 and uses JavaScript only for the browser WebAuthn call.
+
+Server Admin user creation accepts `username`, `email`, and an optional
+`role` (`user`, `moderator`, or `admin`). The new account has no password and
+remains pending until activation. A random token is stored only as a SHA-256
+hash and expires after 24 hours. When SMTP is available, the activation link
+is sent directly; otherwise the response includes it once. Configure
+`server.public_origin` or `PUBLIC_ORIGIN`, or set `DOMAIN` for the HTTPS
+fallback. The request `Host` is never used to build the link. The activation
+GET validates without consuming the token; only the password-setting POST
+activates the account.
 
 API login returns `202` with `requires_2fa`, `partial_token`, and `expires_in`
 when a second factor is needed. Submit the token and TOTP `code` to `/2fa`, or

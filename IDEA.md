@@ -689,7 +689,10 @@ returns a file export.
 | `/api/{api_version}/server/auth/password/forgot` | POST | Public | Request password recovery | Email → privacy-preserving success | — |
 | `/api/{api_version}/server/auth/password/reset` | POST | Public recovery token | Reset a password | Recovery token and new password → success | — |
 | `/api/{api_version}/server/auth/verify` | POST | Public verification token | Verify an email address | Verification token → public user | — |
+| `/api/{api_version}/server/auth/activate/{token}` | GET | Public activation token | Validate a direct-user activation link without consuming it | Token → validity result | — |
+| `/api/{api_version}/server/auth/activate/{token}` | POST | Public activation token | Set the initial password and activate a direct-created account | Token and password → activation result | — |
 | `/api/{api_version}/server/auth/invite/accept` | POST | Public invitation token | Accept an organization invitation | Invitation token and account details → user and membership | — |
+| `/api/{api_version}/server/administration/users` | POST | Server Admin | Create a pending user and issue a one-use activation link | Username, email, optional role → pending account and delivery result | — |
 | `/api/{api_version}/users` | GET | Authenticated | Read current account | Empty body → public user | - (Authenticated) |
 | `/api/{api_version}/users` | PATCH | Authenticated | Update current account | Profile fields → updated public user | — |
 | `/api/{api_version}/users` | DELETE | Authenticated | Delete current account | Confirmation fields → success | — |

@@ -42,6 +42,14 @@ moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
 
+Server Admins can create a regular user through
+`POST /api/{api_version}/server/administration/users`. The user chooses their
+initial password through `/server/auth/activate/{token}`. The API sends the
+one-use link when SMTP is active and returns the link only when delivery is
+unavailable; the token expires after 24 hours. See the
+[API reference](api.md#account-and-organization-routes) and
+[origin configuration](configuration.md#main-settings) for details.
+
 The logs and audit pages use GET filters for category and search text. Filtered
 views can be bookmarked, exported, and paged while retaining their query. The
 results use a horizontally scrollable table; empty searches identify the query
