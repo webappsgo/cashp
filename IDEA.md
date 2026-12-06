@@ -710,6 +710,9 @@ returns a file export.
 | `/api/{api_version}/users/settings/privacy` | GET | Authenticated | Read privacy preferences | Empty body → privacy settings | - (Authenticated) |
 | `/api/{api_version}/users/settings/privacy` | PATCH | Authenticated | Update privacy preferences | Visibility and disclosure preferences → updated privacy settings | — |
 | `/api/{api_version}/users/reauthenticate` | POST | Authenticated | Establish a fresh session-bound identity proof | Password and enrolled second factor → verification expiry | — |
+| `/api/{api_version}/users/data/export` | POST | Authenticated | Request the caller's personal data export | Fresh identity proof → queued request ID and status URL | — |
+| `/api/{api_version}/users/data/requests/{request_id}` | GET | Authenticated | Read the caller's privacy request state | Empty body → request status | - (Authenticated) |
+| `/api/{api_version}/users/data/delete` | POST | Authenticated | Request account deletion after its cooling-off period | Fresh identity proof and `confirm: true` → request ID, status URL, and one-time status capability | — |
 | `/api/{api_version}/users/security/2fa/start` | POST | Authenticated | Begin TOTP enrollment | Current password → secret, provisioning URI, and QR payload | — |
 | `/api/{api_version}/users/security/2fa/verify` | POST | Authenticated | Verify pending TOTP enrollment | TOTP code → one-time recovery keys and acknowledgement ID | — |
 | `/api/{api_version}/users/security/recovery-keys/ack` | POST | Authenticated | Acknowledge recovery keys | Acknowledgement ID and saved confirmation → activate pending TOTP | — |
