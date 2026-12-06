@@ -13,12 +13,26 @@ run. HSTS and HTTPS redirects are disabled for Tor and I2P requests.
 - Random API tokens are shown at creation and stored as SHA-256 hashes.
 - Session cookies are `HttpOnly`; admin cookies use `SameSite=Strict`.
   User sessions default to seven days and administrator sessions to 30 days.
-- State-changing browser forms validate CSRF tokens. Bearer-token API requests
-  authenticate through the API middleware.
+- Frontend state-changing forms use the `csrf_token` double-submit cookie and
+  matching `csrf_token` form field or `X-CSRF-Token` header. The token contains
+  a random nonce and an HMAC-SHA256 signature; its signing secret is stored in
+  `server.db`, rotates after 180 days and after administrator password
+  changes, and retains the previous key for one hour.
+- CSRF validation is frontend-only. `/api/**` and compatibility APIs do not
+  issue or require CSRF tokens; API authentication and authorization still
+  apply according to each route's contract. Bearer credentials are not
+  browser cookies and are handled by the API middleware.
 - Login attempts are rate-limited. Authentication failures use generic
   messages and do not disclose whether an account exists.
 - The server creates and persists installation, cookie-signing, and CSRF
   secrets. Encrypted application secrets use AES-256-GCM.
+
+Health responses report malformed operator tokens and unreadable `secrets.yml`
+through the `degraded_reasons` field. JSON returns reason codes, plain text
+returns a comma-separated value, and the HTML health page shows a human-readable
+label. If `secrets.yml` cannot be parsed and the process has no last-good copy,
+startup preserves the file and does not generate or write replacement
+credentials; the affected secrets remain unavailable until the file is fixed.
 
 ## Operating the service
 
