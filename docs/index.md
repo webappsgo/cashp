@@ -34,7 +34,7 @@ creates its configuration and runtime directories on first start. See the
 - Self-hosted websites, applications, mail, DNS, databases, and workloads
 - Server-rendered operator and customer pages with no-JavaScript form flows
 - Cluster-aware configuration, monitoring, backups, security, and support
-- Required `cashp-cli` companion and optional remote monitoring agent
+- Required `cashp-cli` companion and required remote monitoring agent
 
 ## Guides
 

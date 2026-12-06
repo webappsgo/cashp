@@ -83,7 +83,8 @@ page does not discard those changes.
 The account sign-in and recovery pages are under `/server/auth/`: login,
 registration, password recovery and reset, email verification, and invitation
 acceptance. A signed-in user can manage their profile, password, active
-sessions, API tokens, and account deletion at `/users/account`. TOTP enrollment
+sessions, and API tokens at `/users/account`. The account page links to personal
+data export and deletion requests. TOTP enrollment
 shows a scannable QR code and manual secret; recovery keys and disablement are
 managed at `/users/security`. The same page lists and revokes passkeys. Passkey
 registration uses a CSRF-protected server form and the browser WebAuthn API;
@@ -91,6 +92,14 @@ JavaScript is required only for that authenticator ceremony, and TOTP remains
 available when passkeys are unsupported. The `/users`
 path opens the account home. Custom-domain management is available at
 `/users/domains`.
+
+Personal data export and deletion are available at `/users/data/export` and
+`/users/data/delete`. Both use CSRF-protected forms and require a fresh password
+check plus a second factor when one is enrolled. TOTP codes and recovery keys
+work without JavaScript; passkey verification uses the browser WebAuthn API.
+Deletion keeps the account available for a 24-hour cooling period and can be
+cancelled while queued. Its one-time status capability is entered on
+`/users/data/requests/{request_id}/status`; it is never placed in a URL.
 
 Account settings are available at `/users/settings`. The page edits display
 name, biography, location, website, and timezone with a server-rendered

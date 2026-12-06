@@ -21,5 +21,7 @@
 - Escape untrusted content, enforce CSRF for writes, and validate all values on the server.
 - Every form has a no-JavaScript path; scripts exist only for capabilities HTML/CSS cannot provide.
 - Error pages use the canonical safe error message and preserve a navigable page shell.
+- Use the shared search, filter, result, pagination, summary, tag, and progress patterns; the homepage may render the product tool directly without wrapping it in cards.
+- Keep browser submission locked to one in-flight submission per form and preserve server-rendered no-JavaScript behavior.
 
 For complete details, see AI.md PART 16, 17.

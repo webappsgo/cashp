@@ -15,6 +15,9 @@
 - Validate configuration before starting listeners or services and report actionable errors safely.
 - Apply precedence consistently: command flags, environment, config file, then embedded defaults.
 - Support the specified production, development, and debug modes without changing product behavior accidentally.
+- Normalize every `DOMAIN` entry before validation and use the cleaned list for host resolution, CORS, and certificate names; `server.fqdn` is reference-only.
+- Do not read `PUBLIC_ORIGIN`; `server.public_origin` is configured in `server.yml` or its drop-ins and uses the specified no-request scheme order.
+- Refresh public IPv4 and IPv6 through the built-in scheduler using the ordered plain-HTTP lookup services; reject non-200 and invalid answers.
 
 ## Key rules
 

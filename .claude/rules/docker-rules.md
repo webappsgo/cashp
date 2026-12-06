@@ -14,6 +14,7 @@
 - Keep Dockerfiles, Compose files, rootfs overlays, and image documentation under `docker/`.
 - Use minimal, reproducible images and the prescribed non-root user, paths, health checks, and signal handling.
 - Use only the automated test Compose file through project test scripts, with runtime data in project-scoped temp storage.
+- Test cleanup must identify the exact project container and remove it with `docker rm -v` so anonymous volumes are removed too.
 
 ## Key rules
 

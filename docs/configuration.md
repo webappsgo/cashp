@@ -55,6 +55,12 @@ countries; and an empty `server.tracking.type` disables tracking. Empty
 is set are generated at startup when missing. These meanings override lower
 layers.
 
+The default `web.cors: "*"` means no explicit CORS origins. The server adds
+each normalized `DOMAIN` host as an HTTPS origin, then appends hosts learned
+from trusted reverse proxies. It falls back to `*` only when those sources
+produce no origins. Explicit origins allow credentialed CORS; wildcard CORS
+never does.
+
 An invalid value is ignored with one warning naming its file, line, and key;
 the next lower layer applies. A value shadowed by an every-start environment
 variable or flag is not validated until that override is removed. A file that
@@ -184,10 +190,11 @@ settings when the scheduler starts.
 
 `server.public_origin` is the absolute origin used for account activation links
 that must be independent of the incoming request. It has no path, query,
-fragment, or user information; clearnet origins require HTTPS. `PUBLIC_ORIGIN`
-is the every-start environment equivalent, and the config key takes precedence.
-When neither is set, activation links use the first valid `DOMAIN` hostname with
-HTTPS. The request `Host` is never an activation-link origin.
+fragment, or user information; clearnet origins require HTTPS. It has no
+environment-variable equivalent. When unset, activation links use the first
+valid `DOMAIN` hostname and the scheme selected from the server's HTTPS
+listener, a scheme learned from a trusted proxy, or HTTP as the final fallback.
+The request `Host` is never an activation-link origin.
 
 For page and document URLs, a direct request's `Host` must be a valid hostname
 and, when `DOMAIN` is set, match one of its entries or its inferred wildcard.
@@ -318,10 +325,15 @@ on the first run only; changing them later has no effect.
 | `CONFIG_DIR`, `DATA_DIR`, `DATABASE_DIR`, `BACKUP_DIR`, `CACHE_DIR`, `LOG_DIR` | Application directories; a matching flag takes precedence. |
 | `LISTEN`, `PORT`, `PID_FILE` | Listen address, port, and PID file path; matching flags take precedence. |
 | `DOMAIN` | Primary and allowed public hostnames. |
-| `PUBLIC_ORIGIN` | Absolute activation-link origin; same rules as `server.public_origin`, with the config key taking precedence. |
 | `HOSTNAME` | Hostname fallback after `os.Hostname()`; read from the runtime, never stored. |
 | `MODE`, `DEBUG` | Run mode and debug flag. |
 | `NO_COLOR`, `TERM`, `TZ` | Terminal output policy and server time zone. |
+
+`DOMAIN` accepts a comma-separated host list. Each entry is lowercased and
+normalized by removing an optional `http://` or `https://` scheme, path, query,
+fragment, port, and trailing dot; the scheme is never used to choose HTTP or
+HTTPS. Duplicate normalized hosts are collapsed. Other schemes, user
+information, and invalid hostnames are ignored with a startup warning.
 
 `CLUSTER_API_KEY` and `CLUSTER_API_SERVER` are read on every start until the
 node joins a cluster, then ignored. The key grants unlimited global Server

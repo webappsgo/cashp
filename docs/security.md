@@ -7,6 +7,13 @@ trusted-proxy handling. Forwarded headers are only accepted from configured
 trusted proxies; untrusted forwarded headers are removed before handlers
 run. HSTS and HTTPS redirects are disabled for Tor and I2P requests.
 
+The Content Security Policy keeps scripts same-origin and adds the resolved
+CORS origins to `connect-src`. CORS combines explicit `web.cors` entries,
+normalized `DOMAIN` hosts, and hostnames learned from trusted proxies. The
+default `web.cors: "*"` falls back to a wildcard only when those sources are
+empty; credentials are never sent with a wildcard. Setting `web.cors: ""`
+disables CORS while the policy still includes configured and learned hosts.
+
 ## Credentials and sessions
 
 - New account and administrator passwords are stored as Argon2id hashes.

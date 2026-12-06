@@ -97,9 +97,15 @@ info, and warning auto-dismiss durations; `0` disables auto-dismiss. Errors
 always require manual dismissal. The
 built-in scheduler persists job state in the server database. Registered jobs
 include TLS renewal, GeoIP updates, update checks, session and token cleanup,
-log rotation, database health checks, and the notification, billing, and
-support services' scheduled work. Task schedules and timezone can be managed
-in the admin panel.
+log rotation, database health checks, public IP refresh, privacy request
+processing, and the notification, billing, and support services' scheduled
+work. Public IP refresh runs at startup and every 12 hours. It tries
+`ifcfg.us`, `ifconfig.co`, `ifconfig.me`, `api.ipify.org`, `icanhazip.com`,
+and `checkip.amazonaws.com` in that order over IPv4 and IPv6 independently.
+Only HTTP 200 responses containing one bare public address are accepted; a
+non-200 response falls through to the next service. A local global-unicast
+IPv6 address is used only when external IPv6 lookup has no answer. Task
+schedules and timezone can be managed in the admin panel.
 
 ## Authentication, billing, and support
 

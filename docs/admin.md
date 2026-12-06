@@ -37,10 +37,19 @@ can be reset to its built-in United States text. The
 running server's route list and settings schema are authoritative for the
 configured build.
 
+The Web settings page at `/server/{admin_path}/web` configures CORS origins
+with the canonical `web.cors` setting and controls the optional root
+`/healthz` alias. Origins are comma-separated; `*` is the default, and an
+empty value disables CORS headers.
+
 Feature-dependent panel sections also cover billing, user and organization
 moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
+
+The compliance dashboard at `/server/{admin_path}/compliance` lists active and
+retained export and deletion requests using their opaque subject references.
+It does not expose export contents, capability hashes, or filesystem paths.
 
 Server Admins can create a regular user through
 `POST /api/{api_version}/server/administration/users`. The user chooses their

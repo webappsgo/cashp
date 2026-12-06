@@ -703,7 +703,6 @@ returns a file export.
 | `/api/{api_version}/server/administration/users` | POST | Server Admin | Create a pending user and issue a one-use activation link | Username, email, optional role → pending account and delivery result | — |
 | `/api/{api_version}/users` | GET | Authenticated | Read current account | Empty body → public user | - (Authenticated) |
 | `/api/{api_version}/users` | PATCH | Authenticated | Update current account | Profile fields → updated public user | — |
-| `/api/{api_version}/users` | DELETE | Authenticated | Delete current account | Confirmation fields → success | — |
 | `/api/{api_version}/users/password` | POST | Authenticated | Change password | Current and new passwords → success and rotated session | — |
 | `/api/{api_version}/users/sessions` | GET | Authenticated | List user sessions | Empty body → session list | - (Authenticated) |
 | `/api/{api_version}/users/sessions/{id}` | DELETE | Authenticated | Revoke one session | Empty body → success | — |

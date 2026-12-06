@@ -70,6 +70,12 @@ parameters are not accepted as credentials. Browser cross-origin requests
 follow the configured CORS policy; see the server's CORS settings in the
 [configuration guide](configuration.md).
 
+The shipped `web.cors: "*"` value is a fallback, not an explicit wildcard
+override: normalized `DOMAIN` hosts and trusted-proxy-learned hosts become
+HTTPS origins first. An empty `web.cors` disables CORS. Credentialed CORS is
+available only when explicit origins are configured, and is never combined
+with a wildcard origin.
+
 Successful native API responses use the `{ "ok": true, "data": ... }`
 envelope. Errors use `{ "ok": false, "error": "CODE", "message": "..." }`
 and an optional `details` object; the HTTP status is not repeated in the body.
@@ -119,7 +125,7 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/server/administration/users` | Server Admin | Create a pending user and send or return a one-use activation link |
 | `GET` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Validate an activation link without consuming it |
 | `POST` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Set the initial password and activate the account |
-| `GET`, `PATCH`, `DELETE` | `/api/{api_version}/users` | Authenticated | Read, update, or delete the current account |
+| `GET`, `PATCH` | `/api/{api_version}/users` | Authenticated | Read or update the current account |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings` | Authenticated | Read or partially update display name, bio, location, HTTPS website, and nullable IANA timezone; omitted PATCH fields stay unchanged and `timezone: null` selects Auto-detect |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/appearance` | Authenticated | Read or partially update theme, font size, date format, time format, and reduced-motion preference |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/privacy` | Authenticated | Read or partially update profile visibility, public email display, organization display, and organization member visibility |
@@ -166,10 +172,11 @@ Server Admin user creation accepts `username`, `email`, and an optional
 remains pending until activation. A random token is stored only as a SHA-256
 hash and expires after 24 hours. When SMTP is available, the activation link
 is sent directly; otherwise the response includes it once. Configure
-`server.public_origin` or `PUBLIC_ORIGIN`, or set `DOMAIN` for the HTTPS
-fallback. The request `Host` is never used to build the link. The activation
-GET validates without consuming the token; only the password-setting POST
-activates the account.
+`server.public_origin` or set `DOMAIN`. Without an explicit origin, the link
+uses HTTPS when the server serves HTTPS, then a scheme learned from a trusted
+proxy, and otherwise HTTP. The request `Host` is never used to build the link.
+The activation GET validates without consuming the token; only the
+password-setting POST activates the account.
 
 API login returns `202` with `requires_2fa`, `partial_token`, and `expires_in`
 when a second factor is needed. Submit the token and TOTP `code` to `/2fa`, or
