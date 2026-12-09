@@ -133,6 +133,15 @@ server:
     enabled: true
     auth:
       partial_session_ttl: 5m
+  security:
+    password:
+      min_length: 8
+      require_uppercase: false
+      require_lowercase: false
+      require_number: false
+      require_special: false
+      max_age_days: 0
+      history_count: 0
   i18n:
     default_language: en
     available_languages: [en, es, fr, de, it, ar, ja, zh]
@@ -140,6 +149,15 @@ server:
     branch: stable
     auto_install: false
     defer_days: 0
+  debug:
+    pprof: true
+    log_queries: true
+    log_cache: true
+    log_bodies: false
+    max_body_log_size: 10KB
+    block_profile_rate: 1
+    mutex_profile_fraction: 1
+    runtime_endpoints: true
   tor:
     binary: ""
     expose: false
@@ -167,6 +185,40 @@ Tor has no enable toggle: a detected Tor binary starts the hidden service.
 I2P is opt-in on bare metal and virtual machines and defaults on in a
 container. The example above explicitly disables I2P.
 
+Password policy applies to administrator and regular-user password creation,
+reset, activation, and change flows. The default minimum is eight characters;
+complexity requirements, maximum age, and history are disabled. Set
+`max_age_days` to require a change after that many days and `history_count` to
+reject any of the most recent N passwords. Password history stores Argon2id
+hashes, isolated by account kind and ID. Enabling HIPAA, SOC 2, or PCI-DSS
+automatically raises the minimum length to 12, requires uppercase, number, and
+special characters, sets a 90-day maximum age, and retains 12 previous hashes.
+The minimum and history can be made stricter, not weaker, while one of those
+standards is enabled.
+
+`server.users.roles` sets the default role for new accounts and seeds custom
+regular-user roles that are not already stored in the database:
+
+```yaml
+server:
+  users:
+    roles:
+      available: [admin, moderator, user, readonly]
+      default: user
+      permissions:
+        readonly: [read]
+```
+
+The built-in `admin`, `moderator`, and `user` permission sets are fixed. Custom
+roles may use only `read`, `write`, `delete`, and `moderate`. The role-management
+page and API save edits to the database; a restart does not overwrite existing
+role records from YAML.
+
+The `server.debug` values configure diagnostics but do not enable debug mode.
+Diagnostics require the explicit `--debug` flag or `DEBUG` environment
+variable. Request body logging is off by default and remains subject to the
+configured size limit and log-value sanitization.
+
 In a cluster, `server.cluster.prune_after` defaults to `1h`. Use `0` to
 disable automatic removal, or a whole number of minutes, hours, or days (for
 example `5m` or `2d`). A bare number is hours. Values below `1m` and invalid
@@ -190,11 +242,44 @@ settings when the scheduler starts.
 
 `server.public_origin` is the absolute origin used for account activation links
 that must be independent of the incoming request. It has no path, query,
-fragment, or user information; clearnet origins require HTTPS. It has no
-environment-variable equivalent. When unset, activation links use the first
-valid `DOMAIN` hostname and the scheme selected from the server's HTTPS
-listener, a scheme learned from a trusted proxy, or HTTP as the final fallback.
-The request `Host` is never an activation-link origin.
+fragment, or user information; clearnet origins require HTTPS. An IP literal
+is accepted only for a loopback/private address or an address assigned to this
+node. It has no environment-variable equivalent. When unset, activation links
+use the first valid `DOMAIN` hostname. Their scheme comes from the server's
+HTTPS listener, the latest scheme reported by a trusted proxy, or HTTP as the
+final fallback. Trusted-proxy host and scheme observations persist in
+`learned_origins` across restarts. Daily security cleanup removes entries older
+than 30 days and keeps at most 1,000. The URL Detection page warns when the
+requestless scheme is HTTP and no fixed origin is set. The request `Host` is
+never an activation-link origin.
+
+`server.url_detection` controls trusted-proxy hostname learning. It defaults
+to enabled, requires three samples in a five-minute window, logs changes, and
+applies new patterns immediately. These controls and `server.public_origin`
+are editable at `/server/{admin_path}/url`; observed hosts and the inferred
+wildcard are read-only. The admin saves each setting to its current supplying
+file and refreshes URL resolution without a restart.
+
+Compliance standards are separate booleans under `server.compliance`; all are
+disabled by default. Enable only standards that apply to the deployment. Any
+enabled standard activates compliance mode, which requires encrypted backups.
+The admin dashboard writes a changed value to its effective supplying file.
+
+```yaml
+server:
+  compliance:
+    gdpr: false
+    ccpa: false
+    hipaa: false
+    soc2: false
+    pci_dss: false
+    iso27001: false
+    fedramp: false
+    lgpd: false
+    pipeda: false
+    appi: false
+    pdpa: false
+```
 
 For page and document URLs, a direct request's `Host` must be a valid hostname
 and, when `DOMAIN` is set, match one of its entries or its inferred wildcard.
@@ -293,6 +378,22 @@ configuration. Configured provider hosts are allowed by CSP when analytics is
 enabled, but no provider is requested before consent. The protected
 `/server/{admin_path}/tracking` page validates and saves these settings,
 checks configured self-hosted URLs, and previews the generated script.
+
+## Site announcements
+
+`web.announcements` controls site-wide notices rendered by the server on public
+pages. Each message has a unique `id`, a `type` (`warning`, `info`, `error`, or
+`success`), a short `title`, a `message`, optional RFC 3339 `start` and `end`
+times, and a `dismissible` flag. Times are interpreted as absolute instants;
+messages outside their active interval are not rendered. The `enabled` flag
+controls the entire list. An empty list shows no notices.
+
+The protected `/server/{admin_path}/announcements` page manages the setting.
+Changes apply immediately and are written to the config file that supplies the
+setting. Invalid IDs, types, times, or intervals are rejected without saving.
+Visitors dismiss notices through a CSRF-protected form; dismissals are stored
+in a first-party HttpOnly cookie by message ID and remain effective while that
+ID is unchanged.
 
 ```yaml
 server:
@@ -560,8 +661,8 @@ restart.
 | `...enabled` | boolean | `true` | Enable this provider after its required values validate. |
 | `...idp_metadata_url` | URL | empty | HTTPS identity-provider metadata URL; configure this or inline metadata, not both. |
 | `...idp_metadata_xml` | XML string | empty | Inline identity-provider metadata; configure this or a metadata URL, not both. |
-| `...sp_entity_id` | URL | empty | Optional HTTPS service-provider entity ID. |
-| `...acs_url` | URL | empty | Optional HTTPS assertion consumer service URL. |
+| `...sp_entity_id` | URL | empty | HTTPS service-provider entity ID; defaults from the fixed public origin and provider name. |
+| `...acs_url` | URL | empty | HTTPS assertion consumer service URL; defaults from the fixed public origin and provider name. |
 | `...sign_requests` | boolean | `true` | Sign service-provider requests. |
 | `...clock_skew` | duration | `2m` | Allowed clock difference when validating assertions. |
 | `...auto_register` | boolean | `false` | Create a local account for a first-time identity. |
@@ -579,11 +680,25 @@ restart.
 | `...auto_generate_cert` | boolean | `true` | Generate a service-provider certificate when needed. |
 | `...sp_cert_path` | path | empty | Service-provider certificate path when using a supplied certificate. |
 | `...sp_key_path` | path | empty | Service-provider private-key path when using a supplied certificate. |
-| `...sp_private_key_pem` | secret string | empty | Service-provider private key material; encrypted and stored in `secrets.yml`. |
+| `...sp_private_key_pem` | secret string | empty | Current generated service-provider private key; encrypted in `secrets.yml` and included in backups. |
+| `...sp_certificate_pem` | PEM string | empty | Current generated public certificate, stored in shared configuration and published in SP metadata. |
+| `...sp_private_key_pem_next` | secret string | empty | Staged private key during managed certificate rotation; encrypted in `secrets.yml`. |
+| `...sp_certificate_pem_next` | PEM string | empty | Staged public certificate published alongside the current certificate during rotation. |
+| `...sp_promote_at` | RFC 3339 timestamp | empty | UTC time when the staged keypair becomes active after the seven-day overlap. |
 | `...cert_expiry_days` | integer | `3650` | Lifetime for a generated service-provider certificate. |
 | `...slo_enabled` | boolean | `true` | Enable single logout when supported. |
 | `...idp_slo_url` | URL | empty | Identity-provider single logout URL. |
 | `...allow_idp_initiated` | boolean | `false` | Accept identity-provider initiated sign-in. |
+
+Managed certificates are generated when an enabled provider first starts. The
+daily `saml_cert_rotation` task stages a replacement when a certificate is
+within 30 days of expiry, or within 10% of its configured lifetime when that
+window is shorter. Metadata publishes both certificates for seven days before
+the new key is promoted. Relative operator-supplied certificate and key paths
+resolve beneath `{config_dir}/ssl/`; private-key files must be regular files
+with mode `0600` and are repaired to the service user at startup. Invalid
+operator-supplied files disable only their provider and raise an administrator
+notice.
 
 ## Related
 

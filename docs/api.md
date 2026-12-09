@@ -22,6 +22,7 @@ override, together with its title and format.
 |---|---|---|---|
 | `GET` | `/server/healthz` | Public | Health status and dependency checks |
 | `GET` | `/server/tracking.js` | Public, analytics consent required | Same-origin provider bootstrap for providers that need it; returns 404 without consent, when disabled, when the provider uses a direct external tag, or for Tor/I2P requests |
+| `POST` | `/server/announcements/dismiss` | Public, CSRF protected | Dismiss one active dismissible announcement by `id`; sets the dismissal cookie and redirects to a safe same-origin page |
 | `GET` | `/api/{api_version}/server/about` | Public | About content source, title, and format |
 | `GET` | `/api/{api_version}/server/privacy` | Public | Privacy settings, cookies, data sharing, retention, tracking, and conditional CCPA status |
 | `GET` | `/api/{api_version}/server/dpo` | Public | Data protection contact name, email, and request-resolved privacy URL |
@@ -55,6 +56,21 @@ root `/healthz` is a frontend alias of `/server/healthz`,
 not an API route. Metrics are only mounted when enabled and require the
 configured per-service bearer token unless unauthenticated metrics are
 explicitly enabled.
+
+The autodiscovery success envelope contains `name`, `version`,
+`api.current_version`, `urls`, the exposed `onion` and `i2p` addresses,
+`cli_versions`, and `cli_min_version`. When the IDEA.md agent component is
+enabled, it also contains `agent_versions` and `agent_min_version`. Each
+published binary entry contains only `version` and `sha256`; the client
+constructs the download path from the selected API version and platform.
+`urls` lists public origins and never carries cluster membership or the
+configured admin path.
+
+Public announcement dismissals use a server-rendered form, so no JavaScript is
+required. The form submits the announcement `id` and CSRF token; the server
+accepts only an active message configured as dismissible, stores its ID in a
+first-party HttpOnly cookie, then redirects to a safe same-origin referrer.
+Invalid IDs and stale or non-dismissible messages are rejected.
 
 ## API conventions
 
@@ -119,16 +135,27 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/server/auth/passkey/challenge` | Public | Start a discoverable WebAuthn assertion challenge |
 | `POST` | `/api/{api_version}/server/auth/passkey/verify` | Public challenge | Verify the assertion and issue a 24-hour user bearer token |
 | `POST` | `/api/{api_version}/server/auth/logout` | Authenticated | End the current session |
-| `POST` | `/api/{api_version}/server/auth/password/forgot` | Public | Request password recovery |
-| `POST` | `/api/{api_version}/server/auth/password/reset` | Public | Complete password recovery |
-| `POST` | `/api/{api_version}/server/auth/verify` | Public | Verify an email address |
+| `POST` | `/api/{api_version}/server/auth/refresh` | Authenticated cookie session | Rotate the session identifier and extend its configured lifetime; bearer tokens use token expiry instead |
+| `POST` | `/api/{api_version}/server/auth/password/change-required` | Restricted password-change token | Set a compliant password with `{ "new_password": "…" }`; returns `{ "changed": true }` and clears the restriction |
+| `POST` | `/api/{api_version}/server/auth/password/forgot` | Public | Request password recovery with exactly one email or username; returns the same 202 response for every identifier |
+| `POST` | `/api/{api_version}/server/auth/username/forgot` | Public | Request a username reminder; only verified accounts receive email and the response never confirms account existence |
+| `POST` | `/api/{api_version}/server/auth/password/reset` | Public | Complete password recovery using the one-time token and new password |
+| `POST` | `/api/{api_version}/server/auth/verify` | Public | Consume an email verification token supplied in the JSON request body |
 | `POST` | `/api/{api_version}/server/administration/users` | Server Admin | Create a pending user and send or return a one-use activation link |
+| `POST` | `/api/{api_version}/server/{admin_path}/{admin_username}/profile/password` | Own Server Admin bearer token | Change the caller's password with `current_password` and `new_password`; returns `204` and revokes the caller's browser sessions |
 | `GET` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Validate an activation link without consuming it |
 | `POST` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Set the initial password and activate the account |
 | `GET`, `PATCH` | `/api/{api_version}/users` | Authenticated | Read or update the current account |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings` | Authenticated | Read or partially update display name, bio, location, HTTPS website, and nullable IANA timezone; omitted PATCH fields stay unchanged and `timezone: null` selects Auto-detect |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/appearance` | Authenticated | Read or partially update theme, font size, date format, time format, and reduced-motion preference |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/privacy` | Authenticated | Read or partially update profile visibility, public email display, organization display, and organization member visibility |
+| `GET`, `DELETE` | `/api/{api_version}/users/notifications` | Authenticated | Read the current user's notification history or clear that user's notification center |
+| `POST` | `/api/{api_version}/users/notifications/{notification_id}/read` | Authenticated | Mark one of the current user's notifications read |
+| `POST` | `/api/{api_version}/users/notifications/read-all` | Authenticated | Mark all of the current user's notifications read |
+| `GET` | `/api/{api_version}/users/notifications/preferences` | Authenticated | Read the current user's notification channel preferences |
+| `GET` | `/api/{api_version}/users/notifications/ws` | Authenticated | Open the user-scoped live notification WebSocket; clients send `read`, `read_all`, and `pong` JSON frames |
+| `GET`, `PATCH` | `/api/{api_version}/users/consents` | Authenticated | Read latest optional consent values with append-only history, or append updates using the server's current policy version |
+| `POST` | `/api/{api_version}/users/consents/import` | Authenticated | Import the exact percent-encoded browser consent cookie as the signed-in user's assertion |
 | `POST` | `/api/{api_version}/users/reauthenticate` | Authenticated | Verify the current password and enrolled second factor, creating a one-use 15-minute proof bound to this session or token |
 | `POST` | `/api/{api_version}/users/reauthenticate/passkey/challenge` | Authenticated | Issue five-minute WebAuthn request options bound to this account, session or token, origin, and RP ID |
 | `POST` | `/api/{api_version}/users/data/export` | Authenticated | Queue a format 1 personal data export after reauthentication |
@@ -160,6 +187,21 @@ also enforce the role shown by the organization membership policy.
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | Organization admin | Verify an organization custom domain |
 
+The server-rendered domain pages are available at `/users/domains` and
+`/orgs/{slug}/domains` for listings, `/domains/add` for the add form,
+`/domains/{domain}` for details, and `/domains/{domain}/delete` for typed
+confirmation. Their POST forms require the session CSRF token and redirect
+back to the domain listing. The organization routes require an organization
+administrator or owner.
+
+Server Admin domain moderation uses `/server/{admin_path}/domains` for the
+cross-tenant list and `/server/{admin_path}/domains/{domain}` for details.
+Suspend, restore, and force-delete actions are CSRF-protected forms; permanent
+deletion requires the exact domain name. User consent history and preferences
+are available at `/users/consents`; its no-JavaScript form appends both optional
+category choices, while the API accepts partial updates. Essential cookies are
+always enabled and cannot be changed through the account consent API.
+
 Passkey challenges are bound server-side to the authenticated user, configured
 public origin, and RP ID. They are single-use and expire after five minutes.
 A new credential remains inactive until the user saves the returned recovery
@@ -167,8 +209,17 @@ keys and acknowledges them; the pending credential expires after 15 minutes.
 The web security page submits the same ceremony through CSRF-protected forms
 and uses JavaScript only for the browser WebAuthn call.
 
+The notification WebSocket authenticates once during the handshake and is
+scoped to that user. It sends recent notifications and the unread count on
+connect, polls for new records while connected, sends an application `ping`
+every 25 seconds, and closes after 60 seconds without a client `pong`. Frames
+are limited to 64 KiB and malformed client messages close with policy code
+1008. The browser handshake requires a same-origin `Origin`; API bearer
+connections may omit it. The HTTP notification history route remains available
+for polling and reconnects.
+
 Server Admin user creation accepts `username`, `email`, and an optional
-`role` (`user`, `moderator`, or `admin`). The new account has no password and
+`role` (a configured regular-user role slug, default `user`). The new account has no password and
 remains pending until activation. A random token is stored only as a SHA-256
 hash and expires after 24 hours. When SMTP is available, the activation link
 is sent directly; otherwise the response includes it once. Configure
@@ -177,6 +228,24 @@ uses HTTPS when the server serves HTTPS, then a scheme learned from a trusted
 proxy, and otherwise HTTP. The request `Host` is never used to build the link.
 The activation GET validates without consuming the token; only the
 password-setting POST activates the account.
+
+Browser email-verification links use
+`/server/auth/verify/{token}`. GET validates the token and renders the
+confirmation page without consuming it; its CSRF-protected POST consumes the
+token atomically. The JSON API remains at
+`POST /api/{api_version}/server/auth/verify` and accepts
+`{ "token": "…" }`; success returns `{ "verified": true }` in the standard
+envelope. Invalid or replayed values return `400 INVALID_VERIFICATION_TOKEN`.
+Signed-in users manage account and optional notification addresses at
+`/users/settings/email`. Address changes require the current password; account
+address changes also require the current TOTP code when two-factor
+authentication is enabled. When email verification is active and SMTP is
+available, the new address remains pending until its one-shot link is confirmed;
+otherwise the address is applied immediately. Verification links expire after
+48 hours by default. Removing the notification address makes notifications use
+the verified account address again.
+Password-reset links use `/server/auth/password/reset/{token}`; the JSON
+password-reset endpoint remains the versioned POST route in the table above.
 
 API login returns `202` with `requires_2fa`, `partial_token`, and `expires_in`
 when a second factor is needed. Submit the token and TOTP `code` to `/2fa`, or
@@ -201,13 +270,49 @@ in a URL.
 
 ## Server administration routes
 
+Compliance standards and breach management require a server-admin Bearer token.
+The standards endpoint returns every supported standard and enabled state;
+`PATCH` accepts exactly one `{ "standard": "gdpr", "enabled": true }` change.
+An idempotent change succeeds without adding an audit event. Breach creation,
+updates, lifecycle actions, affected-data summaries, timelines, and JSON or
+Markdown authority report downloads are available under the compliance breach
+route family below. Affected-user endpoints return aggregates only.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/compliance/standards` | Read all standard states or change one standard |
+| `GET`, `POST` | `/api/{api_version}/server/{admin_path}/compliance/breaches` | List or report a breach |
+| `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}` | Read or update a breach |
+| `POST` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}/{investigate\|contain\|notify\|resolve}` | Advance the breach lifecycle |
+| `GET` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}/{affected\|timeline\|report}` | Read aggregates, timeline, or download a report |
+
 The server settings API is restricted to Server Admin bearer tokens. Password
 and secret values are omitted from GET responses; PATCH validates each field
 against the same schema as the server-rendered settings pages.
 
+Regular-user roles use the role catalog below. Role names are normalized
+lowercase slugs, and permissions may contain only `read`, `write`, `delete`,
+and `moderate`. The built-in roles cannot be renamed, edited, or deleted.
+Deleting a custom role requires a different existing `replacement_role_id`;
+users are reassigned and the role is deleted atomically.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `GET`, `POST` | `/api/{api_version}/server/{admin_path}/roles` | Server Admin token | List roles or create a custom role with `{ "name": "readonly", "permissions": ["read"] }` |
+| `GET`, `PATCH`, `DELETE` | `/api/{api_version}/server/{admin_path}/roles/{id}` | Server Admin token | Read, update, or delete a role; DELETE body is `{ "replacement_role_id": "…" }` |
+
+The URL Detection settings endpoint supports partial updates to
+`url_detection.learning`, `url_detection.min_samples`,
+`url_detection.sample_window`, `url_detection.log_changes`,
+`url_detection.live_reload`, and `public_origin`. GET also returns the
+read-only `detected_domains` and `inferred_wildcard` values. Invalid values
+return `422`; unknown or read-only keys return `400`.
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/settings` | Server Admin token | Read or update supported server settings |
+| `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/announcements` | Server Admin token | Read or replace `web.announcements`; PATCH requires the full `{ "web": { "announcements": { "enabled", "messages" } } }` object and returns the stored value; invalid messages return `422` |
+| `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/url/settings` | Server Admin token | Read or partially update URL detection and public-origin settings |
 
 The settings mirror exposes public Help content and the project MCP help
 section. It also exposes `branding.content.terms`; edits are persisted to the

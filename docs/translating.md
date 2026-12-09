@@ -33,12 +33,11 @@ The package provides catalog lookup and fallback, request language
 negotiation, formatting, plural handling, accessibility helpers, and template
 functions. The HTTP server resolves `?lang=`, the language cookie, and
 `Accept-Language`, and public pages emit the selected `lang` and `dir` metadata.
-Application translation coverage is still incomplete: many web templates,
-including auth, admin, support, billing, hosting, database, and orchestrator
-pages, contain English literals. The admin GeoIP page uses catalog strings in
-all eight locales. The CLI and agent also have human-readable output that is
-not wired to these catalogs. The locale foundation does not make those
-application strings translated.
+Application translation coverage is still incomplete: some web templates
+contain English literals. The CLI and agent use shared catalogs for selected
+help and output strings; other human-readable output remains untranslated.
+The locale foundation does not make other application strings translated
+automatically.
 
 No individual translator names are recorded in the current locale metadata.
 The repository therefore credits zero named translators across eight locale

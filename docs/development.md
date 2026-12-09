@@ -44,7 +44,12 @@ two additional binaries, and each is built only if its directory exists.
 | Target | What it does |
 |---|---|
 | `make build` | Build debug server, CLI, and agent binaries for the local platform and all eight supported platforms |
+| `make dev` | Quickly build debug server, CLI, and agent binaries for the host platform |
+| `make local` | Alias for `make dev` |
 | `make test` | Run Go vet, staticcheck, govulncheck, shell lint and formatting checks, unit tests with coverage, then the basic binary checks |
+| `make lint` | Run golangci-lint, ShellCheck, and shfmt in containers |
+| `make coverage` | Run unit tests and enforce the 60% coverage floor |
+| `make docs` | Build strict MkDocs documentation in a Python container |
 | `make release` | Build production binaries for all eight platforms and create version, source archive, and checksum files in `$PROJECT_TMP_DIR/go/release/`; does not publish |
 | `make docker` | Build and load the host-platform container image locally; does not push |
 | `make clean` | Remove `$PROJECT_TMP_DIR/go/bin/` and `$PROJECT_TMP_DIR/go/release/` |
@@ -77,6 +82,9 @@ first, then inferred from the git remote or directory path as applicable.
 
 ```bash
 make build VERSION=1.2.0
+make dev
+make lint
+make docs
 make build PLATFORMS="linux/amd64 linux/arm64"
 make docker REGISTRY=registry.example.com/cashp
 ```

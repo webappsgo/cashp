@@ -38,8 +38,27 @@ disables CORS while the policy still includes configured and learned hosts.
   reason. The file rotates monthly when `server.logs.security.enabled` is on.
 - Login attempts are rate-limited. Authentication failures use generic
   messages and do not disclose whether an account exists.
+- When password age is enabled, an expired password receives a restricted
+  session that can only log out, refresh its session, or use the required
+  password-change form and API route. Other authenticated requests are blocked
+  until the new password passes the current policy and history checks.
 - The server creates and persists installation, cookie-signing, and CSRF
   secrets. Encrypted application secrets use AES-256-GCM.
+
+## Debug endpoints
+
+The `/debug/*` diagnostics tree is mounted only when the server starts with
+`--debug` or `DEBUG=true`; otherwise these paths return `404`. Every debug
+request, including pprof and expvar, also requires
+`Authorization: Bearer <server.token>`. Enabling diagnostics does not bypass
+authentication. The endpoints exist only under `/debug/`; there are no
+versioned or `/api/debug/` aliases. Avoid exposing them through a public
+reverse proxy.
+
+The diagnostics include `/debug/routes`, `/debug/config` (sanitized),
+`/debug/cache`, `/debug/db`, `/debug/scheduler`, runtime statistics, and the
+pprof profiles under `/debug/pprof`. The command-line and expvar views omit
+process arguments; no endpoint provides a heap dump or core file.
 
 Health responses report malformed operator tokens and unreadable `secrets.yml`
 through the `degraded_reasons` field. JSON returns reason codes, plain text
@@ -85,6 +104,12 @@ keypair, `/.well-known/pgp-key.asc` serves its public key and the security
 page and `security.txt` publish the encryption link. It returns 404 until a
 keypair exists. `/.well-known/change-password` directs signed-in users to
 `/users/security/password` and other visitors to `/server/auth/password/forgot`.
+Password recovery accepts exactly one email address or username and sends a
+reset link only for an eligible account with a verified email address. Its
+202 response is identical for matching and nonmatching identifiers.
+The login page also links to `/server/auth/username/forgot`; that form sends a
+username reminder only to the verified email address on an eligible account
+and returns the same response when no account matches.
 Unknown well-known paths return 404.
 
 The security page links to the private reporting form. Its security mode is

@@ -42,17 +42,56 @@ with the canonical `web.cors` setting and controls the optional root
 `/healthz` alias. Origins are comma-separated; `*` is the default, and an
 empty value disables CORS headers.
 
+The URL Detection page at `/server/{admin_path}/url` controls trusted-proxy
+host learning and `server.public_origin`, the fixed origin used for account
+activation links. Clearing the origin restores the configured-domain
+fallback. Detected hosts and the inferred wildcard are read-only. Changes
+take effect immediately and are recorded in the audit log. The page warns when
+links without a request would use HTTP and no fixed public origin is set.
+
+The Announcements page at `/server/{admin_path}/announcements` edits the
+site-wide notice toggle and complete message list. Each message has a unique
+ID, supported severity type, title, body, optional RFC 3339 start/end times,
+and a dismissible toggle. Saving replaces the list, writes the setting to its
+current config source, takes effect immediately, and records a
+`config.updated` audit event. Public pages render active messages server-side;
+visitors dismiss an eligible notice with its no-JavaScript, CSRF-protected
+form.
+
 Feature-dependent panel sections also cover billing, user and organization
 moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
 
-The compliance dashboard at `/server/{admin_path}/compliance` lists active and
-retained export and deletion requests using their opaque subject references.
-It does not expose export contents, capability hashes, or filesystem paths.
+Regular-user roles are managed at `/server/{admin_path}/users/roles`. The page
+lists the built-in `admin`, `moderator`, and `user` roles and any custom roles,
+and provides a no-JavaScript form to create custom roles using only `read`,
+`write`, `delete`, and `moderate`. Built-in role permissions are fixed. A
+custom role can be renamed or edited; deleting it requires typing its name and
+selecting a replacement role, and reassigns its users in the same transaction.
+Role definitions from `server.users.roles` seed missing role records once;
+database edits are retained across restarts.
+
+The compliance dashboard at `/server/{admin_path}/compliance` shows all eleven
+compliance standards and provides CSRF protected, no-JavaScript enable/disable
+forms. All standards start disabled. The dashboard also lists active and
+retained export and deletion requests using opaque subject references, plus
+links to breach records. It does not expose export contents, capability hashes,
+or filesystem paths. A standard change updates the configuration file that
+supplies that setting and records an audit event; the API exposes the same
+states at `/api/{api_version}/server/{admin_path}/compliance/standards`.
+
+Breach management is available at
+`/server/{admin_path}/compliance/breaches`. Server Admins can record a breach,
+advance its lifecycle, inspect the append-only timeline and aggregate
+notification counts, and download JSON or Markdown authority report drafts.
+User identities and email addresses are never shown in breach pages or report
+downloads. User notices are sent only after the notification action is
+requested; authority report downloads do not send anything.
 
 Server Admins can create a regular user through
-`POST /api/{api_version}/server/administration/users`. The user chooses their
+`POST /api/{api_version}/server/{admin_path}/users`; its optional `role` is a
+configured regular-user role slug and defaults to `user`. The user chooses their
 initial password through `/server/auth/activate/{token}`. The API sends the
 one-use link when SMTP is active and returns the link only when delivery is
 unavailable; the token expires after 24 hours. See the
@@ -60,9 +99,17 @@ unavailable; the token expires after 24 hours. See the
 [origin configuration](configuration.md#main-settings) for details.
 
 The logs and audit pages use GET filters for category and search text. Filtered
-views can be bookmarked, exported, and paged while retaining their query. The
-results use a horizontally scrollable table; empty searches identify the query
-and link back to the unfiltered log view.
+views can be bookmarked and paged while retaining their query. The results use
+a horizontally scrollable table; empty searches identify the query and link
+back to the unfiltered log view.
+
+Each administrator has a private notification center at
+`/server/{admin_path}/{admin_username}/notifications` and delivery preferences
+at `/server/{admin_path}/{admin_username}/notifications/preferences`. The
+center supports marking individual notifications or all notifications read,
+and clearing that administrator's center; security events remain in the audit
+history. Notification preferences control the in-app and email events for the
+signed-in administrator.
 
 Privacy and consent settings have a dedicated page at
 `/server/{admin_path}/privacy`. It edits the consent notice, policy link and
@@ -88,8 +135,29 @@ outgoing mail is available.
 
 The panel's administrator list does not expose other administrators'
 credentials or private profile details. The primary administrator cannot be
-removed through the panel. Token plaintext is shown only when a token is
-created; the stored token is hashed.
+removed through the panel. An administrator's profile is the only place to
+issue or regenerate its profile token. The Security → API Tokens page only
+lists, rotates, and revokes that administrator's tokens. Token plaintext is
+shown once, and only its SHA-256 hash is stored.
+
+The profile password form posts to
+`/server/{admin_path}/{admin_username}/profile/password`. It requires the
+current password, matching new-password entries, and the configured password
+policy; successful changes are audited and revoke the administrator's other
+sessions. The matching authenticated API endpoint accepts `current_password`
+and `new_password` at
+`/api/{api_version}/server/{admin_path}/{admin_username}/profile/password` and
+returns `204 No Content` on success.
+
+Each administrator can create anonymous invitations at
+`/server/{admin_path}/admins/invite`. The form accepts an optional future
+RFC 3339 expiration time and a maximum-use count (default `1`; `0` means
+unlimited). It does not collect the invitee's identity. The generated link is
+shown once after submission, and only its SHA-256 token hash is stored. The
+page lists only invitations created by the signed-in administrator; revoking
+one uses a CSRF-protected form and retains the invitation record for audit.
+Invitees choose their own username, email, and password through
+`/server/auth/invite/server/{token}`.
 
 An administrator can enroll an authenticator from their profile. The pending
 setup shows a QR code and the manual setup key; entering a valid six-digit code

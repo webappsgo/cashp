@@ -29,6 +29,11 @@ generates its OpenAPI contract from registered routes.
 - Tor hidden-service support and optional I2P hosting
 - Static server, client, and remote-agent binaries
 
+Core features are not gated by payment. Billing may enforce resource quotas;
+availability of host-service operations depends on the configured backend and
+enabled features. Consult the running server's OpenAPI document for its active
+API surface.
+
 The embedded language catalogs support English, Spanish, French, German,
 Italian, Arabic, Japanese, and Chinese. The server's `available_languages`
 setting can narrow this list while retaining the six required languages.
@@ -95,13 +100,18 @@ reference](docs/api.md).
 Run the source coverage gate and the basic Docker binary-validation tier with:
 
 ```sh
+make dev
 make test
+make lint
+make coverage
+make docs
 ```
 
-The basic binary-validation tier directly builds debug server, CLI, and agent
-binaries in the toolchain container for the host Linux architecture.
-`make build` separately builds the local binaries and the full eight-platform
-matrix.
+`make dev` quickly builds debug server, CLI, and agent binaries for the host
+platform. `make test` runs source tests, coverage enforcement, and the basic
+binary-validation tier. `make lint`, `make coverage`, and `make docs` run the
+Go and shell linters, the standalone coverage gate, and a strict MkDocs build.
+`make build` builds the local binaries and the full eight-platform matrix.
 
 The standalone endpoint checks run against an already-running server and do
 not build or start one. They read the live OpenAPI document, enumerate public

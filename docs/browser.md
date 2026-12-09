@@ -33,9 +33,9 @@ process. The security page shows alternate channels when the private form is
 unavailable.
 
 The server also serves the privacy-preference pages and actions under
-`/server/preferences`, theme and consent actions under `/server/theme` and
-`/server/consent`, and the conditional California privacy choice at
-`/server/ccpa`. Public static and discovery resources include `/robots.txt`,
+`/server/preferences`, the consent action under `/server/consent`, and the
+conditional California privacy choice at `/server/ccpa`. Public static and
+discovery resources include `/robots.txt`,
 `/sitemap.xml`, `/manifest.json`, `/sw.js`, and the documented well-known
 files; see [Integrations](integrations.md). The worker synthesizes its translated
 offline fallback, so there is no `/offline.html` route.
@@ -81,8 +81,12 @@ page does not discard those changes.
 ## Sign-in and account pages
 
 The account sign-in and recovery pages are under `/server/auth/`: login,
-registration, password recovery and reset, email verification, and invitation
-acceptance. A signed-in user can manage their profile, password, active
+registration, password recovery, and invitation acceptance. Email verification
+links open `/server/auth/verify/{token}`; GET validates the link and renders a
+confirmation page without consuming it, then a CSRF-protected POST consumes
+it. Password-reset links open `/server/auth/password/reset/{token}` and submit
+a new password through the reset form. Tokens are single-use. A signed-in user
+can manage their profile, password, active
 sessions, and API tokens at `/users/account`. The account page links to personal
 data export and deletion requests. TOTP enrollment
 shows a scannable QR code and manual secret; recovery keys and disablement are

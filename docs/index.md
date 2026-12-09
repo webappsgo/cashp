@@ -36,6 +36,11 @@ creates its configuration and runtime directories on first start. See the
 - Cluster-aware configuration, monitoring, backups, security, and support
 - Required `cashp-cli` companion and required remote monitoring agent
 
+Core features are not gated by payment; billing may apply resource quotas.
+Host-service operations depend on the configured backend and enabled features.
+The running server's OpenAPI document describes the API surface active for
+that instance.
+
 ## Guides
 
 - [Installation](installation.md)

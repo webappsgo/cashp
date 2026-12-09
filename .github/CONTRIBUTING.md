@@ -2,15 +2,15 @@
 
 ## Local setup and checks
 
-CasHp builds and tests Go code in Docker using `casjaysdev/go:latest`; GNU Make
-and Docker are required. Python and the packages in `docs/requirements.txt`
-are needed to build the documentation.
+CasHp builds, tests, and lints Go code in Docker using `casjaysdev/go:latest`;
+GNU Make and Docker are required. `make docs` builds the documentation in a
+Python container using `docs/requirements.txt`.
 
 ```sh
 make build
 make test
-python3 -m pip install -r docs/requirements.txt
-mkdocs build --strict
+make lint
+make docs
 ```
 
 See the [development guide](../docs/development.md) for the repository layout,
