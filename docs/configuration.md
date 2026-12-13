@@ -543,16 +543,31 @@ startup renames the directory to `server.d/`; if both exist, `server.d/` is
 used and `yaml.d/` is ignored with a warning. On read-only configuration
 mounts, the legacy directory remains in place and is read as `server.d/`.
 
-Legacy setting names are renamed in place in the file where they occur. Before
-changing a file, the server saves a byte-for-byte `.bak` beside it (for
-example, `server.yml.bak` or `server.d/listener.yml.bak`), then atomically
-rewrites only affected keys while preserving the rest of the file and its
-comments. Backups are not loaded. If the directory is read-only, the server
-reads the legacy key as its canonical name for that start and logs one
-warning. Renames include `server.logging.*` to `server.logs.*`,
-`server.schedule.*` to `server.scheduler.tasks.*`, `server.web.*` to `web.*`,
-top-level `database.*` to `server.database.*`, and old branding, SEO, cookie,
-security-header, and CSRF names to their canonical paths.
+At every start, legacy setting names are rewritten in place in the file where
+they occur. The server does not move keys between `server.yml` and drop-ins.
+Before changing a file, it saves a byte-for-byte `.bak` beside it (for example,
+`server.yml.bak` or `server.d/listener.yml.bak`), then atomically rewrites only
+affected keys while preserving the rest of the file and its comments. Backups
+are not loaded. When a canonical key and its legacy name are both present, the
+canonical value wins and the legacy key is removed, except for the documented
+DNS-provider conflict rule. Removed values remain in the backup. If the
+configuration directory is read-only, the server reads legacy keys as their
+canonical equivalents for that start and logs one warning; it leaves the file
+unchanged. Unknown keys in a defined section remain in place and produce one
+warning.
+
+The migration covers the previous `server.{section}.*` layout and renamed
+sections, including `server.logging.*` to `log.*`, scalar task schedules
+(`server.schedule.{id}`) to `scheduler.{id}.schedule`, old database and
+metrics layouts, and legacy web, privacy, branding, SEO, security-header, and
+CSRF settings. The old single Loki token becomes the push token, and a pull
+token is generated when needed. Legacy DNS-provider credentials are decrypted,
+validated, and merged into the canonical flat credential map without writing
+plaintext to disk. Legacy installation and encryption-key rotation values are
+imported into `app_secrets` after the database schema is ready and before a
+listener starts; file keys are removed only after the database transaction
+commits. The complete mapping and each conflict or removal rule follow the
+current configuration migration contract.
 
 ## Configuration reference
 
