@@ -149,13 +149,15 @@ and `new_password` at
 `/api/{api_version}/server/{admin_path}/{admin_username}/profile/password` and
 returns `204 No Content` on success.
 
-Each administrator can create anonymous invitations at
-`/server/{admin_path}/admins/invite`. The form accepts an optional future
-RFC 3339 expiration time and a maximum-use count (default `1`; `0` means
-unlimited). It does not collect the invitee's identity. The generated link is
-shown once after submission, and only its SHA-256 token hash is stored. The
-page lists only invitations created by the signed-in administrator; revoking
-one uses a CSRF-protected form and retains the invitation record for audit.
+Each administrator can create anonymous invitations from the page at
+`/server/{admin_path}/admins`; its form posts to
+`/server/{admin_path}/admins/invite`. It accepts an optional future RFC 3339
+expiration time and a maximum-use count from `0` through `100` (default `1`;
+`0` means unlimited). It does not collect the invitee's identity. The generated
+link is shown once after submission, and only its SHA-256 token hash is stored.
+The page lists only invitations created by the signed-in administrator;
+revoking one uses a CSRF-protected form and retains the invitation record for
+audit. The invite action is POST-only; GET answers `405`.
 Invitees choose their own username, email, and password through
 `/server/auth/invite/server/{token}`.
 
@@ -164,6 +166,13 @@ setup shows a QR code and the manual setup key; entering a valid six-digit code
 finishes enrollment. Recovery codes are shown only when issued, stored as
 hashes, and each code can be used once. The profile also lets the administrator
 replace recovery codes or turn off TOTP after confirming the current password.
+An administrator can also register a passkey from the profile security page.
+Registration requires the current password and a browser WebAuthn ceremony;
+the passkey remains pending until the administrator acknowledges saving the
+one-time recovery keys. The page lists passkey names and timestamps, and lets
+the administrator rename or revoke a passkey after confirming the current
+password. WebAuthn requires JavaScript; TOTP enrollment remains available
+without it.
 
 ## Settings API
 
