@@ -7,12 +7,13 @@ trusted-proxy handling. Forwarded headers are only accepted from configured
 trusted proxies; untrusted forwarded headers are removed before handlers
 run. HSTS and HTTPS redirects are disabled for Tor and I2P requests.
 
-The Content Security Policy keeps scripts same-origin and adds the resolved
-CORS origins to `connect-src`. CORS combines explicit `web.cors` entries,
-normalized `DOMAIN` hosts, and hostnames learned from trusted proxies. The
-default `web.cors: "*"` falls back to a wildcard only when those sources are
-empty; credentials are never sent with a wildcard. Setting `web.cors: ""`
-disables CORS while the policy still includes configured and learned hosts.
+The Content Security Policy keeps scripts same-origin and adds resolved CORS
+origins to `connect-src`. The default `web.cors: "*"` allows every origin
+without credentials and does not consult `DOMAIN` or trusted-proxy-learned
+hosts. For a restricted policy, configure `fqdn`, `remote`, or explicit
+comma-separated origins; without a keyword, the server also adds configured
+FQDN, `DOMAIN`, and trusted-proxy-learned hosts. An empty `web.cors` disables
+CORS.
 
 ## Credentials and sessions
 
@@ -38,6 +39,12 @@ disables CORS while the policy still includes configured and learned hosts.
   reason. The file rotates monthly when `server.logs.security.enabled` is on.
 - Login attempts are rate-limited. Authentication failures use generic
   messages and do not disclose whether an account exists.
+- Ten failed credential checks from one address within five minutes trigger an
+  escalating temporary IP block. The first duration, maximum duration, and
+  escalation behavior come from `server.security.ip_block`. Expired blocks
+  are released by the minute scheduler; released and expired history follows
+  the configured retention period. Configured and administrator-managed
+  allowlists bypass network enforcement only and never bypass authentication.
 - When password age is enabled, an expired password receives a restricted
   session that can only log out, refresh its session, or use the required
   password-change form and API route. Other authenticated requests are blocked

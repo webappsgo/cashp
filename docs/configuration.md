@@ -55,11 +55,13 @@ countries; and an empty `server.tracking.type` disables tracking. Empty
 is set are generated at startup when missing. These meanings override lower
 layers.
 
-The default `web.cors: "*"` means no explicit CORS origins. The server adds
-each normalized `DOMAIN` host as an HTTPS origin, then appends hosts learned
-from trusted reverse proxies. It falls back to `*` only when those sources
-produce no origins. Explicit origins allow credentialed CORS; wildcard CORS
-never does.
+The default `web.cors: "*"` allows every origin without credentials and does
+not consult `DOMAIN` or hosts learned from trusted reverse proxies. For a
+restricted list, set `web.cors` to `fqdn`, `remote`, or a comma-separated list
+of explicit origins; keywords can be combined with explicit origins. When no
+keyword is present, configured origins are combined with the configured FQDN,
+`DOMAIN`, and trusted-proxy-learned hosts. Credentialed CORS is enabled only
+for matching origins in the resulting list. An empty value disables CORS.
 
 An invalid value is ignored with one warning naming its file, line, and key;
 the next lower layer applies. A value shadowed by an every-start environment
@@ -294,6 +296,26 @@ unique `id`, `type` (`ip` or `domain`), HTTPS `url`, optional `format`, and
 `enabled` flag. Lists are stored in `{data_dir}/security/blocklists/`. The
 master keys `auto_update`, `action`, `reject_message`, and `log_blocked` apply
 to every source.
+
+Runtime IP blocking is controlled by `server.security.ip_block`:
+
+```yaml
+server:
+  security:
+    ip_block:
+      enabled: true
+      escalation: true
+      first_duration: 1h
+      max_duration: 7d
+      history_retention_days: 90
+```
+
+The first duration and maximum must be positive, no longer than 365 days, and
+the maximum must be at least the first duration. History retention accepts 1
+through 3650 days. The fixed brute-force threshold is ten failed credential
+checks from one IP within five minutes; it is not configurable. Daily security
+cleanup retains active and permanent blocks and prunes only released or expired
+history older than the configured retention period.
 
 `server.output.color` and `server.output.emoji` apply only when stdout is a
 TTY. A non-empty `NO_COLOR` disables both and nothing overrides it. Omitted

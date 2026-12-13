@@ -63,6 +63,17 @@ moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
 
+Runtime IP defense is managed at `/server/{admin_path}/security/blocked-ips`
+and `/server/{admin_path}/security/allowlist`. The blocked-address page lists
+active blocks and retained history, supports manual temporary or permanent
+blocks, bulk release, expiry cleanup, and CSV or JSON export. Address details
+show related audit events. The allowlist page distinguishes configuration
+entries from administrator-managed entries; adding a trusted range releases
+covered active blocks. Allowlisted requests still pass authentication. The
+matching authenticated API routes are under
+`/api/{api_version}/server/{admin_path}/security/blocked-ips` and
+`/security/allowlist`.
+
 Regular-user roles are managed at `/server/{admin_path}/users/roles`. The page
 lists the built-in `admin`, `moderator`, and `user` roles and any custom roles,
 and provides a no-JavaScript form to create custom roles using only `read`,
@@ -80,6 +91,11 @@ links to breach records. It does not expose export contents, capability hashes,
 or filesystem paths. A standard change updates the configuration file that
 supplies that setting and records an audit event; the API exposes the same
 states at `/api/{api_version}/server/{admin_path}/compliance/standards`.
+The Reports section queues an immutable compliance snapshot. It shows the
+queued or processing state and provides a download link when generation is
+complete; the snapshot contains the evaluated standards, scores, controls,
+evidence references, and findings. Reports are downloaded from
+`/server/{admin_path}/compliance/report/{report_id}`.
 
 Breach management is available at
 `/server/{admin_path}/compliance/breaches`. Server Admins can record a breach,
@@ -136,9 +152,16 @@ outgoing mail is available.
 The panel's administrator list does not expose other administrators'
 credentials or private profile details. The primary administrator cannot be
 removed through the panel. An administrator's profile is the only place to
-issue or regenerate its profile token. The Security → API Tokens page only
-lists, rotates, and revokes that administrator's tokens. Token plaintext is
-shown once, and only its SHA-256 hash is stored.
+issue, regenerate, or adopt its profile token. Regeneration keeps that
+token's scope and expiry and leaves other tokens unchanged. Adoption requires
+an active, unexpired, non-agent token belonging to the same administrator;
+the token value is not displayed by adoption. The Security → API Tokens page
+only lists, rotates, and revokes that administrator's tokens. Newly issued
+token plaintext is shown once; its SHA-256 hash and nonrecoverable display
+metadata are stored.
+Token lists show the type prefix, a masked body, and the final four characters;
+the prefix and final four characters are display metadata and cannot recover
+the token.
 
 The profile password form posts to
 `/server/{admin_path}/{admin_username}/profile/password`. It requires the

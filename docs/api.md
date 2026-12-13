@@ -86,11 +86,13 @@ parameters are not accepted as credentials. Browser cross-origin requests
 follow the configured CORS policy; see the server's CORS settings in the
 [configuration guide](configuration.md).
 
-The shipped `web.cors: "*"` value is a fallback, not an explicit wildcard
-override: normalized `DOMAIN` hosts and trusted-proxy-learned hosts become
-HTTPS origins first. An empty `web.cors` disables CORS. Credentialed CORS is
-available only when explicit origins are configured, and is never combined
-with a wildcard origin.
+The shipped `web.cors: "*"` value allows all origins and does not consult
+`DOMAIN` or trusted-proxy-learned hosts. Use `fqdn`, `remote`, or explicit
+comma-separated origins to build a restricted list; keywords can be combined
+with explicit origins. Without keywords, the server also adds configured
+FQDN, `DOMAIN`, and trusted-proxy-learned hosts. An empty `web.cors` disables
+CORS. Credentialed CORS is available only for matching origins in the
+resulting list and is never combined with a wildcard origin.
 
 Successful native API responses use the `{ "ok": true, "data": ... }`
 envelope. Errors use `{ "ok": false, "error": "CODE", "message": "..." }`
@@ -187,6 +189,12 @@ also enforce the role shown by the organization membership policy.
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | Organization admin | Verify an organization custom domain |
 
+Token creation returns the plaintext once. Token-list responses omit it and
+include `token_prefix`, `token_last4`, and `masked`; the masked value contains
+the token type, bullets for the hidden characters, and the final four
+characters. The server stores the SHA-256 hash and nonrecoverable display
+metadata.
+
 The server-rendered domain pages are available at `/users/domains` and
 `/orgs/{slug}/domains` for listings, `/domains/add` for the add form,
 `/domains/{domain}` for details, and `/domains/{domain}/delete` for typed
@@ -276,11 +284,17 @@ The standards endpoint returns every supported standard and enabled state;
 An idempotent change succeeds without adding an audit event. Breach creation,
 updates, lifecycle actions, affected-data summaries, timelines, and JSON or
 Markdown authority report downloads are available under the compliance breach
-route family below. Affected-user endpoints return aggregates only.
+route family below. Affected-user endpoints return aggregates only. Compliance
+reports are queued as immutable snapshots; generation returns `202`, and the
+report resource returns `202` with `Retry-After` while queued or processing,
+then `200` with the completed snapshot.
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/compliance/standards` | Read all standard states or change one standard |
+| `GET` | `/api/{api_version}/server/{admin_path}/compliance` | Read live control status, scores, and findings |
+| `POST` | `/api/{api_version}/server/{admin_path}/compliance/report` | Queue an immutable report; optional JSON body `{ "standard": "gdpr" }`; returns `202` with `report_id` |
+| `GET` | `/api/{api_version}/server/{admin_path}/compliance/report/{report_id}` | Read report status or the completed immutable snapshot |
 | `GET`, `POST` | `/api/{api_version}/server/{admin_path}/compliance/breaches` | List or report a breach |
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}` | Read or update a breach |
 | `POST` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}/{investigate\|contain\|notify\|resolve}` | Advance the breach lifecycle |
@@ -311,6 +325,8 @@ return `422`; unknown or read-only keys return `400`.
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/settings` | Server Admin token | Read or update supported server settings |
+| `GET` | `/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Server Admin token | Read the caller's profile-token metadata; the username must match the authenticated administrator |
+| `POST` | `/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Server Admin token | Create or regenerate the caller's profile token; the plaintext is returned once |
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/announcements` | Server Admin token | Read or replace `web.announcements`; PATCH requires the full `{ "web": { "announcements": { "enabled", "messages" } } }` object and returns the stored value; invalid messages return `422` |
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/url/settings` | Server Admin token | Read or partially update URL detection and public-origin settings |
 
