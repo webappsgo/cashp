@@ -46,7 +46,7 @@ Essential cookies are always on. Preferences and analytics cookies remain off
 until the visitor accepts them; categories disabled by the operator are never
 offered or enabled by a submitted form. The consent banner and privacy-page
 controls use ordinary POST forms and work without JavaScript. When the operator
-sets `server.privacy.data.sold` to `true`, the page adds the California opt-out
+sets `privacy.data.sold` to `true`, the page adds the California opt-out
 control and the consent and analytics copy reflects that setting. Built-in
 privacy and terms text is localized; operator-authored page additions are
 configured separately. See the [Privacy API](api.md#server-routes) for the

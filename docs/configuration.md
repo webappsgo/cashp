@@ -1,8 +1,9 @@
 # Configuration
 
 The server merges built-in defaults with configuration files, environment
-variables, and command-line flags. The schema and defaults are defined by the
-server; settings are grouped under `server`, `web`, and optional `data` keys.
+variables, and command-line flags. `server` contains process identity and
+listener settings; other settings use their own top-level sections, such as
+`db`, `ssl`, `user`, `web`, and `security`.
 
 ## Files
 
@@ -43,15 +44,15 @@ base-file value.
 Missing and `null` values fall through to the next lower layer. Empty values
 (`""`, `[]`, `{}`) do too, except where empty has a documented meaning. In
 this project, `web.cors: ""` disables CORS; `web.security.keyservers: []`
-publishes no public key; an empty `server.ssl.letsencrypt.domains` uses the
-resolved FQDN and `DOMAIN` values; empty `server.update.cli_min_version` and
-`server.update.agent_min_version` mean no client or agent minimum is enforced;
-an empty `server.contact.general.email` falls back to
-`server.contact.admin.email`; an empty `server.builds.egress_proxy` gives
-builds no network access; an empty `server.geoip.allow_countries` allows all
-countries; and an empty `server.tracking.type` disables tracking. Empty
-`server.token`, `server.security.encryption_key`, metrics service tokens, and
-`server.contact.{role}.webhooks.{transport}_secret` values whose webhook URL
+publishes no public key; an empty `ssl.letsencrypt.domains` uses the
+resolved FQDN and `DOMAIN` values; empty `update.cli_min_version` and
+`update.agent_min_version` mean no client or agent minimum is enforced;
+an empty `contact.general.email` falls back to
+`contact.admin.email`; an empty `builds.egress_proxy` gives
+builds no network access; an empty `geoip.allow_countries` allows all
+countries; and an empty `tracking.type` disables tracking. Empty
+`server.token`, `security.encryption_key`, metrics service tokens, and
+`contact.{role}.webhooks.{transport}_secret` values whose webhook URL
 is set are generated at startup when missing. These meanings override lower
 layers.
 
@@ -83,9 +84,9 @@ panel and name their source.
 
 Shared page content belongs in drop-ins under `{config_dir}/server.d/`.
 Public Help Markdown and the MCP guide's
-project section are stored at `server.pages.help.content` and
-`server.pages.help.mcp` in `pages.yml`. Operator-authored About, Privacy,
-Terms, header, and footer content belongs under `server.branding.content` in
+project section are stored at `page.help.content` and
+`page.help.mcp` in `pages.yml`. Operator-authored About, Privacy,
+Terms, header, and footer content belongs under `branding.content` in
 `branding.yml`; page bodies use `{format: md, body: ...}` and header/footer
 fragments use `{format: html, body: ...}`. Body may be one string or a map of
 language codes to strings with an optional `default`. About and Privacy extend
@@ -123,61 +124,60 @@ server:
   public_origin: https://accounts.example.com
   admin_path: administration
   api_version: v1
-  cluster:
-    prune_after: 1h
-  output:
-    # Boolean overrides; omit either value for automatic behavior.
-    color: true
-    emoji: true
-  database:
-    driver: sqlite
-  security:
-    password:
-      min_length: 8
-      require_uppercase: false
-      require_lowercase: false
-      require_number: false
-      require_special: false
-      max_age_days: 0
-      history_count: 0
+output:
+  color: true
+  emoji: true
+db:
+  driver: sqlite
+security:
+  password:
+    min_length: 8
+    require_uppercase: false
+    require_lowercase: false
+    require_number: false
+    require_special: false
+    max_age_days: 0
+    history_count: 0
 user:
   enabled: true
+  registration:
+    mode: open
   auth:
     partial_session_ttl: 5m
-  i18n:
-    default_language: en
-    available_languages: [en, es, fr, de, it, ar, ja, zh]
-  update:
-    branch: stable
-    auto_install: false
-    defer_days: 0
-  debug:
-    pprof: true
-    log_queries: true
-    log_cache: true
-    log_bodies: false
-    max_body_log_size: 10KB
-    block_profile_rate: 1
-    mutex_profile_fraction: 1
-    runtime_endpoints: true
-  tor:
-    binary: ""
-    expose: false
-    use_network: false
-    startup_timeout: 60
-    bootstrap_timeout: 180
-  i2p:
-    enabled: false
-    expose: false
-  notifications:
-    database_error:
-      enabled: true
-      failures: 3
-      repeat: 24h
-    webui:
-      position: top-right
-      duration: 3
-      warning_duration: 5
+i18n:
+  default_language: en
+  available_languages: [en, es, fr, de, it, ar, ja, zh]
+update:
+  branch: stable
+  auto_install: false
+  defer_days: 0
+debug:
+  pprof: true
+  log_queries: true
+  log_cache: true
+  log_bodies: false
+  max_body_log_size: 10KB
+  block_profile_rate: 1
+  mutex_profile_fraction: 1
+  runtime_endpoints: true
+tor:
+  binary: ""
+  expose: false
+  use_network: false
+  startup_timeout: 60
+  bootstrap_timeout: 180
+i2p:
+  enabled: false
+  expose: false
+notify:
+  database_error:
+    enabled: true
+    failures: 3
+    repeat: 24h
+  webui:
+    position: top-right
+    duration: 3
+    warning_duration: 5
 web:
   ui:
     theme: dark
@@ -215,12 +215,12 @@ roles may use only `read`, `write`, `delete`, and `moderate`. The role-managemen
 page and API save edits to the database; a restart does not overwrite existing
 role records from YAML.
 
-The `server.debug` values configure diagnostics but do not enable debug mode.
+The `debug` values configure diagnostics but do not enable debug mode.
 Diagnostics require the explicit `--debug` flag or `DEBUG` environment
 variable. Request body logging is off by default and remains subject to the
 configured size limit and log-value sanitization.
 
-In a cluster, `server.cluster.prune_after` defaults to `1h`. Use `0` to
+In a cluster, `cluster.prune_after` defaults to `1h`. Use `0` to
 disable automatic removal, or a whole number of minutes, hours, or days (for
 example `5m` or `2d`). A bare number is hours. Values below `1m` and invalid
 values fall back to `1h`; the primary checks for stale nodes once per minute.
@@ -254,32 +254,31 @@ than 30 days and keeps at most 1,000. The URL Detection page warns when the
 requestless scheme is HTTP and no fixed origin is set. The request `Host` is
 never an activation-link origin.
 
-`server.url_detection` controls trusted-proxy hostname learning. It defaults
+`url_detection` controls trusted-proxy hostname learning. It defaults
 to enabled, requires three samples in a five-minute window, logs changes, and
 applies new patterns immediately. These controls and `server.public_origin`
 are editable at `/server/{admin_path}/url`; observed hosts and the inferred
 wildcard are read-only. The admin saves each setting to its current supplying
 file and refreshes URL resolution without a restart.
 
-Compliance standards are separate booleans under `server.compliance`; all are
+Compliance standards are separate booleans under `compliance`; all are
 disabled by default. Enable only standards that apply to the deployment. Any
 enabled standard activates compliance mode, which requires encrypted backups.
 The admin dashboard writes a changed value to its effective supplying file.
 
 ```yaml
-server:
-  compliance:
-    gdpr: false
-    ccpa: false
-    hipaa: false
-    soc2: false
-    pci_dss: false
-    iso27001: false
-    fedramp: false
-    lgpd: false
-    pipeda: false
-    appi: false
-    pdpa: false
+compliance:
+  gdpr: false
+  ccpa: false
+  hipaa: false
+  soc2: false
+  pci_dss: false
+  iso27001: false
+  fedramp: false
+  lgpd: false
+  pipeda: false
+  appi: false
+  pdpa: false
 ```
 
 For page and document URLs, a direct request's `Host` must be a valid hostname
@@ -289,24 +288,23 @@ headers are accepted only from configured trusted proxies and must also pass
 hostname validation.
 
 External IP and domain blocklists are configured under
-`server.security.blocklists`. The built-in FireHOL source is active when the
+`security.blocklists`. The built-in FireHOL source is active when the
 master setting is enabled; operator sources belong in `extra_sources` with a
 unique `id`, `type` (`ip` or `domain`), HTTPS `url`, optional `format`, and
 `enabled` flag. Lists are stored in `{data_dir}/security/blocklists/`. The
 master keys `auto_update`, `action`, `reject_message`, and `log_blocked` apply
 to every source.
 
-Runtime IP blocking is controlled by `server.security.ip_block`:
+Runtime IP blocking is controlled by `security.ip_block`:
 
 ```yaml
-server:
-  security:
-    ip_block:
-      enabled: true
-      escalation: true
-      first_duration: 1h
-      max_duration: 7d
-      history_retention_days: 90
+security:
+  ip_block:
+    enabled: true
+    escalation: true
+    first_duration: 1h
+    max_duration: 7d
+    history_retention_days: 90
 ```
 
 The first duration and maximum must be positive, no longer than 365 days, and
@@ -316,7 +314,7 @@ checks from one IP within five minutes; it is not configurable. Daily security
 cleanup retains active and permanent blocks and prunes only released or expired
 history older than the configured retention period.
 
-`server.output.color` and `server.output.emoji` apply only when stdout is a
+`output.color` and `output.emoji` apply only when stdout is a
 TTY. A non-empty `NO_COLOR` disables both and nothing overrides it. Omitted
 values follow terminal detection. `TERM=dumb` blocks configured color and all
 emoji; on a TTY, `--color=on` may restore ANSI color under `TERM=dumb`, but
@@ -328,15 +326,15 @@ never under `NO_COLOR` and never enables emoji. The `--color` flag accepts
 pre-MFA login continuation remains valid. It defaults to `5m`; values outside
 `1m` through `15m` are reset to `5m` with a validation warning.
 
-`server.i18n.default_language` selects the fallback for server-rendered pages.
-`server.i18n.available_languages` defaults to every embedded locale; operators
+`i18n.default_language` selects the fallback for server-rendered pages.
+`i18n.available_languages` defaults to every embedded locale; operators
 may narrow the list while keeping English, Spanish, French, German, Italian,
 and Arabic enabled. The available list drives request negotiation and the
 language selector. The embedded languages are English, Spanish, French,
 German, Italian, Arabic, Japanese, and Chinese; see the
 [translation guide](translating.md) for locale details.
 
-`server.update.branch` selects `stable`, `beta`, or `devel`. The scheduled
+`update.branch` selects `stable`, `beta`, or `devel`. The scheduled
 update check only installs automatically when `auto_install` is enabled and
 the server started with the required system privileges; otherwise it notifies
 administrators. `defer_days` delays scheduled stable and beta updates until the
@@ -344,39 +342,38 @@ release has been public for that many days. Manual update commands bypass this
 delay. The `devel` channel ignores the delay because its release is rebuilt
 nightly.
 
-Source builds use `server.builds.egress_proxy` for the upstream proxy URL and
-`server.builds.egress_proxy_token` for its bearer credential. The token is
+Source builds use `builds.egress_proxy` for the upstream proxy URL and
+`builds.egress_proxy_token` for its bearer credential. The token is
 stored in `secrets.yml`; configure both values to enable build networking.
 
 ## Privacy and consent
 
-Privacy settings are under `server.privacy` and can be edited in the protected
+Privacy settings are under `privacy` and can be edited in the protected
 admin page at `/server/{admin_path}/privacy`. The page validates and saves
-changes to `server.yml` and applies them to public pages immediately. A
-representative configuration is:
+changes to the file that supplies each setting and applies them to public
+pages immediately. A representative configuration is:
 
 ```yaml
-server:
-  privacy:
-    data:
-      sold: false
-      stored_on_server: true
-      sharing: []
-    consent:
-      show_until_acknowledged: true
-      policy:
-        text: Privacy Policy
-        url: /server/privacy
-        version: "1"
-      buttons:
-        decline: Decline
-        accept: I Agree
-      show_preferences: true
-    cookies:
-      preferences:
-        enabled: true
-      analytics:
-        enabled: true
+privacy:
+  data:
+    sold: false
+    stored_on_server: true
+    sharing: []
+  consent:
+    show_until_acknowledged: true
+    policy:
+      text: Privacy Policy
+      url: /server/privacy
+      version: "1"
+    buttons:
+      decline: Decline
+      accept: I Agree
+    show_preferences: true
+  cookies:
+    preferences:
+      enabled: true
+    analytics:
+      enabled: true
 ```
 
 Non-essential cookie categories remain off until a visitor accepts them.
@@ -386,11 +383,11 @@ whether the privacy page displays the California opt-out control. The
 `consent.policy.version` value is included in consent-update audit events. The
 built-in data-collection, data-usage, and data-security copy is localized
 project text; it is not loaded from `server.yml`. Operator-written additions
-belong in `server.branding.content.privacy`.
+belong in `branding.content.privacy`.
 
 ## Analytics tracking
 
-`server.tracking` selects one supported analytics provider. Tracking scripts
+`tracking` selects one supported analytics provider. Tracking scripts
 are rendered only when analytics is configured, the analytics category is
 offered, and the visitor has accepted analytics cookies. Tracking is omitted
 for Tor and I2P requests. Accepting in the banner activates external scripts
@@ -417,11 +414,10 @@ in a first-party HttpOnly cookie by message ID and remain effective while that
 ID is unchanged.
 
 ```yaml
-server:
-  tracking:
-    type: matomo
-    id: "1"
-    url: https://analytics.example.com
+tracking:
+  type: matomo
+  id: "1"
+  url: https://analytics.example.com
 ```
 
 Supported types are `google`, `matomo`, `piwik`, `owa`, `fathom`,
@@ -465,15 +461,15 @@ Admin authority and should be used only for automated enrollment.
 
 | Variable | First-run setting |
 |---|---|
-| `APPLICATION_NAME`, `APPLICATION_TAGLINE` | `server.branding.title`, `server.branding.tagline`. |
+| `APPLICATION_NAME`, `APPLICATION_TAGLINE` | `branding.title`, `branding.tagline`. |
 | `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_TOKEN` | Separate database settings; password and libSQL token go to `secrets.yml`. Used when `DATABASE_URL` is unset. |
 | `DATABASE_URL` | Full database connection URL; embedded credentials are moved to `secrets.yml`. |
 | `DATABASE_DRIVER` | Deprecated alias for `DB_TYPE`. |
 | `CACHE_URL`, `CACHE_TYPE`, `CACHE_HOST`, `CACHE_PORT`, `CACHE_DB`, `CACHE_USER`, `CACHE_PASSWORD` | Cache connection; credentials move to `secrets.yml`. A Unix socket host ignores the port. |
-| `I2P_ENABLED` | `server.i2p.enabled`; never read after the first run. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | `server.notifications.email.smtp.host`, `.port`, `.username`, `.tls`; an unset host leaves SMTP autodetection enabled. |
-| `SMTP_PASSWORD` | `server.notifications.email.smtp.password`; stored in `secrets.yml`. |
-| `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | `server.notifications.email.from.name` and `.from.email`. |
+| `I2P_ENABLED` | `i2p.enabled`; never read after the first run. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_TLS` | `notify.email.smtp.host`, `.port`, `.username`, `.tls`; an unset host leaves SMTP autodetection enabled. |
+| `SMTP_PASSWORD` | `notify.email.smtp.password`; stored in `secrets.yml`. |
+| `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL` | `notify.email.from.name` and `.from.email`. |
 
 The CLI reads `CASHP_SERVER_PRIMARY`, `CASHP_SERVER_TIMEOUT`, `CASHP_TOKEN`,
 `CASHP_OUTPUT_FORMAT`, and `CASHP_DEBUG`. The agent reads `CASHP_AGENT_SERVER_PRIMARY`,
@@ -501,20 +497,20 @@ only CLI `--color=on` can restore ANSI color under `TERM=dumb` when
 | `CASHP_OUTPUT_COLOR`, `CASHP_OUTPUT_EMOJI` | Server, CLI, and agent | Set that binary's own terminal output policy. |
 | `CASHP_UPDATE_ATTEMPT` | Re-executed update candidate only | Internal one-time updater marker; never an operator setting. |
 
-For a cache Unix socket, set `server.cache.type: valkey` and
-`server.cache.host: unix:///run/valkey/valkey.sock`; the separate username,
-password, and database settings still apply. `server.cache.url` may instead
+For a cache Unix socket, set `cache.type: valkey` and
+`cache.host: unix:///run/valkey/valkey.sock`; the separate username,
+password, and database settings still apply. `cache.url` may instead
 use `unix:///run/valkey/valkey.sock?db=0` or
 `unix://:{password}@/run/valkey/valkey.sock?db=0`. Unix sockets do not use TLS.
 
 ## Cluster Mode
 
 In a remote-database cluster, `server.port`, `server.address`, `server.fqdn`,
-`server.mode`, `server.api_version`, `server.baseurl`, `server.pidfile`,
-`server.daemonize`, `server.debug.*`, `server.database`, `server.cache`,
-`server.ssl`, and `server.trusted_proxies` are node-local. Every other
+`server.mode`, `server.api_version`, `server.baseurl`, `server.pid`,
+`server.daemonize`, `debug.*`, `db`, `cache`,
+`ssl`, and `proxy` are node-local. Every other
 configuration key, including project-defined sections and
-`server.cluster.prune_after`, is shared. Credentials are distributed
+`cluster.prune_after`, is shared. Credentials are distributed
 separately through encrypted secret sync.
 
 Shared settings are stored in the database and each node writes its copy to
@@ -572,10 +568,10 @@ current configuration migration contract.
 
 Most settings hot-reload after saving. The settings that require a server
 restart are `server.address`, `server.port`, the TLS listener fields
-`server.ssl.enabled`, `server.ssl.cert`, `server.ssl.key`, and
-`server.ssl.min_version`, `server.daemonize`, `server.pidfile`, and every
-`server.database.*` field. The `server.ssl.letsencrypt.*` settings do not
-require a restart. Changes to `server.tor.*` restart only the Tor child
+`ssl.enabled`, `ssl.cert`, `ssl.key`, and
+`ssl.min_version`, `server.daemonize`, `server.pid`, and every
+`db.*` field. The `ssl.letsencrypt.*` settings do not
+require a restart. Changes to `tor.*` restart only the Tor child
 process; the server continues serving requests.
 
 The external identity provider settings below are optional. Providers are
@@ -584,13 +580,20 @@ and their individual configuration validates. Provider credentials are
 stored in `secrets.yml`; other provider settings use the normal config merge.
 Changes hot-reload.
 
+`user.enabled` mounts Regular User features. When enabled,
+`user.registration.mode` accepts `open` or `private` and defaults to `open`.
+`open` mounts public registration; `private` returns `404` for the public
+registration page and endpoint while leaving existing-user login and
+administrator-created accounts available. Disabling public registration does
+not disable account access or administrator user management.
+
 ### Health and metrics aliases
 
 | Setting | Type | Default | Restart | Meaning |
 |---|---|---:|---|---|
-| `server.healthz.root.enabled` | boolean | `false` | No | Mount the same public health handler at `/healthz`. The canonical `/server/healthz` route always exists. |
-| `server.metrics.enabled` | boolean | `true` | No | Enable the protected metrics endpoints. |
-| `server.metrics.root.enabled` | boolean | `true` | No | Mount the metrics handler at the root `/metrics` alias. |
+| `healthz.root.enabled` | boolean | `false` | No | Mount the same public health handler at `/healthz`. The canonical `/server/healthz` route always exists. |
+| `metrics.enabled` | boolean | `true` | No | Enable the protected metrics endpoints. |
+| `metrics.root.enabled` | boolean | `true` | No | Mount the metrics handler at the root `/metrics` alias. |
 
 The project defines no `.well-known` configuration entries. The canonical
 public health endpoint is always mounted at `/server/healthz`; only the root
@@ -600,18 +603,18 @@ public health endpoint is always mounted at `/server/healthz`; only the root
 
 | Setting | Type | Default | Meaning |
 |---|---|---:|---|
-| `server.ssl.enabled` | boolean | `false` | Serve HTTPS directly. Leave disabled when TLS terminates at a reverse proxy. |
-| `server.ssl.cert` | path | empty | Manual PEM certificate path, including the full chain. When loadable, this and the key replace automatic certificate detection; manual certificates are not renewed automatically. |
-| `server.ssl.key` | path | empty | Manual PEM private-key path. Empty uses the key in the certificate file. |
-| `server.ssl.min_version` | string | `TLS1.2` | Minimum TLS version: `TLS1.2` or `TLS1.3`. |
-| `server.ssl.letsencrypt.enabled` | boolean | `false` | Obtain and renew certificates using Let's Encrypt. |
-| `server.ssl.letsencrypt.email` | string | empty | ACME account email; empty uses `server.contact.admin.email`. |
-| `server.ssl.letsencrypt.challenge` | string | `http-01` | ACME challenge: `http-01`, `tls-alpn-01`, or `dns-01`. |
-| `server.ssl.letsencrypt.staging` | boolean | `false` | Use the ACME staging service. |
-| `server.ssl.letsencrypt.domains` | list of strings | `[]` | Certificate names; empty uses the resolved FQDN and `DOMAIN` values. |
-| `server.ssl.letsencrypt.dns_provider` | string | empty | Provider ID for the `dns-01` challenge. |
-| `server.ssl.letsencrypt.dns_credentials` | map | `{}` | DNS provider credentials, stored in `secrets.yml`. |
-| `server.ssl.letsencrypt.dns_credentials_{NAME}` | string | provider-specific | Individual DNS provider credential, stored in `secrets.yml`. |
+| `ssl.enabled` | boolean | `false` | Serve HTTPS directly. Leave disabled when TLS terminates at a reverse proxy. |
+| `ssl.cert` | path | empty | Manual PEM certificate path, including the full chain. When loadable, this and the key replace automatic certificate detection; manual certificates are not renewed automatically. |
+| `ssl.key` | path | empty | Manual PEM private-key path. Empty uses the key in the certificate file. |
+| `ssl.min_version` | string | `TLS1.2` | Minimum TLS version: `TLS1.2` or `TLS1.3`. |
+| `ssl.letsencrypt.enabled` | boolean | `false` | Obtain and renew certificates using Let's Encrypt. |
+| `ssl.letsencrypt.email` | string | empty | ACME account email; empty uses `contact.admin.email`. |
+| `ssl.letsencrypt.challenge` | string | `http-01` | ACME challenge: `http-01`, `tls-alpn-01`, or `dns-01`. |
+| `ssl.letsencrypt.staging` | boolean | `false` | Use the ACME staging service. |
+| `ssl.letsencrypt.domains` | list of strings | `[]` | Certificate names; empty uses the resolved FQDN and `DOMAIN` values. |
+| `ssl.letsencrypt.dns_provider` | string | empty | Provider ID for the `dns-01` challenge. |
+| `ssl.letsencrypt.dns_credentials` | map | `{}` | DNS provider credentials, stored in `secrets.yml`. |
+| `ssl.letsencrypt.dns_credentials_{NAME}` | string | provider-specific | Individual DNS provider credential, stored in `secrets.yml`. |
 
 Manual certificates take precedence when the configured pair loads
 successfully. Otherwise the server uses its documented certificate lookup
@@ -643,19 +646,19 @@ administrator provisioning.
 
 | Setting | Type | Default | Meaning |
 |---|---|---:|---|
-| `server.limits.max_body_size` | size | `10MB` | Caps HTTP request bodies before form submissions are buffered; handlers may enforce smaller limits for specific operations. |
-| `server.limits.max_active_requests` | integer | CPU-scaled | Caps concurrently executing HTTP handlers at `max(32, min(4096, logical CPUs × 64))`; valid overrides are `1` through `65536`. Requests over the limit receive `503` with `Retry-After: 1`. |
-| `server.limits.read_timeout` | duration | `30s` | Maximum time to read a request. |
-| `server.limits.write_timeout` | duration | `30s` | Maximum time to write a response. |
-| `server.limits.idle_timeout` | duration | `120s` | Maximum idle keep-alive connection time. |
+| `limit.max_body_size` | size | `10MB` | Caps HTTP request bodies before form submissions are buffered; handlers may enforce smaller limits for specific operations. |
+| `limit.max_active_requests` | integer | CPU-scaled | Caps concurrently executing HTTP handlers at `max(32, min(4096, logical CPUs × 64))`; valid overrides are `1` through `65536`. Requests over the limit receive `503` with `Retry-After: 1`. |
+| `limit.read_timeout` | duration | `30s` | Maximum time to read a request. |
+| `limit.write_timeout` | duration | `30s` | Maximum time to write a response. |
+| `limit.idle_timeout` | duration | `120s` | Maximum idle keep-alive connection time. |
 
 #### OpenID Connect
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `server.auth.oidc.enabled` | boolean | `false` | Enable OIDC sign-in. |
-| `server.auth.oidc.providers` | list | `[]` | Configured OIDC relying parties. Entries merge by `name`. |
-| `server.auth.oidc.providers.{name}.name` | string | empty | Unique provider key (lowercase letter followed by up to 62 lowercase letters, digits, `_` or `-`). |
+| `auth.oidc.enabled` | boolean | `false` | Enable OIDC sign-in. |
+| `auth.oidc.providers` | list | `[]` | Configured OIDC relying parties. Entries merge by `name`. |
+| `auth.oidc.providers.{name}.name` | string | empty | Unique provider key (lowercase letter followed by up to 62 lowercase letters, digits, `_` or `-`). |
 | `...display_name` | string | empty | Label shown to users. |
 | `...enabled` | boolean | `true` | Enable this provider after its required values validate. |
 | `...issuer` | URL | empty | HTTPS OIDC issuer URL. |
@@ -687,9 +690,9 @@ administrator provisioning.
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `server.auth.ldap.enabled` | boolean | `false` | Enable LDAP sign-in. |
-| `server.auth.ldap.providers` | list | `[]` | Configured LDAP directories. Entries merge by `name`. |
-| `server.auth.ldap.providers.{name}.name` | string | empty | Unique provider key, using the same name format as OIDC. |
+| `auth.ldap.enabled` | boolean | `false` | Enable LDAP sign-in. |
+| `auth.ldap.providers` | list | `[]` | Configured LDAP directories. Entries merge by `name`. |
+| `auth.ldap.providers.{name}.name` | string | empty | Unique provider key, using the same name format as OIDC. |
 | `...display_name` | string | empty | Label shown to users. |
 | `...enabled` | boolean | `true` | Enable this provider after its required values validate. |
 | `...server` | URL | empty | LDAP or LDAPS server URL. |
@@ -725,9 +728,9 @@ administrator provisioning.
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
-| `server.auth.saml.enabled` | boolean | `false` | Enable SAML service-provider sign-in. |
-| `server.auth.saml.providers` | list | `[]` | Configured SAML identity providers. Entries merge by `name`. |
-| `server.auth.saml.providers.{name}.name` | string | empty | Unique provider key, using the same name format as OIDC. |
+| `auth.saml.enabled` | boolean | `false` | Enable SAML service-provider sign-in. |
+| `auth.saml.providers` | list | `[]` | Configured SAML identity providers. Entries merge by `name`. |
+| `auth.saml.providers.{name}.name` | string | empty | Unique provider key, using the same name format as OIDC. |
 | `...display_name` | string | empty | Label shown to users. |
 | `...enabled` | boolean | `true` | Enable this provider after its required values validate. |
 | `...idp_metadata_url` | URL | empty | HTTPS identity-provider metadata URL; configure this or inline metadata, not both. |

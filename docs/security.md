@@ -36,12 +36,12 @@ CORS.
   with the `SameSite=Strict` session cookie can skip the redundant token check.
 - CSRF failures are written to the separate JSON `security.log` as
   `security.csrf_failure`, with the client IP, endpoint path, and failure
-  reason. The file rotates monthly when `server.logs.security.enabled` is on.
+  reason. The file rotates monthly when `log.security.enabled` is on.
 - Login attempts are rate-limited. Authentication failures use generic
   messages and do not disclose whether an account exists.
 - Ten failed credential checks from one address within five minutes trigger an
   escalating temporary IP block. The first duration, maximum duration, and
-  escalation behavior come from `server.security.ip_block`. Expired blocks
+  escalation behavior come from `security.ip_block`. Expired blocks
   are released by the minute scheduler; released and expired history follows
   the configured retention period. Configured and administrator-managed
   allowlists bypass network enforcement only and never bypass authentication.
@@ -80,7 +80,7 @@ Restrict configuration, data, database, backup, and log directories to the
 service account. Do not place credentials in source control, public issue
 reports, or documentation. Use TLS for clearnet deployments that carry
 credentials. When operating behind a reverse proxy, configure its addresses in
-`server.trusted_proxies`; do not trust forwarding headers from arbitrary
+`proxy`; do not trust forwarding headers from arbitrary
 clients.
 
 The server publishes a machine-readable `/.well-known/security.txt` with
@@ -90,10 +90,10 @@ also includes a security-report URL at `/server/contact?security_id=...`.
 For clearnet requests, `Preferred-Languages` follows the configured available
 languages with the default language first. Tor and I2P responses omit that
 field to reduce locale fingerprinting. Tor responses use onion URLs, omit the
-clearnet reporting URL, and show only `server.tor.contact_email` when set;
+clearnet reporting URL, and show only `tor.contact_email` when set;
 I2P responses omit email contacts.
 The security page renders the same channels in human-readable form. Operator
-contact information can be configured under `server.contact`. For a
+contact information can be configured under `contact`. For a
 vulnerability in CasHp, use the [private vulnerability reporting page](https://github.com/webappsgo/cashp/security/advisories/new)
 instead of filing a public issue.
 

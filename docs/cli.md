@@ -51,7 +51,7 @@ PowerShell (`powershell` or `pwsh`); omitting `SHELL` detects it from `$SHELL`.
 installing. `cashp --update` or `cashp --update yes` installs an available
 server update; `cashp --update branch stable|beta|devel` changes the server's
 channel. `--maintenance update` is an alias. Scheduled update checks honor
-`server.update.defer_days`; manual checks do not. Scheduled auto-install is
+`update.defer_days`; manual checks do not. Scheduled auto-install is
 off by default and requires a system-privileged server process. Windows service
 updates stop and start the service through the Service Control Manager.
 
@@ -67,7 +67,7 @@ the token when its raw value is needed.
 
 Without overrides, the server reads `server.yml` from the resolved config
 directory. See [Configuration](configuration.md) for directory precedence and
-environment variables. `server.output.color` and `server.output.emoji` in
+environment variables. `output.color` and `output.emoji` in
 `server.yml` and `CASHP_OUTPUT_COLOR` / `CASHP_OUTPUT_EMOJI` control terminal
 output under the TTY, `TERM`, and `NO_COLOR` rules described there.
 

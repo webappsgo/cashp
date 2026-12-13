@@ -9,15 +9,15 @@ SQLite is the default. The server opens `server.db` and `users.db` in separate
 SQLite mode; remote SQL drivers use one shared database connection. Supported
 driver identifiers are defined by `src/database` and include SQLite,
 PostgreSQL (`pgx`), MySQL/MariaDB, SQL Server, and libSQL. A database URL's
-scheme selects the remote driver, so `server.database.driver` is optional when
-`server.database.url` is set. `DATABASE_URL` and `DATABASE_DRIVER` seed a new
+scheme selects the remote driver, so `db.driver` is optional when
+`db.url` is set. `DATABASE_URL` and `DATABASE_DRIVER` seed a new
 configuration on first run only; subsequent changes come from the saved
 configuration, admin panel, CLI, or cluster join. The URL takes precedence over
 separate connection fields. The server creates the schema during startup and
 exposes both database connections to its health checks.
 
 libSQL is supported for a single server instance and cannot back a cluster.
-Keep its URL credential-free and set `server.database.token` in `secrets.yml`;
+Keep its URL credential-free and set `db.token` in `secrets.yml`;
 when a legacy URL contains `authToken`, `auth_token`, or `jwt`, startup moves
 the value to that secret and removes it from the saved URL. The driver rejects
 credential and TLS query parameters. `libsql://` always uses TLS; an `http://`
@@ -26,17 +26,17 @@ must be installed in the host trust store because the driver does not support
 per-connection CA configuration.
 
 Every remote primary also keeps a local SQLite mirror at
-`server.database.cache.path` (default `{data_dir}/db/cache.db`). The mirror is
+`db.cache.path` (default `{data_dir}/db/cache.db`). The mirror is
 secured as a private file and directory, refreshed on
-`server.database.cache.sync_interval` (default `30s`), and tables older than
-`server.database.cache.max_age` (default `1h`) are read from the remote while
+`db.cache.sync_interval` (default `30s`), and tables older than
+`db.cache.max_age` (default `1h`) are read from the remote while
 it is reachable. If the remote connection fails, the server switches to a
 completed mirror and journals local writes. On recovery it replays journal
 entries with conflict checks, then performs a full table sync before writes
 return to the remote. A first start with the remote unavailable serves a
 maintenance response and retries until the remote can initialize the schema
 and mirror. Mirrored `app_secrets` values are encrypted with
-`server.security.encryption_key`; secret rotation is refused while degraded.
+`security.encryption_key`; secret rotation is refused while degraded.
 The mirror is not a backup and is rebuilt from the remote after recovery.
 
 ## TLS and certificates
@@ -44,7 +44,7 @@ The mirror is not a backup and is rebuilt from the remote after recovery.
 The server can open HTTP and HTTPS listeners. It loads a configured
 certificate/key pair and initializes the TLS manager for configured
 Let's Encrypt certificate lifecycle operations. HTTP-01 challenges are
-handled by the HTTP listener. See `server.ssl` in
+handled by the HTTP listener. See `ssl` in
 [Configuration](configuration.md) before enabling TLS.
 
 ## Public discovery and protocol endpoints
@@ -92,7 +92,7 @@ instance; use a configured instance URL when following these runtime paths.
 
 The notification service loads channel configuration from `server.yml` and
 detects an available SMTP relay at startup when no host is configured. The
-`server.notifications.webui` settings control toast position and the success,
+`notify.webui` settings control toast position and the success,
 info, and warning auto-dismiss durations; `0` disables auto-dismiss. Errors
 always require manual dismissal. The
 built-in scheduler persists job state in the server database. Registered jobs
@@ -123,21 +123,21 @@ provider or authorization server.
 
 ## Metrics, GeoIP, and updates
 
-Metrics handlers are mounted when `server.metrics.enabled` is true. Their
-paths, authentication, and metric families follow `server.metrics` settings.
+Metrics handlers are mounted when `metrics.enabled` is true. Their
+paths, authentication, and metric families follow `metrics` settings.
 GeoIP is always active and opens any available databases from
 `{data_dir}/security/geoip`. The built-in scheduler downloads and validates
 the ASN, country, and IPv4/IPv6 city databases from the ip-location-db GitHub
 release assets. A missing or stale database degrades GeoIP only; stale data
 continues to be used while the scheduler retries. Country rules default to
-allow all, deny none, and can be configured with `server.geoip`.
+allow all, deny none, and can be configured with `geoip`.
 
 The update service checks the configured channel and can install updates when
 automatic installation is enabled.
 
 ## IP and domain blocklists
 
-When `server.security.blocklists.enabled` is true, the built-in FireHOL
+When `security.blocklists.enabled` is true, the built-in FireHOL
 `firehol_level1` source and enabled operator sources are loaded from
 `{data_dir}/security/blocklists/`. Sources use HTTPS and one IP, CIDR, or
 hostname per line; gzip downloads are decompressed automatically. Invalid
@@ -152,7 +152,7 @@ Allowlisted clients bypass blocklists, rate limits, and GeoIP restrictions,
 but still authenticate normally. Each source has a `blocklist_{id}` health
 check; missing or older than 72 hours data degrades that check while allowing
 requests through when data is unavailable. Configure operator-owned sources
-under `server.security.blocklists.extra_sources` and manage them through the
+under `security.blocklists.extra_sources` and manage them through the
 administrator network blocklists page and API.
 
 ## Host services and external providers

@@ -71,7 +71,7 @@ quotation, and numeral conventions.
 2. Translate every value and fill the locale metadata. Add one entry to
    `src/common/i18n/registry.go` with the language code, English name, native
    name, direction, and required CLDR plural categories. Keep the registry,
-   embedded catalog files, and `server.i18n.available_languages` defaults in
+   embedded catalog files, and `i18n.available_languages` defaults in
    sync; runtime loading rejects differences. Runtime UI integration also needs
    to pass the bundle's functions to the relevant templates and resolve a locale
    for each request or command.
