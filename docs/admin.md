@@ -22,6 +22,14 @@ is created. Protected panel pages
 require an administrator session, and state-changing forms require CSRF
 validation. Debug mode does not bypass authentication.
 
+Setup Step 5, **Optional Services**, lets the operator enable direct HTTPS,
+enable Let's Encrypt, and enable Multi-User. These controls update
+`ssl.enabled`, `ssl.letsencrypt.enabled`, and `features.multi_user`; they do not
+collect certificate paths or provision a certificate. Configure certificate
+sources on the TLS settings page before enabling HTTPS. See the
+[configuration reference](configuration.md#tls) for the TLS keys and
+certificate lookup behavior.
+
 ## Panel pages
 
 The panel provides a dashboard, setup and sign-in flows, server settings,

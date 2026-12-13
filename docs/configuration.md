@@ -597,6 +597,30 @@ The project defines no `.well-known` configuration entries. The canonical
 public health endpoint is always mounted at `/server/healthz`; only the root
 `/healthz` compatibility alias is optional.
 
+### TLS
+
+| Setting | Type | Default | Meaning |
+|---|---|---:|---|
+| `server.ssl.enabled` | boolean | `false` | Serve HTTPS directly. Leave disabled when TLS terminates at a reverse proxy. |
+| `server.ssl.cert` | path | empty | Manual PEM certificate path, including the full chain. When loadable, this and the key replace automatic certificate detection; manual certificates are not renewed automatically. |
+| `server.ssl.key` | path | empty | Manual PEM private-key path. Empty uses the key in the certificate file. |
+| `server.ssl.min_version` | string | `TLS1.2` | Minimum TLS version: `TLS1.2` or `TLS1.3`. |
+| `server.ssl.letsencrypt.enabled` | boolean | `false` | Obtain and renew certificates using Let's Encrypt. |
+| `server.ssl.letsencrypt.email` | string | empty | ACME account email; empty uses `server.contact.admin.email`. |
+| `server.ssl.letsencrypt.challenge` | string | `http-01` | ACME challenge: `http-01`, `tls-alpn-01`, or `dns-01`. |
+| `server.ssl.letsencrypt.staging` | boolean | `false` | Use the ACME staging service. |
+| `server.ssl.letsencrypt.domains` | list of strings | `[]` | Certificate names; empty uses the resolved FQDN and `DOMAIN` values. |
+| `server.ssl.letsencrypt.dns_provider` | string | empty | Provider ID for the `dns-01` challenge. |
+| `server.ssl.letsencrypt.dns_credentials` | map | `{}` | DNS provider credentials, stored in `secrets.yml`. |
+| `server.ssl.letsencrypt.dns_credentials_{NAME}` | string | provider-specific | Individual DNS provider credential, stored in `secrets.yml`. |
+
+Manual certificates take precedence when the configured pair loads
+successfully. Otherwise the server uses its documented certificate lookup
+order; an invalid manual pair produces one warning and does not prevent
+startup. The admin setup wizard only changes the HTTPS and Let's Encrypt
+enable flags. Configure certificate paths and DNS credentials in the TLS
+settings before enabling HTTPS or the `dns-01` challenge.
+
 ### External identity providers
 
 All paths below use `{name}` for a provider's configured name. The `providers`
@@ -604,6 +628,17 @@ lists default to empty. A provider's `enabled` flag defaults to `true` once a
 provider entry exists, but its family-level `enabled` flag defaults to
 `false`. Every listed setting hot-reloads and does not require a server
 restart.
+
+Each new auto-registered external account enters a server-rendered username
+confirmation page after authentication. The initial name comes from the mapped
+username claim; if it is missing, the email localpart is used. A leading `@`
+and email suffix are removed before the candidate is normalized. The
+`prompt_on_first_login` mode suggests an available numeric suffix when the
+candidate is reserved or already used. `reject_if_conflict` leaves the field
+empty and asks the user to choose an available name. Setting
+`allow_custom_on_first_login` to `false` makes the suggested name read-only;
+with `reject_if_conflict`, an unavailable candidate then requires
+administrator provisioning.
 
 ### Request limits
 
@@ -633,8 +668,8 @@ restart.
 | `...claims_mapping.email` | string | `email` | OIDC claim used for email. |
 | `...claims_mapping.name` | string | `name` | OIDC claim used for display name. |
 | `...claims_mapping.groups` | string | `groups` | OIDC claim used for group membership. |
-| `...username_resolution.mode` | string | `prompt_on_first_login` | Ask for a username when creating the first local account. |
-| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Allow a user-selected username during first sign-in. |
+| `...username_resolution.mode` | string | `prompt_on_first_login` | For unavailable candidates, suggest a free numeric suffix (`prompt_on_first_login`) or leave the field empty (`reject_if_conflict`). Confirmation is required for every new account in both modes. |
+| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Let the user edit the candidate or suggestion; `false` makes it read-only. |
 | `...admin_groups` | list of strings | `[]` | External groups allowed to map to administrator access. |
 | `...role_mapping.admin` | list of strings | `[]` | External groups mapped to the admin role. |
 | `...role_mapping.moderator` | list of strings | `[]` | External groups mapped to the moderator role. |
@@ -668,8 +703,8 @@ restart.
 | `...attributes.email` | string | `mail` | LDAP attribute used for email. |
 | `...attributes.name` | string | `cn` | LDAP attribute used for display name. |
 | `...attributes.groups` | string | `memberOf` | LDAP attribute used for group membership. |
-| `...username_resolution.mode` | string | `prompt_on_first_login` | Ask for a username when creating the first local account. |
-| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Allow a user-selected username during first sign-in. |
+| `...username_resolution.mode` | string | `prompt_on_first_login` | For unavailable candidates, suggest a free numeric suffix (`prompt_on_first_login`) or leave the field empty (`reject_if_conflict`). Confirmation is required for every new account in both modes. |
+| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Let the user edit the candidate or suggestion; `false` makes it read-only. |
 | `...admin_groups` | list of strings | `[]` | External groups allowed to map to administrator access. |
 | `...role_mapping.admin` | list of strings | `[]` | External groups mapped to the admin role. |
 | `...role_mapping.moderator` | list of strings | `[]` | External groups mapped to the moderator role. |
@@ -707,8 +742,8 @@ restart.
 | `...attribute_mapping.email` | string | `urn:oid:0.9.2342.19200300.100.1.3` | SAML attribute used for email. |
 | `...attribute_mapping.name` | string | `urn:oid:2.16.840.1.113730.3.1.241` | SAML attribute used for display name. |
 | `...attribute_mapping.groups` | string | `groups` | SAML attribute used for group membership. |
-| `...username_resolution.mode` | string | `prompt_on_first_login` | Ask for a username when creating the first local account. |
-| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Allow a user-selected username during first sign-in. |
+| `...username_resolution.mode` | string | `prompt_on_first_login` | For unavailable candidates, suggest a free numeric suffix (`prompt_on_first_login`) or leave the field empty (`reject_if_conflict`). Confirmation is required for every new account in both modes. |
+| `...username_resolution.allow_custom_on_first_login` | boolean | `true` | Let the user edit the candidate or suggestion; `false` makes it read-only. |
 | `...admin_groups` | list of strings | `[]` | External groups allowed to map to administrator access. |
 | `...role_mapping.admin` | list of strings | `[]` | External groups mapped to the admin role. |
 | `...role_mapping.moderator` | list of strings | `[]` | External groups mapped to the moderator role. |
