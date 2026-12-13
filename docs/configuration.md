@@ -131,10 +131,6 @@ server:
     emoji: true
   database:
     driver: sqlite
-  users:
-    enabled: true
-    auth:
-      partial_session_ttl: 5m
   security:
     password:
       min_length: 8
@@ -144,6 +140,10 @@ server:
       require_special: false
       max_age_days: 0
       history_count: 0
+user:
+  enabled: true
+  auth:
+    partial_session_ttl: 5m
   i18n:
     default_language: en
     available_languages: [en, es, fr, de, it, ar, ja, zh]
@@ -198,17 +198,16 @@ special characters, sets a 90-day maximum age, and retains 12 previous hashes.
 The minimum and history can be made stricter, not weaker, while one of those
 standards is enabled.
 
-`server.users.roles` sets the default role for new accounts and seeds custom
+`user.roles` sets the default role for new accounts and seeds custom
 regular-user roles that are not already stored in the database:
 
 ```yaml
-server:
-  users:
-    roles:
-      available: [admin, moderator, user, readonly]
-      default: user
-      permissions:
-        readonly: [read]
+user:
+  roles:
+    available: [admin, moderator, user, readonly]
+    default: user
+    permissions:
+      readonly: [read]
 ```
 
 The built-in `admin`, `moderator`, and `user` permission sets are fixed. Custom
@@ -325,7 +324,7 @@ never under `NO_COLOR` and never enables emoji. The `--color` flag accepts
 `auto`, `on`, `off`, and the project's other truthy/falsey boolean values.
 `NO_COLOR` does not affect Unicode table borders.
 
-`server.users.auth.partial_session_ttl` controls how long the post-password,
+`user.auth.partial_session_ttl` controls how long the post-password,
 pre-MFA login continuation remains valid. It defaults to `5m`; values outside
 `1m` through `15m` are reset to `5m` with a validation warning.
 

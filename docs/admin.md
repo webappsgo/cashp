@@ -24,7 +24,7 @@ validation. Debug mode does not bypass authentication.
 
 Setup Step 5, **Optional Services**, lets the operator enable direct HTTPS,
 enable Let's Encrypt, and enable Multi-User. These controls update
-`ssl.enabled`, `ssl.letsencrypt.enabled`, and `features.multi_user`; they do not
+`ssl.enabled`, `ssl.letsencrypt.enabled`, and `user.enabled`; they do not
 collect certificate paths. With HTTPS and Let's Encrypt enabled, the ACME
 client can issue or renew a certificate at runtime. Configure certificate
 sources on the TLS settings page before enabling HTTPS. See the
@@ -94,7 +94,7 @@ and provides a no-JavaScript form to create custom roles using only `read`,
 `write`, `delete`, and `moderate`. Built-in role permissions are fixed. A
 custom role can be renamed or edited; deleting it requires typing its name and
 selecting a replacement role, and reassigns its users in the same transaction.
-Role definitions from `server.users.roles` seed missing role records once;
+Role definitions from `user.roles` seed missing role records once;
 database edits are retained across restarts.
 
 The compliance dashboard at `/server/{admin_path}/compliance` shows all eleven
