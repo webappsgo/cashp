@@ -23,9 +23,8 @@ make build
 
 The debug build writes local binaries and server, CLI, and agent binaries for
 all eight supported platforms under `$PROJECT_TMP_DIR/go/bin/`. By default,
-`$PROJECT_TMP_DIR` is `$TMPDIR/webappsgo/cashp` or
-`$HOME/.local/tmp/webappsgo/cashp`. See the [CLI reference](cli.md) for server
-options. Use a published image or release binary for deployment. The server
+`$PROJECT_TMP_DIR` is `${TMPDIR:-$HOME/.local/tmp}/webappsgo/cashp`. See the
+[CLI reference](cli.md) for server options. Use a published image or release binary for deployment. The server
 creates its configuration and runtime directories on first start. See the
 [installation](installation.md) and [configuration](configuration.md) guides.
 

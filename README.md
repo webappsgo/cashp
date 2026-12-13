@@ -51,11 +51,11 @@ make build
 ```
 
 Build outputs stay outside the checkout under `$PROJECT_TMP_DIR/go/bin`; by
-default, `$PROJECT_TMP_DIR` is `$TMPDIR/webappsgo/cashp` or
-`$HOME/.local/tmp/webappsgo/cashp`. Use a published image or a release binary
-for deployment. The server creates its default `server.yml` on first run,
-selects and persists an available port in the configured range when no port is
-set, and prints a one-time administrator setup token. Redeem it at the setup
+default, `$PROJECT_TMP_DIR` is `${TMPDIR:-$HOME/.local/tmp}/webappsgo/cashp`.
+Use a published image or a release binary for deployment. The server creates
+its default `server.yml` on first run, selects and persists an available port
+in the configured range when no port is set, and prints a one-time
+administrator setup token. Redeem it at the setup
 URL shown in startup output. See [installation](docs/installation.md) and
 [configuration](docs/configuration.md).
 
@@ -97,21 +97,21 @@ reference](docs/api.md).
 
 ## Development
 
-Run the source coverage gate and the basic Docker binary-validation tier with:
+Run the required test and binary-validation gate with:
 
 ```sh
-make dev
 make test
-make lint
-make coverage
-make docs
 ```
 
-`make dev` quickly builds debug server, CLI, and agent binaries for the host
-platform. `make test` runs source tests, coverage enforcement, and the basic
-binary-validation tier. `make lint`, `make coverage`, and `make docs` run the
-Go and shell linters, the standalone coverage gate, and a strict MkDocs build.
-`make build` builds the local binaries and the full eight-platform matrix.
+The Makefile has six targets: `build`, `test`, `release`, `docker`, `clean`,
+and `help`. `make test` verifies generated API snapshots, runs the Go and shell
+quality checks, vulnerability scan, unit tests with coverage enforcement, and
+the basic Docker binary-validation tier. `make build` creates debug binaries
+for the local platform and all eight supported platforms. Build and test
+outputs stay under `$PROJECT_TMP_DIR`, outside the checkout.
+
+To build the documentation, install `docs/requirements.txt` in a Python
+environment and run `mkdocs build --strict` from the repository root.
 
 The standalone endpoint checks run against an already-running server and do
 not build or start one. They read the live OpenAPI document, enumerate public

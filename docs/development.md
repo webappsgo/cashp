@@ -19,8 +19,8 @@ make build
 
 `make build` creates the debug server, CLI, and agent binaries for the local
 platform and all eight supported platforms under `$PROJECT_TMP_DIR/go/bin/`.
-By default, `$PROJECT_TMP_DIR` is `$TMPDIR/webappsgo/cashp` or
-`$HOME/.local/tmp/webappsgo/cashp`.
+By default, `$PROJECT_TMP_DIR` is
+`${TMPDIR:-$HOME/.local/tmp}/webappsgo/cashp`.
 
 !!! warning "Use the project toolchain"
     Go builds, tests, and linters run inside `casjaysdev/go:latest` through
@@ -44,16 +44,14 @@ two additional binaries, and each is built only if its directory exists.
 | Target | What it does |
 |---|---|
 | `make build` | Build debug server, CLI, and agent binaries for the local platform and all eight supported platforms |
-| `make dev` | Quickly build debug server, CLI, and agent binaries for the host platform |
-| `make local` | Alias for `make dev` |
-| `make test` | Run Go vet, staticcheck, govulncheck, shell lint and formatting checks, unit tests with coverage, then the basic binary checks |
-| `make lint` | Run golangci-lint, ShellCheck, and shfmt in containers |
-| `make coverage` | Run unit tests and enforce the 60% coverage floor |
-| `make docs` | Build strict MkDocs documentation in a Python container |
+| `make test` | Verify generated API snapshots; run Go vet, staticcheck, govulncheck, ShellCheck, shfmt, unit tests with coverage, then the basic binary checks |
 | `make release` | Build production binaries for all eight platforms and create version, source archive, and checksum files in `$PROJECT_TMP_DIR/go/release/`; does not publish |
 | `make docker` | Build and load the host-platform container image locally; does not push |
 | `make clean` | Remove `$PROJECT_TMP_DIR/go/bin/` and `$PROJECT_TMP_DIR/go/release/` |
 | `make help` | List the available Makefile targets (also the default target) |
+
+The Makefile provides only the six targets listed above. Documentation builds
+use the MkDocs tools directly rather than an additional Make target.
 
 `make build` depends on `clean`, so each build starts with empty output
 directories. `make release` empties only `$PROJECT_TMP_DIR/go/release/` and
@@ -82,9 +80,7 @@ first, then inferred from the git remote or directory path as applicable.
 
 ```bash
 make build VERSION=1.2.0
-make dev
-make lint
-make docs
+make test
 make build PLATFORMS="linux/amd64 linux/arm64"
 make docker REGISTRY=registry.example.com/cashp
 ```
@@ -177,8 +173,9 @@ those paths. The script removes its sidecar, network, runner, and temporary
 artifacts when the run ends; use `--keep-artifacts` to retain failure artifacts.
 Use `--debug` or `DEBUG=true` for sanitized progress diagnostics.
 
-Coverage profiles are written to a temporary directory under
-`$TMPDIR/{project_org}/{internal_name}-XXXXXX`, never into the repository.
+Coverage profiles are written to a disposable run directory under
+`${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/runs/`, never into
+the repository.
 
 Never skip tests to save time. `make test` must pass before every commit.
 

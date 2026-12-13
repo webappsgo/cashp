@@ -46,8 +46,8 @@ make build
 `make build` creates debug binaries with symbols for `cashp`, `cashp-cli`, and
 `cashp-agent` for the local platform and all eight supported platforms in
 `$PROJECT_TMP_DIR/go/bin/`. The default project output directory is
-`$TMPDIR/webappsgo/cashp` or `$HOME/.local/tmp/webappsgo/cashp`. Run
-`make test` for the lint, vulnerability, unit, and basic binary checks.
+`${TMPDIR:-$HOME/.local/tmp}/webappsgo/cashp`. Run `make test` for the API
+snapshot, lint, vulnerability, unit, coverage, and basic binary checks.
 `make release` creates production artifacts under
 `$PROJECT_TMP_DIR/go/release/`; neither target writes build artifacts into the
 checkout. The server manages Linux hosts, as specified in
