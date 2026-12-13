@@ -8,12 +8,17 @@ usable without JavaScript.
 ## First run and sign-in
 
 On first start, the server bootstraps the primary administrator if none exists.
-The one-time setup token is shown in the startup output and can be redeemed at
-`/server/{admin_path}/setup`. After setup, sign in at the shared
+The setup token's plaintext is disclosed once only on an interactive operator
+TTY; the server stores only its SHA-256 hash. When no secure TTY is available,
+the hash remains pending until root rotates the token with
+`cashp --maintenance setup-token` from an interactive TTY. Enter the token at
+`/server/{admin_path}/setup`. Redeeming it does not consume it: it remains valid
+until setup completes, so the wizard can resume after a restart. After setup,
+sign in at the shared
 `/server/auth/login` page. Unauthenticated requests to the panel redirect to
 that form. Admins with TOTP continue through the shared `/server/auth/2fa`
 form using a short-lived, single-use partial session before an admin session
-is created. Setup tokens are single-use. Protected panel pages
+is created. Protected panel pages
 require an administrator session, and state-changing forms require CSRF
 validation. Debug mode does not bypass authentication.
 

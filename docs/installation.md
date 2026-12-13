@@ -12,7 +12,7 @@ named volume:
 ```sh
 docker run -d \
   --name cashp \
-  -p 127.0.0.1:64580:80 \
+  -p 172.17.0.1:64580:80 \
   -v cashp-data:/data \
   ghcr.io/webappsgo/cashp:latest
 ```
@@ -66,10 +66,14 @@ Run the downloaded Linux release binary in the foreground:
 ```
 
 On first start, CasHp creates `server.yml` in the resolved configuration
-directory and initializes its runtime data. The startup output provides the
-one-time setup token and setup URL for creating the primary administrator.
-Keep the token private and redeem it once. See [Configuration](configuration.md)
-for path resolution, environment variables, and server flags.
+directory and initializes its runtime data. The setup token's plaintext is
+shown once only on an interactive operator TTY; the server stores only its
+SHA-256 hash. Enter the token at `/server/{admin_path}/setup`. Redeeming it
+does not consume it; it remains valid until setup completes. If no secure TTY
+was available, root can rotate the pending token with
+`cashp --maintenance setup-token` from an interactive TTY. See
+[Configuration](configuration.md) for path resolution, environment variables,
+and server flags.
 
 The default listener is dual-stack at `[::]`. On first run outside an
 application container, the server selects an unused port from `64000–64999`
