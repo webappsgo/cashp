@@ -6,8 +6,8 @@ Docker and GNU Make; the Go toolchain runs in the project's container.
 ## Docker
 
 The published image includes the server and Tor. This command publishes the
-HTTP listener on the host loopback interface and keeps application data in a
-named volume:
+HTTP listener on the Docker bridge gateway address and keeps application data
+in a named volume:
 
 ```sh
 docker run -d \

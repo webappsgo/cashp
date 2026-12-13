@@ -25,7 +25,8 @@ validation. Debug mode does not bypass authentication.
 Setup Step 5, **Optional Services**, lets the operator enable direct HTTPS,
 enable Let's Encrypt, and enable Multi-User. These controls update
 `ssl.enabled`, `ssl.letsencrypt.enabled`, and `features.multi_user`; they do not
-collect certificate paths or provision a certificate. Configure certificate
+collect certificate paths. With HTTPS and Let's Encrypt enabled, the ACME
+client can issue or renew a certificate at runtime. Configure certificate
 sources on the TLS settings page before enabling HTTPS. See the
 [configuration reference](configuration.md#tls) for the TLS keys and
 certificate lookup behavior.
