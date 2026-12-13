@@ -370,15 +370,15 @@ privacy:
       accept: I Agree
     show_preferences: true
   cookies:
-    preferences:
-      enabled: true
-    analytics:
-      enabled: true
+    preferences_enabled: true
+    analytics_enabled: true
 ```
 
 Non-essential cookie categories remain off until a visitor accepts them.
-Disabling a category hides its control and forces its effective consent state
-off. The `data.sold` setting selects the consent and analytics wording and
+Setting `preferences_enabled` or `analytics_enabled` to `false` hides that
+category's control and forces its effective consent state off. Descriptions come from the
+visitor's translated locale and are not configurable. The `data.sold` setting
+selects the consent and analytics wording and
 whether the privacy page displays the California opt-out control. The
 `consent.policy.version` value is included in consent-update audit events. The
 built-in data-collection, data-usage, and data-security copy is localized
@@ -504,6 +504,13 @@ use `unix:///run/valkey/valkey.sock?db=0` or
 `unix://:{password}@/run/valkey/valkey.sock?db=0`. Unix sockets do not use TLS.
 
 ## Cluster Mode
+
+Cluster topology is selected by the primary database configuration. A cluster
+uses one shared remote PostgreSQL, MySQL/MariaDB, or MSSQL database and one
+shared Valkey/Redis instance. Both are required for every cluster and HA
+deployment; neither a remote database nor a cache alone is sufficient. A
+Valkey/Redis cache may be configured for a single instance, but it does not
+enable clustering. Remote libSQL/Turso remains single-instance only.
 
 In a remote-database cluster, `server.port`, `server.address`, `server.fqdn`,
 `server.mode`, `server.api_version`, `server.baseurl`, `server.pid`,

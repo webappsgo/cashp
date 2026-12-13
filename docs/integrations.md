@@ -39,6 +39,11 @@ and mirror. Mirrored `app_secrets` values are encrypted with
 `security.encryption_key`; secret rotation is refused while degraded.
 The mirror is not a backup and is rebuilt from the remote after recovery.
 
+For multiple server nodes, configure a shared remote PostgreSQL,
+MySQL/MariaDB, or MSSQL primary and a shared Valkey/Redis instance. Both are
+required for cluster and HA deployments. A cache by itself does not enable
+cluster mode, and remote libSQL/Turso is limited to one server instance.
+
 ## TLS and certificates
 
 The server can open HTTP and HTTPS listeners. It loads a configured
