@@ -486,10 +486,16 @@ When the agent component is enabled, agents are managed under the owner scope:
 Each base supports listing and creating agents. A named agent supports reading,
 updating its name or tags, removing it, rotating its token, and reading its
 metrics. Registration, heartbeat, and metric reports use the corresponding
-`/register`, `/heartbeat`, and `/report` routes. Agent credentials are
-owner-scoped bearer tokens with the `agent` scope; they can only register and
-send data for their own agent. The generated OpenAPI document lists the exact
-methods, schemas, and response envelopes for the configured server.
+`/register`, `/heartbeat`, and `/report` routes. `GET /policy?after_seq={n}`
+is available to an enrolled agent and returns its signed instructions in
+sequence order. This project's agent is send-only, so the response is an empty
+`data` array. Agent credentials are owner-scoped bearer tokens with the `agent`
+scope; they can only register, poll their own policy, and send data for their
+own agent. Registration returns the server's Ed25519 public key and key ID;
+the private key is generated on first use, stored encrypted in `secrets.yml`,
+and shared through cluster secret synchronization. The generated OpenAPI
+document lists the exact methods, schemas, and response envelopes for the
+configured server.
 
 ## Inspect the live route contract
 

@@ -136,6 +136,30 @@ unavailable; the token expires after 24 hours. See the
 [API reference](api.md#account-and-organization-routes) and
 [origin configuration](configuration.md#main-settings) for details.
 
+## Organization moderation
+
+When organizations are enabled, Server Admins can review organizations at
+`/server/{admin_path}/moderation/orgs`. The list supports status and name/slug
+filters and paginates results; it shows aggregate member counts, never member
+emails or private profile fields. The detail page at
+`/server/{admin_path}/moderation/orgs/{slug}` shows the organization's status,
+visibility, description, owner identifier, timestamps, and aggregate member
+count. Server Admins can disable or re-enable an organization, which blocks or
+restores member access and writes without deleting its data.
+
+Deleting an organization requires typing its slug and giving a 10–500 character
+reason. Deletion immediately blocks access and schedules permanent removal of
+the organization and its owned data after 30 days; the audit record retains a
+slug snapshot. The Server Admin panel does not manage organization members or
+roles. Creation is available at `/server/{admin_path}/moderation/orgs/new`
+unless `org.creation.mode` is `disabled`; in `invite` mode, users can also
+create organizations with an admin-issued creation code. The creation-code
+page is `/server/{admin_path}/moderation/orgs/invites`. Codes are listed without
+their secret values, shown once when issued, and stored only as SHA-256 hashes.
+These pages and actions require an administrator session, and every mutation
+uses a CSRF-protected HTML form. The matching bearer-token API is documented in
+the [account and organization API reference](api.md#account-and-organization-routes).
+
 The logs and audit pages use GET filters for category and search text. Filtered
 views can be bookmarked and paged while retaining their query. The results use
 a horizontally scrollable table; empty searches identify the query and link

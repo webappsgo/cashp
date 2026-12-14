@@ -1147,6 +1147,7 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/users/database-instances/{id}/limits` | PATCH | Authenticated tenant | - | Update database instance resource limits | Limits → updated instance | — |
 | `/api/{api_version}/orgs/{slug}/agents` | POST | Organization member; writes require organization admin | - | Create a scoped agent | Agent name, tags, and expiry → agent and one-time token | — |
 | `/api/{api_version}/orgs/{slug}/agents/heartbeat` | POST | Owner-scoped agent token | - | Report agent liveness | Heartbeat → updated status | — |
+| `/api/{api_version}/orgs/{slug}/agents/policy` | GET | Owner-scoped agent token | - | Poll signed agent instructions | Sequence cursor → ordered instruction list (empty when no instruction types are defined) | — |
 | `/api/{api_version}/orgs/{slug}/agents/register` | POST | Owner-scoped agent token | - | Register an agent | Agent identity → registered agent | — |
 | `/api/{api_version}/orgs/{slug}/agents/report` | POST | Owner-scoped agent token | - | Report agent metrics | Metrics → stored report | — |
 | `/api/{api_version}/orgs/{slug}/agents/{name}/token` | POST | Organization member; writes require organization admin | - | Rotate agent credential | Expiry → one-time token | — |
@@ -1164,6 +1165,7 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/rotate` | POST | Organization member; writes require organization admin | - | Rotate a database user password | Empty body → one-time credential | — |
 | `/api/{api_version}/users/agents` | POST | Authenticated tenant | - | Create a scoped agent | Agent name, tags, and expiry → agent and one-time token | — |
 | `/api/{api_version}/users/agents/heartbeat` | POST | Owner-scoped agent token | - | Report agent liveness | Heartbeat → updated status | — |
+| `/api/{api_version}/users/agents/policy` | GET | Owner-scoped agent token | - | Poll signed agent instructions | Sequence cursor → ordered instruction list (empty when no instruction types are defined) | — |
 | `/api/{api_version}/users/agents/register` | POST | Owner-scoped agent token | - | Register an agent | Agent identity → registered agent | — |
 | `/api/{api_version}/users/agents/report` | POST | Owner-scoped agent token | - | Report agent metrics | Metrics → stored report | — |
 | `/api/{api_version}/users/agents/{name}/token` | POST | Authenticated tenant | - | Rotate agent credential | Expiry → one-time token | — |

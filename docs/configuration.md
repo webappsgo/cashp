@@ -26,6 +26,13 @@ in [Paths](#paths): `/etc/webappsgo/cashp` on Linux/BSD system installs,
 `%APPDATA%\webappsgo\cashp` for Windows users, and `/config/cashp` in the
 application container.
 
+The agent signing key is generated lazily when an agent first registers (or a
+signed instruction first needs it). Its Ed25519 private key is stored as an
+`enc:v1:` value at `agents.signing_key` in `secrets.yml`; it is shared through
+cluster secret synchronization and re-encrypted during encryption-key
+rotation. The public key and its SHA-256-derived key ID are returned during
+agent registration.
+
 ## Precedence
 
 The full order from lowest to highest is built-in defaults, `server.yml`,
@@ -255,13 +262,17 @@ requestless scheme is HTTP and no fixed origin is set. The request `Host` is
 never an activation-link origin.
 
 For request-scoped URLs, the server resolves `{fqdn}` from a matching Tor
-address, trusted proxy headers, then the request `Host` when it is valid and
-allowed by `DOMAIN`. With `DOMAIN` unset, any syntactically valid request host
-is allowed; when `DOMAIN` is set, the host must match a listed entry or its
-inferred wildcard. The remaining fallbacks are `DOMAIN`, `os.Hostname()`,
-`HOSTNAME`, then public IP discovery. `server.fqdn` is informational and is
-not used as a fallback. Configure trusted proxy addresses before relying on
-forwarded host or scheme headers.
+address, trusted proxy headers, then a request `Host` that is a valid hostname
+and belongs to the server's own-origin set. That set includes
+`server.public_origin`, configured `DOMAIN` hosts and their inferred wildcard,
+exposed Tor and I2P addresses, and hosts learned through trusted proxies. When
+both `DOMAIN` and `server.public_origin` are empty, it also includes the node's
+system hostname. An arbitrary request host is never copied into a URL,
+including when `DOMAIN` is unset. If no request host qualifies, fallbacks are
+`DOMAIN`, `os.Hostname()`, `HOSTNAME`, then public IP discovery; when none
+resolves, `{fqdn}` stays empty and no URL is built from a guessed host.
+`server.fqdn` is informational and is not used as a fallback. Configure
+trusted proxy addresses before relying on forwarded host or scheme headers.
 
 `url_detection` controls trusted-proxy hostname learning. It defaults
 to enabled, requires three samples in a five-minute window, logs changes, and
@@ -516,9 +527,12 @@ For TCP cache connections, `cache.tls: true` enables TLS. Without a CA file,
 `cache.tls_skip_verify` defaults to `true` for compatibility with
 self-signed certificates; set it to `false` to verify against the system trust
 store. A configured `cache.tls_ca` enables TLS and verifies the server
-certificate against that CA even when `tls_skip_verify` was `true`. Optional
-client authentication uses `cache.tls_cert` and `cache.tls_key` together.
-These certificate and key paths are relative to `config_dir/ssl/`.
+certificate against that CA when no verification mode is specified. An
+explicit `cache.tls_skip_verify: true` continues to disable certificate
+verification. Do not combine `cache.tls: false` with `cache.tls_ca`. Optional
+client authentication uses `cache.tls_cert` and
+`cache.tls_key` together. These certificate and key paths are relative to
+`config_dir/ssl/`.
 
 ## Cluster Mode
 
