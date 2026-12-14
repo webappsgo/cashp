@@ -22,12 +22,13 @@ is created. Protected panel pages
 require an administrator session, and state-changing forms require CSRF
 validation. Debug mode does not bypass authentication.
 
-Setup Step 5, **Optional Services**, lets the operator enable direct HTTPS,
-enable Let's Encrypt, and enable Multi-User. These controls update
-`ssl.enabled`, `ssl.letsencrypt.enabled`, and `user.enabled`; they do not
-collect certificate paths. With HTTPS and Let's Encrypt enabled, the ACME
-client can issue or renew a certificate at runtime. Configure certificate
-sources on the TLS settings page before enabling HTTPS. See the
+Setup Step 5, **Optional Services**, lets the operator enable direct HTTPS and
+Let's Encrypt. These controls update `ssl.enabled` and
+`ssl.letsencrypt.enabled`; they do not collect certificate paths. PART 34
+features are active because `SPEC.md` requires them, not through a setup toggle.
+With HTTPS and Let's Encrypt enabled, the ACME client can issue or renew a
+certificate at runtime. Configure certificate sources on the TLS settings
+page before enabling HTTPS. See the
 [configuration reference](configuration.md#tls) for the TLS keys and
 certificate lookup behavior.
 
@@ -76,6 +77,13 @@ Feature-dependent panel sections also cover billing, user and organization
 moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
+
+The User Invites page at `/server/{admin_path}/users/invites` creates a
+single-use invite bound to an administrator-selected username and role, and
+keeps the invite code visible for one page load. Its matching API supports
+listing, creation, details, and revocation. Invitees validate and accept the
+code at `/server/auth/invite/user/{token}`; public self-registration remains
+controlled separately by `user.registration.mode`.
 
 Runtime IP defense is managed at `/server/{admin_path}/security/blocked-ips`
 and `/server/{admin_path}/security/allowlist`. The blocked-address page lists

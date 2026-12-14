@@ -587,12 +587,13 @@ and their individual configuration validates. Provider credentials are
 stored in `secrets.yml`; other provider settings use the normal config merge.
 Changes hot-reload.
 
-`user.enabled` mounts Regular User features. When enabled,
-`user.registration.mode` accepts `open` or `private` and defaults to `open`.
-`open` mounts public registration; `private` returns `404` for the public
-registration page and endpoint while leaving existing-user login and
-administrator-created accounts available. Disabling public registration does
-not disable account access or administrator user management.
+PART 34 is active for this project as declared in `SPEC.md`. Its account,
+profile, and authentication routes are available; `user.registration.mode`
+accepts `open` or `private` and defaults to `open`. `open` allows public
+registration; `private` returns `404` for the public registration page and
+endpoint while leaving existing-user login and administrator-created accounts
+available. Disabling public registration does not disable account access or
+administrator user management.
 
 ### Health and metrics aliases
 

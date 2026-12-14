@@ -183,7 +183,9 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/orgs/{slug}/transfer` | Owner | Transfer organization ownership |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/invites[/{id}]` | Organization admin | Manage organization invitations |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/tokens[/{id}]` | Organization admin | Manage organization API tokens |
-| `POST` | `/api/{api_version}/server/auth/invite/accept` | Public | Accept an organization invitation |
+| `GET`, `POST` | `/api/{api_version}/server/auth/invite/user/{token}` | Public | Validate and accept a single-use user invitation |
+| `POST` | `/api/{api_version}/orgs/invite/accept/{token}` | Authenticated | Accept an organization invitation |
+| `GET`, `POST`, `DELETE` | `/api/{api_version}/server/{admin_path}/users/invites[/{id}]` | Server Admin | Manage single-use user invitations |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/users/domains[/{domain}]` | Authenticated | Manage user custom domains |
 | `POST` | `/api/{api_version}/users/domains/{domain}/verify` | Authenticated | Verify a user custom domain |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
