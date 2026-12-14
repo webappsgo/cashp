@@ -254,6 +254,15 @@ than 30 days and keeps at most 1,000. The URL Detection page warns when the
 requestless scheme is HTTP and no fixed origin is set. The request `Host` is
 never an activation-link origin.
 
+For request-scoped URLs, the server resolves `{fqdn}` from a matching Tor
+address, trusted proxy headers, then the request `Host` when it is valid and
+allowed by `DOMAIN`. With `DOMAIN` unset, any syntactically valid request host
+is allowed; when `DOMAIN` is set, the host must match a listed entry or its
+inferred wildcard. The remaining fallbacks are `DOMAIN`, `os.Hostname()`,
+`HOSTNAME`, then public IP discovery. `server.fqdn` is informational and is
+not used as a fallback. Configure trusted proxy addresses before relying on
+forwarded host or scheme headers.
+
 `url_detection` controls trusted-proxy hostname learning. It defaults
 to enabled, requires three samples in a five-minute window, logs changes, and
 applies new patterns immediately. These controls and `server.public_origin`
@@ -502,6 +511,14 @@ For a cache Unix socket, set `cache.type: valkey` and
 password, and database settings still apply. `cache.url` may instead
 use `unix:///run/valkey/valkey.sock?db=0` or
 `unix://:{password}@/run/valkey/valkey.sock?db=0`. Unix sockets do not use TLS.
+
+For TCP cache connections, `cache.tls: true` enables TLS. Without a CA file,
+`cache.tls_skip_verify` defaults to `true` for compatibility with
+self-signed certificates; set it to `false` to verify against the system trust
+store. A configured `cache.tls_ca` enables TLS and verifies the server
+certificate against that CA even when `tls_skip_verify` was `true`. Optional
+client authentication uses `cache.tls_cert` and `cache.tls_key` together.
+These certificate and key paths are relative to `config_dir/ssl/`.
 
 ## Cluster Mode
 

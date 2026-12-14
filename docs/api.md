@@ -183,9 +183,20 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/orgs/{slug}/transfer` | Owner | Transfer organization ownership |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/invites[/{id}]` | Organization admin | Manage organization invitations |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/tokens[/{id}]` | Organization admin | Manage organization API tokens |
+| `GET` | `/api/{api_version}/orgs/{slug}/security/sessions` | Organization owner or admin | List active member sessions with `page` and `per_page` pagination |
+| `DELETE` | `/api/{api_version}/orgs/{slug}/security/sessions/{session_id}` | Organization owner or admin | Revoke an opaque session ID; an admin cannot revoke an owner's session |
+| `GET` | `/api/{api_version}/orgs/{slug}/security/audit` | Organization owner or admin | List filtered, paginated organization audit events |
+| `POST` | `/api/{api_version}/orgs/{slug}/security/audit/export` | Organization owner or admin | Queue a JSON, CSV, or PDF audit export; one active export per organization |
+| `GET` | `/api/{api_version}/orgs/{slug}/security/audit/export/{id}` | Requester or organization owner | Download a ready audit export during its seven-day retention |
+| `GET`, `PATCH` | `/api/{api_version}/orgs/{slug}/security/audit/retention` | Organization owner or admin; owner for updates | Read or update audit retention settings |
 | `GET`, `POST` | `/api/{api_version}/server/auth/invite/user/{token}` | Public | Validate and accept a single-use user invitation |
 | `POST` | `/api/{api_version}/orgs/invite/accept/{token}` | Authenticated | Accept an organization invitation |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/server/{admin_path}/users/invites[/{id}]` | Server Admin | Manage single-use user invitations |
+| `GET`, `POST` | `/api/{api_version}/server/{admin_path}/moderation/orgs` | Server Admin, when organizations are enabled | List organizations or create an organization for an existing active regular user |
+| `GET`, `DELETE` | `/api/{api_version}/server/{admin_path}/moderation/orgs/{slug}` | Server Admin, when organizations are enabled | Read details or schedule organization deletion with typed slug confirmation and a reason |
+| `POST` | `/api/{api_version}/server/{admin_path}/moderation/orgs/{slug}/disable` | Server Admin, when organizations are enabled | Disable organization access and writes |
+| `POST` | `/api/{api_version}/server/{admin_path}/moderation/orgs/{slug}/enable` | Server Admin, when organizations are enabled | Re-enable an organization |
+| `GET`, `POST`, `DELETE` | `/api/{api_version}/server/{admin_path}/moderation/orgs/invites[/{invite_id}]` | Server Admin, invite creation mode | List, issue, or revoke organization creation codes |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/users/domains[/{domain}]` | Authenticated | Manage user custom domains |
 | `POST` | `/api/{api_version}/users/domains/{domain}/verify` | Authenticated | Verify a user custom domain |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
@@ -211,6 +222,33 @@ deletion requires the exact domain name. User consent history and preferences
 are available at `/users/consents`; its no-JavaScript form appends both optional
 category choices, while the API accepts partial updates. Essential cookies are
 always enabled and cannot be changed through the account consent API.
+
+When PART 35 is enabled, Server Admin organization moderation is available at
+`/server/{admin_path}/moderation/orgs`; its API mirror is
+`/api/{api_version}/server/{admin_path}/moderation/orgs`. The list accepts an
+opaque `cursor`, `limit` (default 50, maximum 100), `status` (`active`,
+`disabled`, or `deleted`), and case-insensitive slug/name prefix `q`. It returns
+organization summaries and `next_cursor`, never member emails or private
+profile fields. Detail adds description, owner ID, and update time without a
+member listing. Server Admins can create an organization for an active regular
+user, disable or enable an organization, and schedule deletion with
+`{ "confirm": true, "slug": "{slug}", "reason": "…" }`; deletion blocks
+access immediately and schedules permanent removal after 30 days. Admins
+cannot manage organization members or roles.
+
+Organization creation codes are available only in `invite` creation mode.
+Creating one returns its `ocr_` code once; only its SHA-256 hash is stored.
+Listing codes never returns the code, and revocation keeps the record while
+making it unusable. A user redeems a code with `creation_code` when creating
+an organization. Invalid, expired, used, and revoked codes all return the same
+forbidden response.
+
+Organization security list APIs return the list in top-level `data` and
+pagination alongside it: `{ "page", "per_page", "total", "total_pages" }`.
+Session and audit lists default to page 1 and 25 rows, with a maximum of 100.
+Audit exports accept JSON, CSV, or PDF and run asynchronously; only the
+requester or an organization owner can download the ready file, which is
+retained for seven days. Organization audit retention updates are owner-only.
 
 Passkey challenges are bound server-side to the authenticated user, configured
 public origin, and RP ID. They are single-use and expire after five minutes.
