@@ -546,6 +546,8 @@ single API route paired with that page or action.
 | GET | /server/auth/username/forgot | Page: Request a username reminder | Public | Request a reminder sent only to a verified email address on an eligible account. | — | N/A |
 | POST | /server/auth/username/forgot | Form action: Request a username reminder | Public | Send the same confirmation for eligible and unknown email addresses. | csrf_token, email | POST /api/{api_version}/server/auth/username/forgot |
 | GET | /server/auth/2fa | Page: Complete second-factor sign-in | Public partial session | Complete the pending second-factor check created by password sign-in. | — | N/A |
+| GET | /orgs/invite/accept/{token} | Page: Review an organization invitation | Signed-in invited account | Confirm the invited organization and role before accepting; invalid or expired tokens show a generic not-found page. | — | N/A |
+| POST | /orgs/invite/accept/{token} | Form action: Accept an organization invitation | Signed-in invited account | Consume the invitation and create membership after verifying the account email matches the invitation. | csrf_token | POST /api/{api_version}/orgs/invite/accept/{token} |
 | POST | /server/auth/2fa | Form action: Verify the sign-in code | Public partial session | Complete TOTP sign-in and issue the appropriate account session. | code, csrf_token | POST /api/{api_version}/server/auth/2fa |
 | POST | /server/auth/recovery/use | Form action: Use a recovery key during sign-in | Public partial session | Consume one recovery key and complete sign-in. | csrf_token, recovery_key | POST /api/{api_version}/server/auth/recovery/use |
 | POST | /server/auth/passkey/challenge | Passkey sign-in action | Public or public partial session | Start a passkey sign-in or second-factor challenge; the WebAuthn browser capability requires JavaScript. | — (X-CSRF-Token header) | POST /api/{api_version}/server/auth/passkey/challenge |
@@ -805,7 +807,7 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/server/auth/verify` | POST | Public verification token | - | Verify an email address | Verification token → public user | — |
 | `/api/{api_version}/server/auth/activate/{token}` | GET | Public activation token | - | Validate a direct-user activation link without consuming it | Token → validity result | — |
 | `/api/{api_version}/server/auth/activate/{token}` | POST | Public activation token | - | Set the initial password and activate a direct-created account | Token and password → activation result | — |
-| `/api/{api_version}/server/auth/invite/accept` | POST | Public invitation token | - | Accept an organization invitation | Invitation token and account details → user and membership | — |
+| `/api/{api_version}/orgs/invite/accept/{token}` | POST | Authenticated invited account | - | Accept an organization invitation | Invitation token in path → membership for the signed-in user whose verified email matches | — |
 | `/api/{api_version}/server/administration/users` | POST | Server Admin | - | Create a pending user and issue a one-use activation link | Username, email, optional role → pending account and delivery result | — |
 | `/api/{api_version}/users` | GET | Authenticated | - | Read current account | Empty body → public user | - (Authenticated) |
 | `/api/{api_version}/users` | PATCH | Authenticated | - | Update current account | Profile fields → updated public user | — |
