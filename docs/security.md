@@ -7,6 +7,28 @@ trusted-proxy handling. Forwarded headers are only accepted from configured
 trusted proxies; untrusted forwarded headers are removed before handlers
 run. HSTS and HTTPS redirects are disabled for Tor and I2P requests.
 
+## Request and file paths
+
+Repeated slashes in request paths are collapsed before redirects and route
+lookup. The request-path middleware rejects any `..` substring and encoded
+dot traversal, including repeatedly encoded dots, with a localized `400`
+before authentication and routing. It then cleans the path and preserves a
+trailing slash. This traversal check is separate from identifier and resource
+name validation.
+
+Configured identifiers and URL prefixes use lowercase ASCII letters, digits,
+hyphens, and underscores. Each segment is limited to 64 bytes and the whole
+path to 2,048 bytes; any `..` substring is rejected. The admin path has its
+own stricter `[a-z0-9-]` rule and excludes underscores. Resource names preserve case and
+allow dots, underscores, and hyphens, but each segment must start with an
+ASCII letter or digit and is limited to 255 bytes. Resource paths are limited
+to 2,048 bytes; backslashes, `.` and `..` segments, hidden-file names, and
+characters outside that set are rejected. Accepted resource paths are joined
+beneath their configured base directory. Filesystem directory flags use
+separate validation: absolute paths are preserved, relative paths resolve
+from the process working directory, and control characters and `..` segments
+are rejected.
+
 The Content Security Policy keeps scripts same-origin and adds resolved CORS
 origins to `connect-src`. The default `web.cors: "*"` allows every origin
 without credentials and does not consult `DOMAIN` or trusted-proxy-learned
@@ -51,6 +73,19 @@ CORS.
   until the new password passes the current policy and history checks.
 - The server creates and persists installation, cookie-signing, and CSRF
   secrets. Encrypted application secrets use AES-256-GCM.
+
+Once a primary Server Admin exists, the shared `/server/auth/login` page shows
+a separate password-type field for `server.token`; before then it is hidden.
+Submit only that field, by CSRF-protected POST over HTTPS. The operator-token
+field cannot be submitted together with account credentials or a TOTP code.
+The form clears the field after the response and never stores the raw token in
+browser storage. A valid token authenticates as the primary Server Admin and
+creates a persistent server-side admin session. If that admin has TOTP
+enabled, the login flow requires the second factor before issuing the full
+session. The session records `auth_method=server_token`, remains separate from
+the operator token, and expires according to the configured admin-session
+schedule. Page loads reuse the session and never resubmit or regenerate the
+operator token.
 
 ## Debug endpoints
 

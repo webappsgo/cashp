@@ -129,7 +129,7 @@ also enforce the role shown by the organization membership policy.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| `POST` | `/api/{api_version}/server/auth/register` | Public | Register an account |
+| `POST` | `/api/{api_version}/server/auth/register` | Public | Register an account; returns only `status: active` or `status: pending_verification` |
 | `GET` | `/api/{api_version}/server/auth/check-name` | Public | Check username availability |
 | `POST` | `/api/{api_version}/server/auth/login` | Public | Authenticate an admin or user; returns a 24-hour bearer token or a five-minute partial token when MFA is required |
 | `POST` | `/api/{api_version}/server/auth/2fa` | Public partial session | Complete TOTP verification and exchange the single-use partial token for an account-scoped bearer token |
@@ -138,6 +138,7 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/server/auth/passkey/verify` | Public challenge | Verify the assertion and issue a 24-hour user bearer token |
 | `POST` | `/api/{api_version}/server/auth/logout` | Authenticated | End the current session |
 | `POST` | `/api/{api_version}/server/auth/refresh` | Authenticated cookie session | Rotate the session identifier and extend its configured lifetime; bearer tokens use token expiry instead |
+
 | `POST` | `/api/{api_version}/server/auth/password/change-required` | Restricted password-change token | Set a compliant password with `{ "new_password": "…" }`; returns `{ "changed": true }` and clears the restriction |
 | `POST` | `/api/{api_version}/server/auth/password/forgot` | Public | Request password recovery with exactly one email or username; returns the same 202 response for every identifier |
 | `POST` | `/api/{api_version}/server/auth/username/forgot` | Public | Request a username reminder; only verified accounts receive email and the response never confirms account existence |
@@ -179,6 +180,9 @@ also enforce the role shown by the organization membership policy.
 | `DELETE` | `/api/{api_version}/users/security/passkeys/{passkey_id}` | Authenticated | Revoke an owned passkey after `current_password`; unknown or unowned IDs return `404` |
 | `GET`, `POST` | `/api/{api_version}/orgs` | Authenticated | List or create organizations |
 | `GET`, `PATCH`, `DELETE` | `/api/{api_version}/orgs/{slug}` | Membership / role checked | Read, update, or delete an organization |
+| `GET`, `PATCH` | `/api/{api_version}/orgs/{slug}/settings` | Organization owner or admin | Read or update organization profile and member defaults |
+| `GET`, `PUT` | `/api/{api_version}/orgs/{slug}/email` | Organization owner or admin | Read organization email state, request verification, or remove the address |
+| `GET`, `PUT` | `/api/{api_version}/orgs/{slug}/email/preferences` | Organization owner or admin | Read or replace organization notification preferences |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/{api_version}/orgs/{slug}/members[/{id}]` | Membership / admin role | Manage organization members |
 | `POST` | `/api/{api_version}/orgs/{slug}/transfer` | Owner | Transfer organization ownership |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/invites[/{id}]` | Organization admin | Manage organization invitations |
@@ -201,6 +205,16 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/users/domains/{domain}/verify` | Authenticated | Verify a user custom domain |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | Organization admin | Verify an organization custom domain |
+
+Registration returns `201` with only `status: pending_verification` when email
+verification is enabled, SMTP works, and an absolute public origin resolves;
+otherwise SMTP downtime makes the address auto-verified and the account active.
+If verification would be sent but no absolute origin resolves, registration
+returns `503` without creating an account. Taken usernames and email addresses
+never return `409`: while verification is in effect they receive the same
+pending response and timing as a new registration, with no account created or
+message sent; otherwise they receive `422` with `Unable to complete
+registration.`
 
 Token creation returns the plaintext once. Token-list responses omit it and
 include `token_prefix`, `token_last4`, and `masked`; the masked value contains
@@ -242,6 +256,22 @@ Listing codes never returns the code, and revocation keeps the record while
 making it unusable. A user redeems a code with `creation_code` when creating
 an organization. Invalid, expired, used, and revoked codes all return the same
 forbidden response.
+
+Organization settings return `general`, `members`, and `your_permissions`.
+`PATCH /api/{api_version}/orgs/{slug}/settings` accepts partial profile
+fields (`name`, `description`, `website`, `location`, and `visibility`) and
+member settings (`default_member_role`, `require_2fa`, and `allow_invites`).
+Enabling the
+two-factor requirement needs the owner to have a verified TOTP factor or an
+active passkey. Organization email updates accept `{ "email": "…" }` and
+return `202` while verification is pending; `{ "email": null }` removes the
+address and returns `200`. Verification links are one-time and expire after
+the configured email-verification lifetime. Notification-preference `PUT`
+requires every preference boolean, rejects unknown fields, and returns the
+saved object. Security alerts are always enabled and cannot be submitted as a
+preference. An organization admin with invitations disabled receives
+`403 INVITES_DISABLED`; invitation creation requires working SMTP and does not
+return the token.
 
 Organization security list APIs return the list in top-level `data` and
 pagination alongside it: `{ "page", "per_page", "total", "total_pages" }`.
@@ -311,10 +341,26 @@ Sensitive privacy requests first consume the proof from `/users/reauthenticate`.
 For a passkey second factor, call `/users/reauthenticate/passkey/challenge` and
 submit its `challenge_id` with the WebAuthn assertion object as
 `second_factor.proof`; a passkey challenge is also single-use and expires after
-five minutes. Export and deletion requests return `202`. Deletion includes a
-status capability once; keep it private because it is required to retrieve the
-terminal result after the account is removed. The capability is never accepted
-in a URL.
+five minutes. Export and deletion requests return `202`. A format 1 export
+contains the caller's profile, consent history, account and display
+preferences, domains, organization memberships, usage summaries, notifications,
+and registered support records. It omits credentials, token material, internal
+support notes, and the internal stored names of attachment files; attachment
+contents are base64-encoded. Deletion includes a status capability once; keep
+it private because it is required to retrieve the terminal result after the
+account is removed. The capability is never accepted in a URL. A deletion
+request reaches `completed` only after registered
+users.db, server.db, export-file, and support-attachment cleanup has drained;
+bounded cleanup failure produces a terminal `failed` state.
+
+The organization dashboard shows recent audit activity with localized event
+labels and omits event details. Organization notification emails require
+working SMTP and a verified organization address or the owner's account
+address. If SMTP is unavailable, the activity remains visible on the dashboard
+without sending email. The optional weekly digest is off by default; when
+enabled, the Monday `security_cleanup` run sends the previous seven days of
+activity as counts only. Organization billing emails follow the `notify_billing`
+preference when IDEA.md defines organization billing.
 
 ## Server administration routes
 

@@ -31,6 +31,12 @@ CasHp builds three binaries: `cashp` (server), `cashp-cli` (client), and
 | `--maintenance CMD` | Run a maintenance operation |
 | `--maintenance setup-token` | Rotate the pending first-run setup token (root and interactive stdin/stdout TTY required) |
 | `--maintenance token` | Show the operator token as `adm_...` plus its last four characters |
+| `--maintenance config show` | Print merged configuration values and the source layer for each key; secret values are masked |
+| `--maintenance scheduler list` | Print task state as JSON from the existing database |
+| `--maintenance scheduler show <id>` | Print one task's state as JSON |
+| `--maintenance scheduler history <id>` | Print up to 100 newest runs as JSON |
+| `--maintenance security export TRACKING_ID [--output FILE]` | Export the encrypted maintainer notification for a report; requires `server.token` or root |
+| `--maintenance secret rotate {installation_secret\|encryption_key}` | Rotate one supported root secret; requires `server.token` or root, a reason, and typed confirmation |
 | `--update [CMD]` | Check for or apply a server update |
 
 Use `cashp --service --help` to inspect the service manager and available
@@ -64,6 +70,30 @@ It does not reset configuration or database state.
 `cashp --maintenance token` displays only the masked operator token. It never
 prints the full credential; use the owner-only `secrets.yml` file to retrieve
 the token when its raw value is needed.
+
+`cashp --maintenance config show` reads the effective configuration without
+creating, migrating, or repairing configuration files. Each key includes its
+winning source (`server.yml`, a drop-in, `secrets.yml`, environment, flag, or
+default); credential values and database/cache URLs are masked.
+
+The scheduler maintenance commands are read-only and do not initialize the
+database or create a missing SQLite file. They use the existing scheduler
+tables and print machine-readable JSON; error text is sanitized before it is
+included in task details or history.
+
+`cashp --maintenance security export TRACKING_ID` writes the report's encrypted
+maintainer notification to `TRACKING_ID.asc` in the current directory with
+mode `0600`. Use `--output FILE` to choose a path or `--output -` to write the
+unchanged encrypted message to stdout. The command never decrypts the report;
+it logs only the tracking ID. Non-root operators enter `server.token` at the
+interactive prompt, never as a command-line argument or environment variable.
+
+`cashp --maintenance secret rotate installation_secret --reason "..."` and
+`cashp --maintenance secret rotate encryption_key --reason "..."` require a
+10–500 character reason and typed confirmation of the secret name. A
+non-root operator enters `server.token` at an interactive prompt. Rotation is
+refused when cluster safety checks fail; encryption-key rotation is also
+refused in Cluster Mode until the key-transport contract can be completed.
 
 Without overrides, the server reads `server.yml` from the resolved config
 directory. See [Configuration](configuration.md) for directory precedence and

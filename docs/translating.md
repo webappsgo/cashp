@@ -34,10 +34,12 @@ negotiation, formatting, plural handling, accessibility helpers, and template
 functions. The HTTP server resolves `?lang=`, the language cookie, and
 `Accept-Language`, and public pages emit the selected `lang` and `dir` metadata.
 Application translation coverage is still incomplete: some web templates
-contain English literals. The CLI and agent use shared catalogs for selected
-help and output strings; other human-readable output remains untranslated.
-The locale foundation does not make other application strings translated
-automatically.
+contain English literals. The `cashp-cli` and `cashp-agent` resolve a language
+for command output and use shared catalogs for their help, status, prompts,
+connection messages, version labels, and mapped user-facing errors. Service
+manager and lower-level operating-system diagnostics can still contain source
+language text. The locale foundation does not translate application strings
+automatically; add catalog lookups at each user-facing output site.
 
 No individual translator names are recorded in the current locale metadata.
 The repository therefore credits zero named translators across eight locale
@@ -102,6 +104,8 @@ merge.
 |---|---|
 | account | Use the term for a user account; do not confuse it with an organization. |
 | API token | Keep the technical meaning distinct from a session cookie. |
+| organization | Use the product's group/team term; do not imply a legal corporation unless the text says so. |
+| owner | In organization contexts, the member with full organization control; distinguish this from a system administrator. |
 | paste | Use the action of inserting copied text, not adhesive. |
 | rotate | Use the security meaning of replacing a key or credential. |
 | revoke | Use the action of invalidating a credential or permission. |

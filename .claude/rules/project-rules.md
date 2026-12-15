@@ -11,7 +11,7 @@
 
 ## CRITICAL — ALWAYS DO
 
-- Preserve the prescribed singular Go package layout and allowed root-file list.
+- Preserve the prescribed singular Go package layout and allowed root-file list; the fixed directory exceptions are `src/paths/` and `src/server/metrics/`.
 - Keep `AGENTS.md` a real-file copy of the root `CLAUDE.md` loader.
 - Keep only user/operator-facing project intent in `IDEA.md`; technical overrides belong in `SPEC.md`.
 - Keep runtime files under the OS-specific config, data, log, cache, and temp paths.

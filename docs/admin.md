@@ -113,6 +113,10 @@ links to breach records. It does not expose export contents, capability hashes,
 or filesystem paths. A standard change updates the configuration file that
 supplies that setting and records an audit event; the API exposes the same
 states at `/api/{api_version}/server/{admin_path}/compliance/standards`.
+Deletion requests remain `processing` until the users.db transaction,
+registered server.db cleanup, and queued export or attachment file cleanup
+finish. Cleanup retries are bounded; a failed cleanup remains visible as a
+failed request with a stable error code.
 The Reports section queues an immutable compliance snapshot. It shows the
 queued or processing state and provides a download link when generation is
 complete; the snapshot contains the evaluated standards, scores, controls,
@@ -175,11 +179,14 @@ signed-in administrator.
 
 Privacy and consent settings have a dedicated page at
 `/server/{admin_path}/privacy`. It edits the consent notice, policy link and
-version, button labels and position, cookie-category descriptions and offered
-state, data-sale disclosure, sharing conditions, retention text and choices,
-and third-party service disclosures. Saves are validated server-side, written
-to `server.yml`, applied to the running public pages immediately, and recorded
-in the audit log. A banner preview uses the current saved settings.
+version, button labels and position, which cookie categories are offered,
+data-sale disclosure, sharing conditions, retention text and choices, the
+operator-authored privacy extension, and third-party service disclosures.
+Cookie-category descriptions come from translated locale catalogs and are
+not editable. Saves are validated server-side, written to the effective
+supplying configuration file or the applicable configuration database,
+applied to public pages immediately, and recorded in the audit log. A banner
+preview uses the current saved settings.
 
 Analytics providers are configured separately at
 `/server/{admin_path}/tracking`. The page validates the provider ID and URL,

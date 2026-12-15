@@ -129,7 +129,13 @@ provider or authorization server.
 ## Metrics, GeoIP, and updates
 
 Metrics handlers are mounted when `metrics.enabled` is true. Their
-paths, authentication, and metric families follow `metrics` settings.
+paths, authentication, and metric families follow `metrics` settings. The
+Prometheus service exports `cashp_db_busy_total` and
+`cashp_db_write_wait_seconds` for SQLite write contention; the wait histogram
+uses seconds and has no labels. The busy counter increments only when a
+SQLite busy or locked failure is retried. Writes waiting longer than one
+second also emit a `db.busy` warning with the wait duration and caller, never
+SQL text or parameters.
 GeoIP is always active and opens any available databases from
 `{data_dir}/security/geoip`. The built-in scheduler downloads and validates
 the ASN, country, and IPv4/IPv6 city databases from the ip-location-db GitHub

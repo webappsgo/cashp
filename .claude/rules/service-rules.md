@@ -17,7 +17,7 @@
 
 ## Key rules
 
-- Prefer the detected elevation methods in the exact order specified in PART 23; use terminal-based `su` only after the documented consent flow.
+- Prefer the detected elevation methods in the exact order specified in PART 24; use terminal-based `su` only after the documented consent flow.
 - Service configuration and lifecycle behavior must be covered on supported platforms.
 
 For complete details, see AI.md PART 24, 25.

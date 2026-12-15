@@ -59,9 +59,11 @@ administrator setup token. Redeem it at the setup
 URL shown in startup output. See [installation](docs/installation.md) and
 [configuration](docs/configuration.md).
 
-For a container image, use `make docker`. Persistent application data belongs
-in the configured data and backup directories; see the installation guide
-before deploying.
+For a container image, use `make docker`. The target verifies the required
+runtime commands and waits for healthy Tor status; it reports a skip when
+outbound network access is unavailable unless `REQUIRE_OVERLAY=1` is set.
+Persistent application data belongs in the configured data and backup
+directories; see the installation guide before deploying.
 
 ## Client
 
@@ -95,6 +97,21 @@ reference](docs/api.md).
 - [Translation and accessibility](docs/translating.md)
 - [Development](docs/development.md)
 
+## Disclaimer
+
+This software is provided "as is" without warranty of any kind. Review and
+test it for your environment before production use. The authors are not
+responsible for damage, data loss, or operational issues resulting from its
+use. The software is not legal, financial, medical, or other professional
+advice. Third-party services remain subject to their own terms, and no
+software can be guaranteed free of security vulnerabilities. By using CasHp,
+you acknowledge these limitations.
+
+## License
+
+CasHp is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for the
+full text.
+
 ## Development
 
 Run the required test and binary-validation gate with:
@@ -110,8 +127,13 @@ the basic Docker binary-validation tier. `make build` creates debug binaries
 for the local platform and all eight supported platforms. Build and test
 outputs stay under `$PROJECT_TMP_DIR`, outside the checkout.
 
-To build the documentation, install `docs/requirements.txt` in a Python
-environment and run `mkdocs build --strict` from the repository root.
+Build the documentation in an ephemeral Python container with:
+
+```sh
+docker run --rm --name cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n') \
+  -v "$PWD:/workspace" -w /workspace python:3.12-alpine \
+  sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs build --strict --site-dir /tmp/cashp-site'
+```
 
 The standalone endpoint checks run against an already-running server and do
 not build or start one. They read the live OpenAPI document, enumerate public
@@ -132,7 +154,10 @@ Use `--debug` to enable Bash execution tracing and `--color auto|yes|no` to
 control colored output. `TEST_ENDPOINTS_COLOR_FLAG` sets the default color
 mode, while `NO_COLOR` disables colors when set.
 
-The browser end-to-end suite is separate and runs on demand in Docker:
+The browser end-to-end suite is separate and runs on demand in Docker.
+
+It requires Docker and OpenSSL to create a short-lived, certificate-pinned
+HTTPS test server.
 
 ```sh
 ./tests/e2e.sh
@@ -140,18 +165,3 @@ The browser end-to-end suite is separate and runs on demand in Docker:
 
 See the [development guide](docs/development.md) for build, verification, and
 contribution instructions.
-
-## Disclaimer
-
-This software is provided "as is" without warranty of any kind. Review and
-test it for your environment before production use. The authors are not
-responsible for damage, data loss, or operational issues resulting from its
-use. The software is not legal, financial, medical, or other professional
-advice. Third-party services remain subject to their own terms, and no
-software can be guaranteed free of security vulnerabilities. By using CasHp,
-you acknowledge these limitations.
-
-## License
-
-CasHp is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for the
-full text.

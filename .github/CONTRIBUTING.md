@@ -3,14 +3,17 @@
 ## Local setup and checks
 
 CasHp builds, tests, and lints Go code in Docker using `casjaysdev/go:latest`;
-GNU Make and Docker are required. `make docs` builds the documentation in a
-Python container using `docs/requirements.txt`.
+GNU Make and Docker are required. `make test` runs the lint, vulnerability,
+unit, coverage, and basic binary checks. The documentation build uses an
+ephemeral Python container.
 
 ```sh
-make build
 make test
-make lint
-make docs
+make build
+make docker
+docker run --rm --name cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n') \
+  -v "$PWD:/workspace" -w /workspace python:3.12-alpine \
+  sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs build --strict --site-dir /tmp/cashp-site'
 ```
 
 See the [development guide](../docs/development.md) for the repository layout,

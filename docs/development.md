@@ -168,8 +168,11 @@ different running server.
 `tests/e2e.sh` runs the SSR, no-JavaScript, and full-browser tiers through a
 Chromium sidecar. It uses the same project-scoped Go caches as the Make targets,
 stores browser artifacts under `$PROJECT_TMP_DIR/runs/`, and mounts the source
-checkout read-only. `PROJECT_TMP_DIR`, `GO_CACHE`, and `GO_BUILD` can override
-those paths. The script removes its sidecar, network, runner, and temporary
+checkout read-only. Docker and OpenSSL are required. OpenSSL creates a
+short-lived certificate in the private run directory, and Chromium pins that
+certificate's public key for the HTTPS service-worker checks.
+`PROJECT_TMP_DIR`, `GO_CACHE`, and `GO_BUILD` can override those paths. The
+script removes its sidecar, network, runner, and temporary
 artifacts when the run ends; use `--keep-artifacts` to retain failure artifacts.
 Use `--debug` or `DEBUG=true` for sanitized progress diagnostics.
 
@@ -185,8 +188,19 @@ Never skip tests to save time. `make test` must pass before every commit.
 via buildx. It is a multi-stage build, so Go compilation happens inside the
 image build — no pre-built binaries are needed.
 
-The target builds locally and does **not** push. Publishing to a registry is
-CI/CD's job, not a developer's laptop's.
+The target builds locally and does **not** push. It checks that the image
+contains `bash`, `curl`, `tor`, `i2pd`, and `tini`, starts it, and waits up to
+180 seconds for `features.tor.status` to become `healthy` in the JSON health
+response. The checker removes its temporary container when it exits.
+
+The checker probes outbound access from the container. When there is no
+outbound network and Tor remains `starting` or `unavailable`, it prints
+`SKIP: no outbound network` and succeeds. Set `REQUIRE_OVERLAY=1` to require
+healthy Tor status even without outbound access; release image workflows use
+this setting. A Tor `error`, missing runtime command, or unexpected health
+status fails the check.
+
+Publishing to a registry is CI/CD's job, not a developer's laptop's.
 
 ## CI/CD
 
@@ -200,14 +214,18 @@ must preserve the same required checks across providers.
 Documentation is MkDocs with the Material theme, and it lives entirely in
 `docs/` with `mkdocs.yml` at the repository root.
 
+Run the local documentation server in an ephemeral container, then open
+<http://127.0.0.1:8000>:
+
 ```bash
-pip install -r docs/requirements.txt
-mkdocs serve
+docker run --rm --name cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n') \
+  -p 127.0.0.1:8000:8000 -v "$PWD:/workspace" -w /workspace \
+  python:3.12-alpine sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs serve --dev-addr 0.0.0.0:8000'
 ```
 
-Then open <http://127.0.0.1:8000>. `mkdocs build --strict` is what the docs
-build must pass — a broken internal link or a page missing from the nav is an
-error, not a warning.
+The documentation gate runs `mkdocs build --strict`; a broken internal link
+or a page missing from the navigation is an error, not a warning. Keep generated
+site output inside the ephemeral container.
 
 When you change behavior, change the docs in the same commit. Documentation
 accuracy is a hard rule here: every command, flag, path, port, environment
