@@ -37,7 +37,9 @@ return to the remote. A first start with the remote unavailable serves a
 maintenance response and retries until the remote can initialize the schema
 and mirror. Mirrored `app_secrets` values are encrypted with
 `security.encryption_key`; secret rotation is refused while degraded.
-The mirror is not a backup and is rebuilt from the remote after recovery.
+The mirror is not a backup. After journal replay, recovery performs a full
+sync from the remote; the mirror is never deleted while its journal is
+non-empty.
 
 For multiple server nodes, configure a shared remote PostgreSQL,
 MySQL/MariaDB, or MSSQL primary and a shared Valkey/Redis instance. Both are

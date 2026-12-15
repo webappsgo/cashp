@@ -1023,7 +1023,7 @@ debug mode is producing them.
 
 | Key | Type | Default | Meaning | Reload |
 |---|---|---|---|---|
-| `cli.binary_download.dir` | path | `{data_dir}/cli` | Directory holding the release files the server distributes (a directory: a change needs a restart) | Live |
+| `cli.binary_download.dir` | path | `{data_dir}/cli` | Directory holding the release files the server distributes; changing this path needs a restart, while changes to files inside it are detected live | Restart server |
 | `cli.binary_download.require_auth` | boolean | `false` | `true`: the CLI binary download needs an `Authorization: Bearer` token; `false`: it is public | Live |
 
 #### `update.*`: Updates

@@ -10,7 +10,7 @@ honor the configured base path where one is set.
 
 | Page | Path | Purpose |
 |---|---|---|
-| Home | `/` | Instance landing page and links to enabled services |
+| Home | `/` | Application name, branding tagline, sign-in action, and About and Help links |
 | About | `/server/about` | Instance and operator information |
 | Privacy | `/server/privacy` | Privacy practices, cookie controls, and applicable privacy choices |
 | Data protection contact | `/server/dpo` | Data protection officer contact information when configured |

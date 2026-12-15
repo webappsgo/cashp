@@ -40,7 +40,14 @@ CORS.
 ## Credentials and sessions
 
 - New account and administrator passwords are stored as Argon2id hashes.
-- Random API tokens are shown at creation and stored as SHA-256 hashes.
+- Random API tokens are shown once at creation or rotation and stored as
+  SHA-256 hashes. User and organization token lists expose metadata only;
+  rotation replaces the existing token value while preserving its policy,
+  and the previous value stops working immediately. The browser receives a
+  newly created or rotated value through a short-lived, owner-bound, one-use
+  disclosure and the response is not cacheable. Revoke forms are CSRF
+  protected and require no confirmation field; a revoked token stops working
+  immediately.
 - Session cookies are `HttpOnly`; admin cookies use `SameSite=Strict`.
   User sessions default to seven days and administrator sessions to 30 days.
 - Frontend state-changing forms use the `csrf_token` double-submit cookie and

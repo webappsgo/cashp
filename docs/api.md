@@ -168,7 +168,8 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/users/data/delete/{request_id}/cancel` | Authenticated | Cancel the caller's queued deletion after fresh reauthentication |
 | `POST` | `/api/{api_version}/users/password` | Authenticated | Change the current password |
 | `GET`, `DELETE` | `/api/{api_version}/users/sessions[/{id}]` | Authenticated | List and revoke sessions |
-| `GET`, `POST`, `DELETE` | `/api/{api_version}/users/tokens[/{id}]` | Authenticated | Manage personal API tokens |
+| `GET`, `POST`, `DELETE` | `/api/{api_version}/users/tokens[/{id}]` | Authenticated | List, create, or revoke personal API tokens |
+| `POST` | `/api/{api_version}/users/tokens/{token_id}/rotate` | Authenticated owner | Replace a token in place, preserving its ID, name, scope, and expiry; the new plaintext is returned once |
 | `POST` | `/api/{api_version}/users/security/2fa/start` | Authenticated | Confirm the current password and start TOTP enrollment; returns the manual secret, provisioning URI, and base64 PNG `qr_code` |
 | `POST` | `/api/{api_version}/users/security/2fa/verify` | Authenticated | Verify the pending TOTP secret and return one-time recovery keys |
 | `POST` | `/api/{api_version}/users/security/recovery-keys/ack` | Authenticated | Acknowledge saved recovery keys and activate the pending TOTP or passkey |
@@ -184,9 +185,11 @@ also enforce the role shown by the organization membership policy.
 | `GET`, `PUT` | `/api/{api_version}/orgs/{slug}/email` | Organization owner or admin | Read organization email state, request verification, or remove the address |
 | `GET`, `PUT` | `/api/{api_version}/orgs/{slug}/email/preferences` | Organization owner or admin | Read or replace organization notification preferences |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/api/{api_version}/orgs/{slug}/members[/{id}]` | Membership / admin role | Manage organization members |
+| `DELETE` | `/api/{api_version}/orgs/{slug}/members/me` | Authenticated organization member | Leave the organization; the last owner receives `409 LAST_OWNER` |
 | `POST` | `/api/{api_version}/orgs/{slug}/transfer` | Owner | Transfer organization ownership |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/invites[/{id}]` | Organization admin | Manage organization invitations |
-| `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/tokens[/{id}]` | Organization admin | Manage organization API tokens |
+| `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/tokens[/{id}]` | Organization admin | List, create, or revoke organization API tokens |
+| `POST` | `/api/{api_version}/orgs/{slug}/tokens/{token_id}/rotate` | Organization owner or admin | Replace one token; preserve its name, scopes, and expiry policy, and return the new plaintext once |
 | `GET` | `/api/{api_version}/orgs/{slug}/security/sessions` | Organization owner or admin | List active member sessions with `page` and `per_page` pagination |
 | `DELETE` | `/api/{api_version}/orgs/{slug}/security/sessions/{session_id}` | Organization owner or admin | Revoke an opaque session ID; an admin cannot revoke an owner's session |
 | `GET` | `/api/{api_version}/orgs/{slug}/security/audit` | Organization owner or admin | List filtered, paginated organization audit events |

@@ -78,6 +78,17 @@ moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
 
+The Security page shows the operator token masked and offers explicit
+regeneration. Regeneration reauthenticates with the current session method,
+requires the configured second factor, revokes sessions authenticated with the
+previous operator token, and displays the replacement once. The
+`/server/{admin_path}/security/encryption` page shows the encryption-key
+version and last rotation. Its rotation form, and the installation-secret
+rotation form on the Security Keypair page, require the administrator password,
+the exact word `ROTATE`, a 10–500 character reason, and a second factor when
+enabled. Both use the shared rotation service and record the actor and reason
+in the audit history.
+
 The User Invites page at `/server/{admin_path}/users/invites` creates a
 single-use invite bound to an administrator-selected username and role, and
 keeps the invite code visible for one page load. Its matching API supports

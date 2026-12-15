@@ -53,10 +53,12 @@ make build
 Build outputs stay outside the checkout under `$PROJECT_TMP_DIR/go/bin`; by
 default, `$PROJECT_TMP_DIR` is `${TMPDIR:-$HOME/.local/tmp}/webappsgo/cashp`.
 Use a published image or a release binary for deployment. The server creates
-its default `server.yml` on first run, selects and persists an available port
-in the configured range when no port is set, and prints a one-time
-administrator setup token. Redeem it at the setup
-URL shown in startup output. See [installation](docs/installation.md) and
+its default `server.yml` on first run and selects and persists an available
+port in the configured range when no port is set. It discloses the one-time
+administrator setup token only on an interactive operator TTY. If no secure
+TTY is available, root can rotate the pending token with
+`cashp --maintenance setup-token` from an interactive TTY. Redeem it at the
+setup URL shown in startup output. See [installation](docs/installation.md) and
 [configuration](docs/configuration.md).
 
 For a container image, use `make docker`. The target verifies the required

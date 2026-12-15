@@ -714,8 +714,9 @@ single API route paired with that page or action.
 | POST | /users/account/email/resend | Resend verification email | User session | Resend the signed-in user's email verification message. | csrf_token | N/A |
 | POST | /users/account/sessions/{id}/revoke | Revoke session | User session | Revoke one session belonging to the signed-in user. | confirm, csrf_token | DELETE /api/{api_version}/users/sessions/{id} |
 | POST | /users/account/sessions/revoke-all | Revoke other sessions | User session | Revoke the signed-in user's other sessions. | confirm, csrf_token | DELETE /api/{api_version}/users/sessions |
-| POST | /users/account/tokens | Create API token | User session | Create a personal API token. | csrf_token, expires_in_days, name, scopes | POST /api/{api_version}/users/tokens |
-| POST | /users/account/tokens/{id}/revoke | Revoke API token | User session | Revoke one personal API token. | confirm, csrf_token | DELETE /api/{api_version}/users/tokens/{id} |
+| POST | /users/tokens | Create API token | User session | Create a personal API token and show its secret once. | csrf_token, expires_in_days, name, scopes | POST /api/{api_version}/users/tokens |
+| POST | /users/tokens/{token_id}/delete | Revoke API token | User session | Revoke one personal API token. | csrf_token | DELETE /api/{api_version}/users/tokens/{id} |
+| POST | /users/tokens/{token_id}/rotate | Rotate API token | User session | Replace a personal token secret and show it once. | csrf_token | POST /api/{api_version}/users/tokens/{id}/rotate |
 | GET | /users/security | Security settings | User session | Render two-factor authentication and passkey settings. | — | N/A |
 | POST | /users/security/2fa/start | Start two-factor setup | User session | Begin authenticator enrollment after password confirmation. | csrf_token, current_password | POST /api/{api_version}/users/security/2fa/start |
 | POST | /users/security/2fa/verify | Verify two-factor setup | User session | Complete authenticator enrollment. | code, csrf_token | POST /api/{api_version}/users/security/2fa/verify |
