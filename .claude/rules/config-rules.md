@@ -18,6 +18,7 @@
 - Normalize every `DOMAIN` entry before validation and use the cleaned list for host resolution, CORS, and certificate names; `server.fqdn` is reference-only.
 - Do not read `PUBLIC_ORIGIN`; `server.public_origin` is configured in `server.yml` or its drop-ins and uses the specified no-request scheme order.
 - Refresh public IPv4 and IPv6 through the built-in scheduler using the ordered plain-HTTP lookup services; reject non-200 and invalid answers.
+- Send `maintenance.notify.on_enter` email only to `contact.admin.email` using the `maintenance_entered` template; require configured email delivery.
 
 ## Key rules
 

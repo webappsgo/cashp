@@ -15,6 +15,7 @@
 - Keep product intent in `IDEA.md` and technical exceptions in `SPEC.md`.
 - Resolve placeholders from project files and commands; preserve established names and paths.
 - Record template defects only in the designated parent `TODO.{TEMPLATE}.md` inbox.
+- Keep documentation and workflow examples free of credential-shaped values; use explicit placeholders such as `{user}:{password}`.
 
 ## Key rules
 

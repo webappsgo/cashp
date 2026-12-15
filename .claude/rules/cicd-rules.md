@@ -15,6 +15,8 @@
 - Run build, tests, lint, coverage, security, workflow-policy, and required platform checks.
 - Pin external actions/plugins as specified and verify pinned revisions.
 - Keep release artifacts, provenance, tags, and release notes consistent across providers.
+- Secret scans use event-specific ranges: PR base/head or push before/after; new branches, schedules, and manual runs scan full history. Fail on `verified` always and `unknown` only for range scans, with `.github/trufflehog-exclude.txt` passed on every provider.
+- Read `OFFICIAL_SITE` secrets through a step environment variable, validate it as a single-line HTTP(S) URL before writing the provider environment file, and pass it to linker flags as quoted shell data.
 
 ## Key rules
 

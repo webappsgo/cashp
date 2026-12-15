@@ -116,6 +116,14 @@ Profile privacy is managed at `/users/settings/privacy`; it controls profile
 visibility, public email display, organization membership display, and basic
 profile visibility inside organizations.
 
+Signed-in account and organization pages show a notification bell and avatar
+menu in the header, followed by the theme control. The notification menu lists
+recent notices, marks a notice read before opening its related page, and offers
+a mark-all-read form and the full notification center. The avatar menu links to
+the profile, settings, security, API tokens, preferences, help, and sign-out.
+Both menus use native disclosure controls and their forms work without
+JavaScript; Escape closes an open menu when JavaScript is available.
+
 The sign-in page also offers discoverable passkey login when the browser
 supports WebAuthn. Passkey assertions run through a five-minute server-stored
 challenge; password and TOTP forms remain available without JavaScript.

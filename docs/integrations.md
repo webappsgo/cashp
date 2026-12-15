@@ -1,7 +1,7 @@
 # Integrations
 
-This page describes services that are initialized by the server composition
-in `src/main.go` and integrations that can be configured at runtime.
+This page describes services initialized by the server composition in
+`src/app` and integrations that can be configured at runtime.
 
 ## Database
 
@@ -45,6 +45,27 @@ For multiple server nodes, configure a shared remote PostgreSQL,
 MySQL/MariaDB, or MSSQL primary and a shared Valkey/Redis instance. Both are
 required for cluster and HA deployments. A cache by itself does not enable
 cluster mode, and remote libSQL/Turso is limited to one server instance.
+
+## Tor and I2P overlays
+
+Tor support starts automatically when Tor is available. The Docker image
+includes Tor; native installations start the server-managed Tor process when
+the Tor binary is detected.
+`tor.use_network` controls whether application-originated requests may use Tor
+for destinations configured by the application. It does not route all server
+traffic through Tor.
+
+I2P is enabled by default in application containers and disabled by default on
+bare metal, virtual machines, and system containers. The server prefers its
+managed i2pd process and can connect to an external SAM bridge with
+`i2p.sam_address`. Its I2P identity persists across restarts. If an overlay
+provider is unavailable, the server skips that provider without disabling the
+other services.
+
+Overlay services use HTTP and do not enable HTTPS, HSTS, or HTTPS redirects.
+Set `tor.expose` or `i2p.expose` to advertise the corresponding address through
+public discovery. These settings are independent of whether the local overlay
+provider is enabled.
 
 ## TLS and certificates
 

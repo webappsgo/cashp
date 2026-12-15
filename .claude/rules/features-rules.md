@@ -15,6 +15,8 @@
 - Make scheduled work persistent, bounded, observable, and safe to retry.
 - Verify backup integrity and test restore paths; keep updates atomic and checksum-verified.
 - Keep operational features configurable and manageable through the admin interface.
+- Include `maintenance_entered`, `self_healing_exhausted`, and `maintenance_recovered` templates; the first two go only to `contact.admin.email` and need no database.
+- On Windows update rollback, record `update.rollback_started` followed by `update.rolled_back` or `update.rollback_failed`; send the `update_failed` notification once from the persisted rollback marker.
 
 ## Key rules
 
