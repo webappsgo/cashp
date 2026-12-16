@@ -189,9 +189,13 @@ are streamed, capped at 100 MiB, and recorded in the audit log. See the
 [API reference](api.md) and [security guide](security.md#log-formats-and-fail2ban)
 for the machine-readable contracts and Fail2ban integration. The settings
 API is `GET` and `PATCH /api/{api_version}/server/{admin_path}/logs/settings`;
-its partial updates use the canonical dotted `log.*` and `log.syslog.*` keys.
-`POST /api/{api_version}/server/{admin_path}/logs/test-format` renders one
-fixed sample without writing to a sink. The Fail2ban generator is
+its response contains the nested `log` settings object and `allowed_types`, and
+partial updates use the corresponding nested `log` object. `log.compress` is
+included. `POST /api/{api_version}/server/{admin_path}/logs/test-format`
+accepts `kind`, `type`, and optional `custom`, and returns those values with
+the fixed sample without writing to a sink. The Fail2ban page is
+`/server/{admin_path}/logs/security/fail2ban`; the page links to its generated
+filter and jail downloads. The API generator is
 `GET /api/{api_version}/server/{admin_path}/logs/security/fail2ban`; add
 `?part=filter` or `?part=jail` to download one generated file.
 

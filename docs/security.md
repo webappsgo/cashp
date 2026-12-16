@@ -246,11 +246,17 @@ operator's Fail2ban procedure. cashp only generates text: it does not install
 or edit Fail2ban files, reload Fail2ban, or change the firewall. The generator
 returns `409 CONFLICT` while the security log uses a different format.
 
-The admin API also supports filtered JSON and text exports, with CEF available
-for the security log. Exports accept UTC RFC 3339 `since` and `until` bounds,
-a literal `q` filter, and a maximum `limit` of 100,000 entries. They stream
-with `Cache-Control: no-store`, stop at 100 MiB, and append a `log.exported`
-audit event containing the filters and exported entry count.
+The admin API also supports filtered JSON, text, and CEF exports. CEF is
+available only for the security log while `log.security.type` is `cef`. Exports
+accept UTC RFC 3339 `since` and `until` bounds, a case-sensitive substring
+`q` filter over raw lines, and a maximum `limit` of 100,000 entries. Text and
+CEF retain each stored line; JSON is newline-delimited and wraps raw JSON
+entries under `entry`, or other stored lines under `line`, alongside the
+parsed UTC timestamp. Downloads use timestamped filenames, stream with
+`Cache-Control: no-store`, stop at 100 MiB, and append a `log.exported` audit
+event containing the filters and exported entry count. The admin page
+`/server/{admin_path}/logs/security/fail2ban` displays the generated files and
+links to their downloads; it never installs or enables them.
 
 ## Related
 
