@@ -406,6 +406,20 @@ The server settings API is restricted to Server Admin bearer tokens. Password
 and secret values are omitted from GET responses; PATCH validates each field
 against the same schema as the server-rendered settings pages.
 
+Database connection settings are write-only and apply at the next start. The
+replacement request accepts `driver`, `url`, `token`, `host`, `port`, `name`,
+`username`, `password`, and `ssl_mode`. Omitted or empty `password` and `token`
+values preserve the stored secret; `null` clears that secret. No response
+contains a password, token, or credential-bearing URL. A valid save returns
+`{ "saved": true, "restart_required": true, "driver": "…" }`. Testing the
+submitted connection does not save it; invalid settings or a failed connection
+return `422` with a generic message that does not reveal credentials.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `PUT` | `/api/{api_version}/server/{admin_path}/settings/database` | Server Admin token | Replace database connection settings; secrets are write-only and the change applies at next start |
+| `POST` | `/api/{api_version}/server/{admin_path}/settings/database/test` | Server Admin token | Test submitted connection settings without saving |
+
 Regular-user roles use the role catalog below. Role names are normalized
 lowercase slugs, and permissions may contain only `read`, `write`, `delete`,
 and `moderate`. The built-in roles cannot be renamed, edited, or deleted.

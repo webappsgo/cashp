@@ -44,13 +44,23 @@ shown once and should be treated as a secret. Set `server.fqdn` (or the
 runtime `DOMAIN` value) so the panel can build a safe `--server` URL for that
 command. Settings sections include
 branding, TLS, email, notifications, scheduler, backups, updates, maintenance,
-security, network services, moderation, invites, cluster nodes, and public page
-content. The Pages settings edit the public Help Markdown and project-specific
+security, network services, moderation, invites, cluster nodes, public page
+content, and database connection settings. The Pages settings edit the public
+Help Markdown and project-specific
 MCP guide section in `server.d/pages.yml`, and the Terms editor writes
 `branding.content.terms` to `server.d/branding.yml`. The Terms page
 can be reset to its built-in United States text. The
 running server's route list and settings schema are authoritative for the
 configured build.
+
+The Database page at `/server/{admin_path}/database` edits the next-start
+connection configuration. It shows the selected driver, accepts driver-specific
+connection fields, and uses write-only password and libSQL token inputs. A
+blank secret preserves the stored value. **Test Connection** checks the
+submitted settings without saving them; **Save** validates and writes them and
+reports that a restart is required. Saving does not migrate data or replace the
+database used by the running process. The API mirror is documented in the
+[server administration API routes](api.md#server-administration-routes).
 
 The Web settings page at `/server/{admin_path}/web` configures CORS origins
 with the canonical `web.cors` setting and controls the optional root

@@ -188,6 +188,13 @@ and optional `PORT` provide its server address; if its project-specific token
 variable is unset, `TOKEN` provides the token. Runtime environment addresses
 and tokens are never written to client or agent YAML files.
 
+`DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`,
+`DB_TOKEN`, and `DATABASE_URL` seed the database connection only on the first
+run. After that, the database page at `/server/{admin_path}/database` writes
+connection settings to their supplying configuration layer and secrets to
+`secrets.yml`; environment values do not overwrite an admin change at the next
+start. A saved connection change takes effect only after restart.
+
 All three binaries require a TTY for color or emoji output. A non-empty
 `NO_COLOR` disables both. `TERM=dumb` blocks configured color and all emojis;
 only CLI `--color=on` can restore ANSI color under `TERM=dumb` when

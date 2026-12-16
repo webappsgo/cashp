@@ -109,6 +109,9 @@ output under the TTY, `TERM`, and `NO_COLOR` rules described there.
 The client provides account and server commands plus resource command groups.
 Use `cashp-cli --help` and `cashp-cli COMMAND --help` for the available groups
 and command-specific arguments.
+When `tui.enabled` is active and the client starts without a command on an
+interactive terminal, it opens directly into the TUI without a startup banner.
+The TUI title shows the executable name, version, and effective server URL.
 
 Global options can appear before or after command words:
 
