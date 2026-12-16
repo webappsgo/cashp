@@ -186,8 +186,10 @@ receive their generated privacy-specific bodies. When an administrator
 generates a security-report PGP keypair, `/.well-known/pgp-key.asc` serves its
 public key and the security page and `security.txt` publish the encryption
 link; it returns `404` until a keypair exists. `/.well-known/change-password`
-directs signed-in users to `/users/security/password` and other visitors to
-`/server/auth/password/forgot`.
+directs a signed-in Regular User to `/users/security/password`, a signed-in
+Server Admin to their own `/server/{admin_path}/{admin_username}/profile`, and
+anonymous visitors to `/server/auth/password/forgot`. Redirect responses use
+`Cache-Control: no-store`.
 Password recovery accepts exactly one email address or username and sends a
 reset link only for an eligible account with a verified email address. Its
 202 response is identical for matching and nonmatching identifiers.
@@ -209,6 +211,46 @@ and can add a researcher-facing comment and disclosure date. The reporter is
 notified of status changes when outgoing mail is available. If the form is
 unavailable, the security page lists the configured alternate reporting
 channels.
+
+## Log formats and Fail2ban
+
+`security.log` defaults to the `fail2ban` format. The administrator can select
+the format and inspect a deterministic sample from the Logs page. The sample
+uses the documentation address `192.0.2.1`; it is never written to a log and
+does not contact a configured remote syslog sink.
+
+When `log.security.type` is `fail2ban`, the admin API can generate a filter and
+jail containing the configured `{log_dir}` and `security.log` path. Use
+`GET /api/{api_version}/server/{admin_path}/logs/security/fail2ban`; the JSON
+response contains both files, while `?part=filter` and `?part=jail` return one
+file as a download. The generated files match these rules:
+
+```ini
+[Definition]
+failregex = ^\S+ \[security\] Failed login attempt from <HOST> for user .*$
+            ^\S+ \[security\] Rate limit exceeded from <HOST>$
+```
+
+```ini
+[cashp]
+enabled  = true
+filter   = cashp
+logpath  = /var/log/webappsgo/cashp/security.log
+maxretry = 5
+```
+
+Copy the generated filter to `/etc/fail2ban/filter.d/cashp.conf` and the jail
+to `/etc/fail2ban/jail.d/cashp.local`, adjusting the log path if the server
+uses another directory. Review the rules and enable the jail through the
+operator's Fail2ban procedure. cashp only generates text: it does not install
+or edit Fail2ban files, reload Fail2ban, or change the firewall. The generator
+returns `409 CONFLICT` while the security log uses a different format.
+
+The admin API also supports filtered JSON and text exports, with CEF available
+for the security log. Exports accept UTC RFC 3339 `since` and `until` bounds,
+a literal `q` filter, and a maximum `limit` of 100,000 entries. They stream
+with `Cache-Control: no-store`, stop at 100 MiB, and append a `log.exported`
+audit event containing the filters and exported entry count.
 
 ## Related
 

@@ -312,8 +312,10 @@ The migration covers the previous `server.{section}.*` layout and renamed
 sections, including `server.logging.*` to `log.*`, scalar task schedules
 (`server.schedule.{id}`) to `scheduler.{id}.schedule`, old database and
 metrics layouts, and legacy web, privacy, branding, SEO, security-header, and
-CSRF settings. The old single Loki token becomes the push token, and a pull
-token is generated when needed. Legacy DNS-provider credentials are decrypted,
+CSRF settings. The former `scheduler.log_rotation.compress` switch becomes
+the global `log.compress` default; per-kind compression settings take
+precedence. The old single Loki token becomes the push token, and a pull token
+is generated when needed. Legacy DNS-provider credentials are decrypted,
 validated, and merged into the canonical flat credential map without writing
 plaintext to disk. Legacy installation and encryption-key rotation values are
 imported into `app_secrets` after the database schema is ready and before a
@@ -487,13 +489,14 @@ db:
 | `log.custom` | string | `""` | Format string used when a kind's `type` is `custom` | Live |
 | `log.rotate` | string | `weekly,50MB` | Rotation policy for every log: `{daily\|weekly\|monthly}[,{size}]` | Live |
 | `log.keep` | string | `none` | Rotated files kept; `none` keeps what the rotation policy leaves | Live |
+| `log.compress` | boolean | `false` | Gzip rotated log files that retention keeps; per-kind `compress` overrides this | Live |
 | `log.access.rotate` | string | `monthly` | Rotation policy of the access log, overriding `log.rotate` | Live |
 | `log.server.type` | string | `text` | Server log format | Live |
 | `log.error.type` | string | `text` | Error log format | Live |
 | `log.audit.enabled` | boolean | `true` | Write the audit log | Live |
 | `log.audit.type` | string | `json` | Audit log format | Live |
 | `log.audit.rotate` | string | `daily` | Rotation policy of the audit log | Live |
-| `log.audit.compress` | boolean | `false` | Compress rotated logs (only useful if keep > 0) | Live |
+| `log.audit.compress` | boolean | inherits `log.compress` | Override compression for rotated audit logs | Live |
 | `log.security.type` | string | `fail2ban` | Security log format | Live |
 | `log.debug.enabled` | boolean | `false` | Debug log has an enabled flag since it's for troubleshooting only | Live |
 | `log.debug.type` | string | `text` | Debug log format | Live |
@@ -983,7 +986,7 @@ debug mode is producing them.
 | Key | Type | Default | Meaning | Reload |
 |---|---|---|---|---|
 | `backup.dir` | path | `{backup_dir}` | Backup directory (`--backup`, then `BACKUP_DIR`, then this key) | Restart server |
-| `backup.encryption.enabled` | boolean | `true` | `true` exactly when a backup password is set (derived, read-only) | Live |
+| `backup.encryption.enabled` | boolean | `false` | Derived and read-only: `true` exactly when a backup password is set; backup encryption is off until an optional password is configured | Live |
 | `backup.retention.max_backups` | integer | `1` | Most backups kept (1-365) | Live |
 | `backup.retention.keep_weekly` | integer | `0` | Weekly backups kept (0-52) | Live |
 | `backup.retention.keep_monthly` | integer | `0` | Monthly backups kept (0-12) | Live |
@@ -1015,7 +1018,7 @@ debug mode is producing them.
 | `tor.enabled` | boolean | `true` | Truthy or falsy: start the hidden service when the `tor` binary exists; false never starts Tor | Live; restarts Tor child |
 | `tor.contact_email` | string | `""` | E-mail shown on Tor responses; empty = none | Live; restarts Tor child |
 | `tor.binary` | string | `""` | Path to Tor binary (auto-detected if empty) Leave empty for auto-detection (recommended) | Live; restarts Tor child |
-| `tor.expose` | boolean | `false` | Publish the `.onion` address in `/api/autodiscover` | Live; restarts Tor child |
+| `tor.expose` | boolean | `false` | Publish the `.onion` address on public discovery, health, and help/footer surfaces | Live; restarts Tor child |
 | `tor.use_network` | boolean | `false` | Send outbound requests through Tor | Live; restarts Tor child |
 | `tor.allow_user_preference` | boolean | `true` | Allow users to set their own Tor network preference | Live; restarts Tor child |
 
@@ -1024,7 +1027,7 @@ debug mode is producing them.
 | Key | Type | Default | Meaning | Reload |
 |---|---|---|---|---|
 | `i2p.enabled` | boolean | `false` | Truthy or falsy; the default is true in an application container and false elsewhere | Live |
-| `i2p.expose` | boolean | `false` | Publish the `.b32.i2p` address in `/api/autodiscover` | Live |
+| `i2p.expose` | boolean | `false` | Publish the `.b32.i2p` address on public discovery, health, and help/footer surfaces | Live |
 | `i2p.binary` | string | `""` | Path of `i2pd`; empty = detect | Live |
 | `i2p.sam_address` | string | `""` | External SAM bridge `host:port`, used only when no `i2pd` binary exists | Live |
 

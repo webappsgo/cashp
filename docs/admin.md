@@ -178,7 +178,22 @@ the [account and organization API reference](api.md#account-and-organization-rou
 The logs and audit pages use GET filters for category and search text. Filtered
 views can be bookmarked and paged while retaining their query. The results use
 a horizontally scrollable table; empty searches identify the query and link
-back to the unfiltered log view.
+back to the unfiltered log view. The same page provides no-JavaScript forms
+for the per-kind log formats, access-log custom patterns, and remote syslog
+settings. Changes are validated, written to the effective configuration and
+applied without restarting the server. The format test renders one fixed
+sample line and does not write to a log or contact a remote sink. Each log
+kind has a filtered export link; API clients can also specify `format`,
+`since`, `until`, `q`, and `limit` on the corresponding export route. Exports
+are streamed, capped at 100 MiB, and recorded in the audit log. See the
+[API reference](api.md) and [security guide](security.md#log-formats-and-fail2ban)
+for the machine-readable contracts and Fail2ban integration. The settings
+API is `GET` and `PATCH /api/{api_version}/server/{admin_path}/logs/settings`;
+its partial updates use the canonical dotted `log.*` and `log.syslog.*` keys.
+`POST /api/{api_version}/server/{admin_path}/logs/test-format` renders one
+fixed sample without writing to a sink. The Fail2ban generator is
+`GET /api/{api_version}/server/{admin_path}/logs/security/fail2ban`; add
+`?part=filter` or `?part=jail` to download one generated file.
 
 Each administrator has a private notification center at
 `/server/{admin_path}/{admin_username}/notifications` and delivery preferences

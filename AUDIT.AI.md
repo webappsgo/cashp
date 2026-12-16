@@ -1,6 +1,7 @@
 # Project Audit
 
 Started: 2026-12-04
+Last reviewed: 2026-12-16 against the current AI.md, IDEA.md, and SPEC.md.
 
 ## Pass 1: Security
 - [x] `src/guard/enumeration.go`: malformed stored password hashes returned before the dummy Argon2id verification; malformed hashes now take the decoy verification path.
@@ -22,12 +23,12 @@ Started: 2026-12-04
 - [x] `security.account_lockout.*` is documented in `docs/configuration.md`, typed and validated in `src/config`, exposed through admin settings, and enforced by the account lockout flow.
 
 ## Pass 5: Spec Compliance
-- [ ] IDEA.md now has a `### Page routes` inventory based on IDEA product scope and registered feature handlers. Verify exact page/action coverage and page-to-API pairings against the route registry; add drift tests so omissions fail validation.
-- [ ] `src/web/templates_test.go` applies shared-shell assertions only to `Renderer.PageNames()`, while feature page templates are rendered by separate packages and bypass that conformance coverage.
+- [ ] IDEA.md now has a `### Page routes` inventory, and `TestServeHTTPMountsPublicHealthAndGeneratedDocs` compares its route paths with mounted handlers. The parser requires a non-empty paired-API column but does not verify that each declared API route exists or corresponds to the page/action; add that drift check.
+- [ ] `src/web/templates_test.go` applies shared-shell assertions to `Renderer.PageNames()`; feature packages have independent shared-shell, route, and form tests, but there is no single conformance sweep across every registered public, admin, and tenant page.
 - [ ] Billing layout lacked the skip-to-navigation link required by the public page shell; the layout and navigation now expose the matching link and target. Primary agent must run billing page accessibility conformance before removing this entry after commit.
-- [ ] Hosting and managed-database tenant pages use the shared external page shell but still load `hosting.css` and `database.css`; workload and agent pages use shared shells without page-specific stylesheets. These feature pages are outside `Renderer.PageNames()` and its conformance tests. Verify each against its applicable AI.md section and extend route-level coverage before closing the broader feature-page coverage finding.
-- [ ] Feature-page form, table, link-resolution, theme, responsive, and accessibility conformance has not been verified against the full registered route inventory.
-- [ ] Auth, admin, support, billing, hosting, database, and orchestrator user-facing text remains untranslated, despite PART 31's 100% translation requirement; `docs/translating.md` accurately records the gap.
+- [ ] Hosting and managed-database tenant pages use the shared external page shell with feature stylesheets; workload and agent pages use shared styles. Their packages have selected shell, locale, route, form, and asset checks, but the full set has not been reviewed against the applicable AI.md feature and PART 16 requirements.
+- [ ] Form, table, link-resolution, theme, responsive, accessibility, and error-state conformance remains incomplete across the full registered page inventory. Existing tests cover selected paths, not every route.
+- [ ] Translation coverage is still incomplete across server and feature pages, CLI, and agent output, despite PART 31's 100% requirement. Many surfaces already use locale keys; `TODO.AI.md` and `docs/translating.md` record remaining untranslated or unreviewed output.
 - [x] New profile-token template text uses translation keys present in all eight locales.
 - [ ] Compliance control titles, remediation text, severity and breach-status labels now use translation-key families in the template; the stable-ID control/remediation keys are pending in every locale.
 - [x] Security-settings duration defaults use translated interpolation fields and locale messages in all eight locales.

@@ -41,8 +41,11 @@ CasHp builds three binaries: `cashp` (server), `cashp-cli` (client), and
 
 Use `cashp --service --help` to inspect the service manager and available
 commands. `cashp --status` reports uptime, mode, cluster and overlay-network
-state on stdout when healthy; it writes its failure reason to stderr and
-returns `1` when the local server is unhealthy or unreachable. Directory overrides reject control characters and `..` path
+state on stdout when healthy. When I2P is enabled and running, it reads the
+local `.b32.i2p` hostname file for the status output even if `i2p.expose` is
+false; public health and autodiscovery keep the address hidden in that case.
+It writes its failure reason to stderr and returns `1` when the local server
+is unhealthy or unreachable. Directory overrides reject control characters and `..` path
 segments, then create the resolved directory tree with owner or system
 permissions before server startup.
 

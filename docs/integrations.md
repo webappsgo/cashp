@@ -63,9 +63,11 @@ provider is unavailable, the server skips that provider without disabling the
 other services.
 
 Overlay services use HTTP and do not enable HTTPS, HSTS, or HTTPS redirects.
-Set `tor.expose` or `i2p.expose` to advertise the corresponding address through
-public discovery. These settings are independent of whether the local overlay
-provider is enabled.
+Set `tor.expose` or `i2p.expose` to publish the corresponding address on public
+surfaces, including discovery, health, and the help/footer links. The address
+stays hidden on those surfaces by default even when the local overlay is
+enabled. The local `cashp --status` command can still show the I2P address to
+the operator from its data file.
 
 ## TLS and certificates
 
@@ -110,9 +112,11 @@ handled by the HTTP listener. See `ssl` in
 - `/.well-known/pgp-key.asc` serves the security-report public key after an
   administrator generates a keypair; it returns 404 until then. The
   `Encryption` field in `security.txt` is present only while that key exists.
-- `/.well-known/change-password` redirects signed-in users to
-  `/users/security/password` and other visitors to
-  `/server/auth/password/forgot`.
+- `/.well-known/change-password` redirects a signed-in Regular User to
+  `/users/security/password`, a signed-in Server Admin to their own
+  `/server/{admin_path}/{admin_username}/profile`, and anonymous visitors to
+  `/server/auth/password/forgot`. Redirect responses use `Cache-Control:
+  no-store`.
 - Other unimplemented well-known paths return 404. This namespace is reserved
   for protocol endpoints and is not a static-file directory.
 - Health and readiness endpoints are listed in the [API reference](api.md).
