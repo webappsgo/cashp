@@ -372,34 +372,6 @@ run. Every key hot-reloads unless its row says otherwise; a Tor change
 restarts only the managed Tor child process. A shared Cluster Mode setting
 is written to the cluster database and the generated `server.d/cluster.yml`.
 
-**Implementation status.** This catalog is the required configuration
-contract, not a claim that every entry is accepted by the current Go config
-model. `src/config/layout.go` translates canonical top-level sections to
-runtime section names; the model still has these known coverage or shape gaps:
-
-| Canonical settings | Current model gap |
-|---|---|
-| `config.dir` | No typed field; this is consistent with PART 5, which makes it informational and never uses it to locate the config file. |
-| `data.dir`, `data.cve.source`, `data.trivy.*`; `cli.*`; `import.*`; `db.pool.*` | No corresponding typed field (the data model currently contains only `data.cve.api_key`). |
-| `web.hsts.*`, `web.csp.*`, `web.headers.*`, `web.reports.*`, `web.llms.*`, `web.csrf.*` | Missing from `WebConfig`; its current fields cover UI theme, CORS, robots, security.txt, and announcements. |
-| `security.tokens.*`, `security.mfa.*` | Missing from `SecurityConfig`. |
-| `features.custom_domains.allow_wildcard`, `reserved`, `blocked_patterns`, `verification_ttl` | Missing from `CustomDomainsConfig`; the model has the other listed custom-domain controls. |
-| `branding.logo`, `branding.favicon`; most `seo.*` keys | Logo/favicon are missing from `BrandingConfig`; `SEOConfig` currently models only `keywords`. |
-| `metrics.prometheus.token`, `metrics.grafana.token`, `metrics.loki.*` URL/auth/log fields | Metrics tokens are modeled as `metrics.auth.tokens` and Loki currently has only retention fields, so these canonical paths do not match the model. |
-| `notify.email.smtp_*`, `notify.email.from_*`, email event settings, `notify.disk_low.*`, `notify.retention_days` | The model nests SMTP and sender fields under `email.smtp` and `email.from`, and omits the listed event, disk, and retention settings. |
-| `log.syslog.*` | Typed fields, defaults, validation, and asynchronous RFC 5424 delivery are implemented. Top-level `log.custom`, `log.rotate`, and `log.keep` are also missing from the model. |
-| `user.password_reset_ttl`, `user.profile.*`, `user.preferences.use_tor_network`, `user.auth.require_2fa`, `user.auth.allow_2fa`, `user.tokens.expiration_days`, `user.roles.permissions_readonly`, and `org.tokens.*` | No matching fields in the current user and organization config structs. |
-| `contact.{role}.webhooks_{transport}` and `_secret` | The model uses a `webhooks` map rather than the canonical per-transport key fields. |
-| `scheduler.{task}.*` built-in task settings | Flat canonical task keys map to runtime task settings; only `enabled`, `schedule`, `retry_on_fail`, `retry_delay`, and `timeout` are accepted. |
-| `backup.encryption.password` | The model places `encryption_password` beside `encryption`, rather than under it. |
-| `limit.strict.*`, `limit.auth_failures.*`, `limit.file_upload.*` | The model has different auth-limit groups and has no strict or file-upload rule fields. |
-
-Other shape differences to resolve include the canonical flat privacy consent
-labels versus the model's nested policy/buttons objects and the documented
-language-map form of `branding.tagline` versus its string field. Do not use
-this list as an alternate schema; AI.md remains authoritative. `TODO.AI.md`
-tracks these implementation gaps.
-
 #### `server.*`: Server identity
 
 | Key | Type | Default | Meaning | Reload |

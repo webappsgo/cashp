@@ -32,14 +32,12 @@ from that registry.
 The package provides catalog lookup and fallback, request language
 negotiation, formatting, plural handling, accessibility helpers, and template
 functions. The HTTP server resolves `?lang=`, the language cookie, and
-`Accept-Language`, and public pages emit the selected `lang` and `dir` metadata.
-Application translation coverage is still incomplete: some web templates
-contain English literals. The `cashp-cli` and `cashp-agent` resolve a language
-for command output and use shared catalogs for their help, status, prompts,
-connection messages, version labels, and mapped user-facing errors. Service
-manager and lower-level operating-system diagnostics can still contain source
-language text. The locale foundation does not translate application strings
-automatically; add catalog lookups at each user-facing output site.
+`Accept-Language`, and pages emit the selected `lang` and `dir` metadata. The
+server, `cashp-cli`, and `cashp-agent` use the shared catalogs for human-readable
+output. Every such string must have a translation key; when a new string is
+added, add its English key and translations to every supported locale in the
+same change. The locale foundation does not translate application strings
+automatically, so add catalog lookups at each user-facing output site.
 
 No individual translator names are recorded in the current locale metadata.
 The repository therefore credits zero named translators across eight locale

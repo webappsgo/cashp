@@ -66,6 +66,12 @@ constructs the download path from the selected API version and platform.
 `urls` lists public origins and never carries cluster membership or the
 configured admin path.
 
+Each successful API login issues a new, independent 24-hour bearer token. Its
+token-list entry is marked with `login_token: true`; earlier login tokens stay
+valid until expiry or revocation. Login tokens are not named tokens and do not
+count toward named-token limits. They can be revoked from the account's token
+list and expired rows are removed by `token_cleanup`.
+
 Public announcement dismissals use a server-rendered form, so no JavaScript is
 required. The form submits the announcement `id` and CSRF token; the server
 accepts only an active message configured as dismissible, stores its ID in a
@@ -131,7 +137,7 @@ also enforce the role shown by the organization membership policy.
 |---|---|---|---|
 | `POST` | `/api/{api_version}/server/auth/register` | Public | Register an account; returns only `status: active` or `status: pending_verification` |
 | `GET` | `/api/{api_version}/server/auth/check-name` | Public | Check username availability |
-| `POST` | `/api/{api_version}/server/auth/login` | Public | Authenticate an admin or user; returns a 24-hour bearer token or a five-minute partial token when MFA is required |
+| `POST` | `/api/{api_version}/server/auth/login` | Public | Authenticate an admin or user; each successful login issues an independent 24-hour bearer token marked as a login token, or a five-minute partial token when MFA is required |
 | `POST` | `/api/{api_version}/server/auth/2fa` | Public partial session | Complete TOTP verification and exchange the single-use partial token for an account-scoped bearer token |
 | `POST` | `/api/{api_version}/server/auth/recovery/use` | Public partial session | Consume a user recovery key and exchange the partial token for a bearer token; returns remaining keys |
 | `POST` | `/api/{api_version}/server/auth/passkey/challenge` | Public | Start a discoverable WebAuthn assertion challenge |

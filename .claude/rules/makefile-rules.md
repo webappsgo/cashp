@@ -13,7 +13,7 @@
 - Keep Makefile targets for local development and use the prescribed container toolchain.
 - Build with `CGO_ENABLED=0`, reproducible metadata, and the complete platform matrix.
 - Provide the required build, test, lint, coverage, docs, and cleanup targets with explicit behavior.
-- Keep build output in ignored `binaries/` and release output in ignored `releases/`.
+- Keep build output in `$PROJECT_TMP_DIR/go/bin/` and release output in `$PROJECT_TMP_DIR/go/release/`, outside the checkout.
 
 ## Key rules
 

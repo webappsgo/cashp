@@ -18,7 +18,8 @@
 
 ## Key rules
 
-- Database access uses the project’s canonical schema, migrations, transactions, and backup/recovery rules.
+- Create database schemas at startup with `CREATE TABLE IF NOT EXISTS` and apply additive schema updates idempotently; do not add migration files or a migrations table.
+- Use the project’s canonical transactions and backup/recovery rules.
 - Cache failure must preserve security controls; never silently lift a limit.
 - Overlay addresses and private keys follow the distinct public/private handling rules in PART 32.
 

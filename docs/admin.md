@@ -188,6 +188,11 @@ and clearing that administrator's center; security events remain in the audit
 history. Notification preferences control the in-app and email events for the
 signed-in administrator.
 
+The admin header bell shows the signed-in administrator's unread count and up
+to five recent notifications. Its no-JavaScript dropdown can mark all read;
+selecting an item marks it read and opens its related in-app page. The center
+also supports clearing notifications after the administrator confirms `CLEAR`.
+
 Privacy and consent settings have a dedicated page at
 `/server/{admin_path}/privacy`. It edits the consent notice, policy link and
 version, button labels and position, which cookie categories are offered,

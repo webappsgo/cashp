@@ -61,8 +61,9 @@ the privacy disclosures alongside manually configured third-party services.
 
 The Help page contains browser-specific installation instructions. When the
 browser supports an install prompt, its Install button appears in that section;
-the site does not show install prompts elsewhere. The service worker is
-optional and does not change the server-rendered, no-JavaScript page flows.
+the site does not show install prompts elsewhere. The PWA service worker adds
+install, update, and offline behavior as a progressive enhancement; the
+server-rendered, no-JavaScript page flows remain usable if it never installs.
 
 Offline copies are limited to public pages that do not contain visitor-specific
 or signed-in data. The cached copy follows the page's theme, language, and
