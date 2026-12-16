@@ -399,7 +399,7 @@ is written to the cluster database and the generated `server.d/cluster.yml`.
 | Key | Type | Default | Meaning | Reload |
 |---|---|---|---|---|
 | `data.dir` | path | `{data_dir}` | Data directory (`--data`, then `DATA_DIR`, then this key) | Restart server |
-| `data.cve.source` | string | `"https://services.nvd.nist.gov/rest...` | NVD (NIST National Vulnerability Database) | Live |
+| `data.cve.source` | string | `"https://services.nvd.nist.gov/rest/json/cves/2.0"` | NVD (NIST National Vulnerability Database) | Live |
 | `data.cve.api_key` | secret string | `""` | Optional NVD API key (secret) | Live |
 | `data.trivy.enabled` | boolean | `false` | Aqua Trivy vulnerability database (optional, for container scanning) | Live |
 | `data.trivy.source` | string | `"ghcr.io/aquasecurity/trivy-db:2"` | Trivy database source (OCI layer, schema version 2) | Live |
@@ -561,8 +561,8 @@ debug mode is producing them.
 | `metrics.grafana.token` | secret string | `""` | Bearer token for Grafana scrapes (secret) | Live |
 | `metrics.include_system` | boolean | `true` | Include system metrics (CPU, memory, disk) | Live |
 | `metrics.include_runtime` | boolean | `true` | Include runtime metrics | Live |
-| `metrics.duration_buckets` | list of numbers | `[0.001, 0.005, 0.01, 0.025, 0.05, 0...` | Histogram buckets for request duration (seconds) | Live |
-| `metrics.size_buckets` | list of integers | `[100, 1000, 10000, 100000, 1000000,...` | Histogram buckets for request size (bytes) | Live |
+| `metrics.duration_buckets` | list of numbers | `[0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]` | Histogram buckets for request duration (seconds) | Live |
+| `metrics.size_buckets` | list of integers | `[100, 1000, 10000, 100000, 1000000, 10000000]` | Histogram buckets for request size (bytes) | Live |
 
 #### `ssl.*`: TLS
 
@@ -611,7 +611,7 @@ debug mode is producing them.
 |---|---|---|---|---|
 | `compression.enabled` | boolean | `true` | Compress responses (gzip, brotli) when the client accepts it | Live |
 | `compression.level` | integer | `5` | Compression level 1-9 | Live |
-| `compression.types` | list | `- text/html - text/css - text/javas...` | MIME types to compress | Live |
+| `compression.types` | list | `[text/html, text/css, text/javascript, application/json, application/xml]` | MIME types to compress | Live |
 
 #### `web.*`: Web
 
@@ -648,7 +648,7 @@ debug mode is producing them.
 | `web.csp.reports_sample_rate` | number | `1.0` | Share of CSP violation reports that are stored, `0.0` to `1.0` | Live |
 | `web.robots.allow` | list | `- / - /api` | `robots.txt` Allow lines | Live |
 | `web.robots.deny` | list | `- /server/{admin_path}` | `robots.txt` Disallow lines | Live |
-| `web.security.report_url` | string | `"https://github.com/{project_org}/{...` | Primary contact — GitHub private vulnerability reporting | Live |
+| `web.security.report_url` | string | `"https://github.com/{project_org}/{project_name}/security/advisories/new"` | Primary contact — GitHub private vulnerability reporting | Live |
 | `web.security.keyservers` | list | `- keys.openpgp.org` | PGP keyservers the security key is published to | Live |
 | `web.security.expires` | string | `"{1year}"` | Auto-calculated 1 year from generation | Live |
 | `web.llms.include_endpoints` | boolean | `true` | Auto-generate endpoint list from routes | Live |
@@ -797,11 +797,11 @@ debug mode is producing them.
 | Key | Type | Default | Meaning | Reload |
 |---|---|---|---|---|
 | `auth.oidc.enabled` | boolean | `false` | OIDC family switch; each provider also has `enabled` | Live |
-| `auth.oidc.providers` | list of objects | `- name: authentik display_name: "Lo...` | OIDC providers (list) | Live |
+| `auth.oidc.providers` | list of objects | `[]` | OIDC providers (list) (the providers of the configuration example are illustrative) | Live |
 | `auth.ldap.enabled` | boolean | `false` | LDAP family switch; each provider also has `enabled` | Live |
-| `auth.ldap.providers` | list of objects | `- name: corp display_name: "Corpora...` | LDAP providers (list) | Live |
+| `auth.ldap.providers` | list of objects | `[]` | LDAP providers (list) (the providers of the configuration example are illustrative) | Live |
 | `auth.saml.enabled` | boolean | `false` | SAML family switch; each provider also has `enabled` | Live |
-| `auth.saml.providers` | list of objects | `- name: okta display_name: "Login w...` | SAML providers (list) | Live |
+| `auth.saml.providers` | list of objects | `[]` | SAML providers (list) (the providers of the configuration example are illustrative) | Live |
 
 #### `notify.*`: Notifications
 
@@ -1045,13 +1045,13 @@ debug mode is producing them.
 |---|---|---|---|---|
 | `privacy.data.sold` | boolean | `false` | Declare that user data is sold (true selects the sale notice) | Live |
 | `privacy.data.stored_on_server` | boolean | `true` | Where is user data stored? All data on this server (not third-party cloud) | Live |
-| `privacy.data.sharing` | list | `- condition: "analytics" when: "Tra...` | When data MAY be shared with third parties | Live |
-| `privacy.retention.period` | string | `"Account data is retained while you...` | How long user data is kept (shown on privacy page) | Live |
+| `privacy.data.sharing` | list | `[{condition: analytics, when: "Tracking configured (tracking.type set) AND user consents", data: "Page views, browser type, country; the provider also receives the visitor's IP address, because the visitor's browser contacts it"}, {condition: email, when: "SMTP configured for sending emails", data: "Email address, message content"}, {condition: user_initiated, when: "User explicitly shares content (social buttons, exports)", data: "Whatever user chooses to share"}]` | When data MAY be shared with third parties | Live |
+| `privacy.retention.period` | string | `"Account data is retained while your account is active. Upon account deletion, all personal data is permanently deleted within 30 days. Anonymized analytics data may be retained for up to 12 months."` | How long user data is kept (shown on privacy page) | Live |
 | `privacy.retention.export_available` | boolean | `true` | Can users export their data? | Live |
 | `privacy.retention.deletion_available` | boolean | `true` | Can users delete their account? | Live |
 | `privacy.consent.show_until_acknowledged` | boolean | `true` | Show the banner until the visitor acts | Live |
-| `privacy.consent.message` | string | `"In accordance with the EU GDPR law...` | Non-essential cookies and tracking are OPT-IN | Live |
-| `privacy.consent.message_if_sold` | string | `"In accordance with the EU GDPR law...` | Banner message when `privacy.data.sold` is `true` (dynamic) | Live |
+| `privacy.consent.message` | string | `"In accordance with the EU GDPR law this message is being displayed. We use cookies for essential site functionality and, with your consent, for preferences and analytics. Your data is stored on our servers and is never sold."` | Non-essential cookies and tracking are OPT-IN | Live |
+| `privacy.consent.message_if_sold` | string | `"In accordance with the EU GDPR law this message is being displayed. We use cookies for essential site functionality and, with your consent, for preferences and analytics. Your data may be shared with or sold to third parties as described in our Privacy Policy."` | Banner message when `privacy.data.sold` is `true` (dynamic) | Live |
 | `privacy.consent.policy_text` | string | `"Privacy Policy"` | Privacy policy link | Live |
 | `privacy.consent.policy_url` | URL | `"/server/privacy"` | Privacy policy URL | Live |
 | `privacy.consent.policy_version` | string | `"1"` | Policy version recorded with every consent event | Live |
@@ -1093,7 +1093,7 @@ debug mode is producing them.
 |---|---|---|---|---|
 | `third_party.maps.enabled` | boolean | `false` | The project's source sets the default | Live |
 | `third_party.maps.provider` | string | `openstreetmap` | openstreetmap or custom | Live |
-| `third_party.maps.tile_url` | string | `"https://tile.openstreetmap.org/{z}...` | Map tile URL template | Live |
+| `third_party.maps.tile_url` | string | `"https://tile.openstreetmap.org/{z}/{x}/{y}.png"` | Map tile URL template | Live |
 | `third_party.maps.attribution` | string | `"© OpenStreetMap contributors"` | Map attribution text | Live |
 | `third_party.maps.proxy` | boolean | `false` | `true`: the server fetches the tiles and no browser contacts the provider (required for Tor and I2P visitors) | Live |
 | `third_party.maps.geocoder_url` | URL | `"https://nominatim.openstreetmap.org"` | Geocoder URL | Live |
@@ -1148,7 +1148,7 @@ debug mode is producing them.
 | `page.contact.captcha` | string | `simple` | Captcha type: `simple`, `recaptcha` or `hcaptcha` | Live |
 | `page.contact.captcha_site_key` | string | `""` | Provider keys, required only for recaptcha and hcaptcha (ignored for simple) | Live |
 | `page.contact.captcha_secret_key` | secret string | `""` | Captcha secret (secret) | Live |
-| `page.contact.success_message` | string | `"Thank you for your message. We'll ...` | Success message after form submission | Live |
+| `page.contact.success_message` | string | `"Thank you for your message. We'll respond soon."` | Success message after form submission | Live |
 | `page.help.content` | string | `""` | Help page content (markdown supported) Project-specific - must be defined per application | Live |
 | `page.help.mcp` | string | `""` | MCP help section (#project), appended after the base MCP help sections | Live |
 
@@ -1170,7 +1170,7 @@ debug mode is producing them.
 | `features.custom_domains.allow_subdomain` | boolean | `true` | Allow subdomains | Live |
 | `features.custom_domains.allow_wildcard` | boolean | `false` | Allow wildcard domains | Live |
 | `features.custom_domains.verification_ttl` | duration | `24h` | Verification token lifetime | Live |
-| `features.custom_domains.reserved` | list | `- "localhost" - "*.local" - "*.test...` | Domains that cannot be used (list) | Live |
+| `features.custom_domains.reserved` | list | `["localhost", "*.local", "*.test", "*.example", "*.invalid"]` | Domains that cannot be used (list) | Live |
 | `features.custom_domains.blocked_patterns` | list | `- ".*\\.(gov\|mil\|edu)$"` | Domain regexes that cannot be used (list) | Live |
 
 #### `debug.*`: Debug

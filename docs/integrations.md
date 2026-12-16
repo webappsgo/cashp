@@ -143,11 +143,72 @@ and customer-support services are composed with the shared identity service;
 their APIs and server-rendered routes are listed in the [API reference](api.md)
 and generated OpenAPI document.
 
-When enabled and configured, external sign-in providers can use OIDC, LDAP,
-or SAML 2.0. Provider settings, credentials, and flow availability are managed
-in the administrator panel; see its [identity provider settings](admin.md).
-These providers authenticate to CasHp and do not make this server an OIDC
-provider or authorization server.
+Payment providers deliver asynchronous events to
+`POST /webhooks/billing/{provider}`. The provider must be enabled and have its
+webhook secret configured; the provider adapter verifies the signature before
+the event can change billing state. Deliveries are limited to 1 MiB and
+deduplicated by provider and event ID. Configure the callback URL in the
+provider dashboard using the server's public origin and the exact provider
+name configured in cashp.
+
+External identity families are disabled by default. Configure a family and
+one or more providers under `auth.oidc`, `auth.ldap`, or `auth.saml`; provider
+credentials belong in `secrets.yml`. The administrator can manage providers,
+test connections, and inspect generated SAML metadata from the
+[identity provider pages](admin.md). Every provider has a stable configured
+name used in its callback paths.
+
+- OIDC browser sign-in starts at `/server/auth/oidc/{name}` and returns to
+  `/server/auth/oidc/{name}/callback`. The API begins at
+  `/api/{api_version}/server/auth/oidc/{name}` and exchanges the provider
+  response with `POST` to its `/callback` path.
+- LDAP sign-in is performed by CasHp against the configured directory. The
+  browser form is `/server/auth/ldap/{name}`; the API accepts credentials at
+  `/api/{api_version}/server/auth/ldap/{name}`.
+- SAML service-provider sign-in uses `/server/auth/saml/{name}`. The service
+  provider metadata is published at
+  `/server/auth/saml/{name}/metadata`, assertions return to `/acs`, and
+  single logout uses `/slo` and `/slo/callback` when enabled. The API begins
+  at `/api/{api_version}/server/auth/saml/{name}`, reads metadata at
+  `/metadata`, exchanges assertions at `/exchange`, and starts logout at
+  `/slo`.
+
+When a provider auto-registers an identity, the first local account is
+confirmed through `/server/auth/external/username`; auto-registration and
+username conflict behavior are configured per provider. The detailed provider
+settings and certificate requirements are in the
+[configuration reference](configuration.md#external-identity-providers).
+These providers authenticate regular users and, when the configured group
+mapping grants it, Server Admins. CasHp does not act as an OIDC provider or
+general authorization server.
+
+## Outbound notification webhooks
+
+Notifications can deliver to Telegram, Discord, Slack, Mattermost, Pushover,
+Gotify, and generic HTTPS endpoints. Configure a URL for a contact role under
+`contact.{role}.webhooks_{transport}`; each URL has a corresponding
+`_secret` used to sign deliveries. Webhook URLs and signing secrets are
+credentials and must be kept in `secrets.yml`.
+
+Every delivery includes `X-Webhook-Signature` (`sha256=` followed by the
+hexadecimal HMAC-SHA256 of the exact request body), `X-Webhook-Timestamp`,
+`X-Webhook-ID`, and `X-Webhook-Event`. Receivers should compare signatures in
+constant time, reject timestamps outside a five-minute window, and deduplicate
+retries using `X-Webhook-ID`. Generic endpoints receive a JSON summary; it
+does not include the full content of security reports. Transient failures are
+retried with bounded exponential delays, while permanent responses such as
+other `4xx` and `3xx` statuses are recorded without retry. See
+[security](security.md) for the notification and disclosure context and
+[configuration](configuration.md) for contact and secret settings.
+
+## Other protocol integrations
+
+This build does not publish Android App Links (`assetlinks.json`), Apple
+Universal Links (`apple-app-site-association`), WebFinger, OpenID Provider
+metadata, or MTA-STS policy files. It does not implement general activity
+federation. Unknown `/.well-known/*` paths return `404`; the supported entries
+are listed above. Provider-specific SAML service-provider metadata is
+available only for enabled SAML providers.
 
 ## Metrics, GeoIP, and updates
 

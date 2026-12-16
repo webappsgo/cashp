@@ -896,6 +896,7 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/orgs/{slug}/billing/payment-methods` | POST | Organization billing admin | - | Add payment method | Provider token → payment method metadata | — |
 | `/api/{api_version}/orgs/{slug}/billing/payment-methods/{id}/remove` | POST | Organization billing admin | - | Remove payment method | Empty body → success | — |
 | `/api/{api_version}/orgs/{slug}/billing/payment-methods/{id}/default` | POST | Organization billing admin | - | Set default payment method | Empty body → updated payment method | — |
+| `/webhooks/billing/{provider}` | POST | Public; provider signature required | - | Receive and verify a payment-provider event; only verified events may update billing state | Provider-specific signed request headers and body → acknowledged webhook result | — |
 | `/api/{api_version}/orgs/{slug}/billing/export` | GET | Organization billing admin | - | Export billing records | Format/period query → downloadable export | - (Authenticated) |
 | `/api/{api_version}/support` | GET | Public or authenticated | - | Read support landing content | Empty body → rendered/negotiated support content | support |
 | `/api/{api_version}/support/bot-sessions` | POST | Public or authenticated | - | Send support bot message | Message and session context → response and choices | — |
