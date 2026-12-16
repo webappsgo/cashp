@@ -33,6 +33,7 @@ override, together with its title and format.
 | `GET` | `/api/{api_version}/server/security` | Public | Public security contacts and reporting information |
 | `GET` | `/api/{api_version}/server/security/policy` | Public | Vulnerability disclosure policy |
 | `GET` | `/api/{api_version}/server/security/thanks` | Public | Published researcher acknowledgements |
+| `POST` | `/api/{api_version}/server/reports/{name}` | Public, rate-limited per IP | Anonymous CSP, NEL, deprecation, intervention, crash, default, or browser error report; supported media types return `204` with no body |
 | `GET` | `/api/{api_version}` | Public | Versioned API discovery document |
 | `GET` | `/api/autodiscover` | Public | Unversioned autodiscovery document; clients use it before selecting an API version |
 | `GET` | `/api/{api_version}/server/healthz` | Public | Versioned health alias |
@@ -56,6 +57,12 @@ root `/healthz` is a frontend alias of `/server/healthz`,
 not an API route. Metrics are only mounted when enabled and require the
 configured per-service bearer token unless unauthenticated metrics are
 explicitly enabled.
+
+Public reports accept only the registered report names and their matching
+media types. Malformed report bodies using a supported media type still return
+`204`; unsupported media types return `415`, unknown names return `404`, and
+rate-limited requests return `429`. Reports are sanitized and appended to the
+security or server log without database writes or response-body reflection.
 
 The autodiscovery success envelope contains `name`, `version`,
 `api.current_version`, `urls`, the exposed `onion` and `i2p` addresses,

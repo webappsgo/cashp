@@ -59,6 +59,13 @@ CORS.
   issue or require CSRF tokens; API authentication and authorization still
   apply according to each route's contract. Bearer credentials are not
   browser cookies and are handled by the API middleware.
+- The server applies browser-origin CSRF checks to registered routes under
+  `/server`, `/orgs`, `/users`, and `/support`. `web.csrf.exempt_paths`
+  applies only to those frontend routes; `web.csrf.enabled: false` is for
+  API-only deployments with no browser forms. `Sec-Fetch-Site: cross-site`
+  is rejected on frontend state-changing requests unless the route is exempt
+  or the request uses Bearer authorization; absent Fetch Metadata is allowed
+  to continue to CSRF validation for older browsers.
 - A supplied `Origin` or `Referer` must match the application origin on
   frontend mutations. Anonymous public forms still require the matching
   double-submit token on same-origin posts. Authenticated same-origin requests
@@ -125,34 +132,62 @@ credentials. When operating behind a reverse proxy, configure its addresses in
 `proxy`; do not trust forwarding headers from arbitrary
 clients.
 
-The server publishes a machine-readable `/.well-known/security.txt` with
-reporting channels in preference order. GitHub private vulnerability
-reporting is the primary channel; when the contact form is enabled, the file
-also includes a security-report URL at `/server/contact?security_id=...`.
-For clearnet requests, `Preferred-Languages` follows the configured available
-languages with the default language first. Tor and I2P responses omit that
-field to reduce locale fingerprinting. Tor responses use onion URLs, omit the
-clearnet reporting URL, and show only `tor.contact_email` when set;
-I2P responses omit email contacts.
-The security page renders the same channels in human-readable form. Operator
-contact information can be configured under `contact`. For a
-vulnerability in CasHp, use the [private vulnerability reporting page](https://github.com/webappsgo/cashp/security/advisories/new)
+The server always serves the public, machine-readable
+`/.well-known/security.txt` file. Its required `Contact` lines are ordered by
+preference: GitHub private vulnerability reporting, the instance report form
+at `/server/contact?security_id=...` when enabled, then the optional security
+email address. `Expires` and `Policy` are also required. The rotating
+48-hour `security_id` selects the security-report form; it is not a login or
+report-status credential. An invalid or expired value falls back to the
+ordinary contact form.
+
+For clearnet requests, `Preferred-Languages` lists configured available
+languages with the default first; it is omitted when only one language is
+available. Tor and I2P responses omit that field to reduce locale
+fingerprinting. Tor responses use onion URLs, omit clearnet URLs and show
+only `tor.contact_email` when set. I2P responses omit email contacts. The
+security page renders the same channels, expiry, policy, and available PGP
+encryption key in human-readable form. Operator contact information can be
+configured under `contact`. For a vulnerability in CasHp, use the [private
+vulnerability reporting page](https://github.com/webappsgo/cashp/security/advisories/new)
 instead of filing a public issue.
 
 The public security surface also includes `/.well-known/llms.txt` (also served
 at `/llms.txt`), `/server/security`, `/server/security/policy`, and
-`/server/security/thanks`. The server exposes public health status at
-`/server/healthz`, the versioned API health route, and the `/api/healthz`
-alias. See the [API reference](api.md) for canonical paths.
+`/server/security/thanks`. Public health endpoints are:
 
-`/.well-known/security.txt` and `/.well-known/llms.txt` are always generated;
-operator files under `{data_dir}/web/.well-known/` may replace the body of
-those same entries on clearnet requests. Overlay requests generate their
-privacy-specific body for each request. When an administrator generates a security-report PGP
-keypair, `/.well-known/pgp-key.asc` serves its public key and the security
-page and `security.txt` publish the encryption link. It returns 404 until a
-keypair exists. `/.well-known/change-password` directs signed-in users to
-`/users/security/password` and other visitors to `/server/auth/password/forgot`.
+| Endpoint | Behavior |
+|----------|----------|
+| `/server/healthz` | Canonical public route; serves HTML to browsers and negotiated JSON or text to clients. |
+| `/healthz` | Optional direct alias of `/server/healthz`, enabled only by `healthz.root.enabled` (default `false`); it does not redirect. |
+| `/api/{api_version}/server/healthz` | Versioned API route; JSON by default, or text with `.txt` / `Accept: text/plain`. |
+| `/api/healthz` | Unversioned direct alias for machine health probes. |
+
+Health is public and contains only public-safe status information. Check values
+are `ok`, `degraded`, or `error`; they never include paths, URLs, sizes,
+record counts, versions, or raw error text. Status and aggregate request counts
+are separate from detailed metrics, which use internal, authenticated metrics
+endpoints. Health can include the reason codes `server_token_invalid`,
+`secrets_unreadable`, `config_conflict`, and `config_migration_failed` in
+`degraded_reasons`; it does not expose the credential, file, or internal cause.
+See the [API reference](api.md) for response schemas and canonical paths.
+
+The supported well-known entries are `/.well-known/security.txt` and
+`/.well-known/llms.txt` (always served), `/.well-known/pgp-key.asc` (while a
+security-report keypair exists), `/.well-known/change-password` (while auth
+routes are available), and `/.well-known/acme-challenge/{token}` (while
+Let's Encrypt HTTP-01 is active). `/.well-known/` is not a static-file
+directory: only implemented protocol entries are served, and unknown paths
+return `404`. These entries are public and require no authentication;
+`GET` and `HEAD` are supported. Operator files under
+`{data_dir}/web/.well-known/` may replace only the generated bodies for
+`security.txt` and `llms.txt` on clearnet requests. Overlay requests always
+receive their generated privacy-specific bodies. When an administrator
+generates a security-report PGP keypair, `/.well-known/pgp-key.asc` serves its
+public key and the security page and `security.txt` publish the encryption
+link; it returns `404` until a keypair exists. `/.well-known/change-password`
+directs signed-in users to `/users/security/password` and other visitors to
+`/server/auth/password/forgot`.
 Password recovery accepts exactly one email address or username and sends a
 reset link only for an eligible account with a verified email address. Its
 202 response is identical for matching and nonmatching identifiers.
@@ -161,13 +196,14 @@ username reminder only to the verified email address on an eligible account
 and returns the same response when no account matches.
 Unknown well-known paths return 404.
 
-The security page links to the private reporting form. Its security mode is
-opened with the `security_id` supplied by `security.txt`; do not share that
-URL publicly. Submitted reports are encrypted before being stored, and the
-submitter receives a status link at
-`/server/security/report/{tracking_id}?token=...`. Keep that link private; it
-grants access to status updates for the report. An authenticated administrator
-reviews and decrypts reports in
+The security page links to the report form and policy. The form is also linked
+from `security.txt`; the `security_id` selects security-report mode and is
+rotated every 48 hours. Submitted reports are encrypted before being stored.
+The submitter receives a separate status link at
+`/server/security/report/{tracking_id}?token=...`. Keep that link private: its
+token grants access to status updates, works once per day, and expires 30 days
+after the report is closed. An authenticated administrator reviews and
+decrypts reports in
 `/server/{admin_path}/security/reports`, updates their status and severity,
 and can add a researcher-facing comment and disclosure date. The reporter is
 notified of status changes when outgoing mail is available. If the form is

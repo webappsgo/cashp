@@ -84,6 +84,11 @@ handled by the HTTP listener. See `ssl` in
   origins. It is unversioned by design and has no versioned form.
 - `/api/{api_version}/server/swagger` and `/api/swagger` serve generated
   OpenAPI JSON. `/server/docs/swagger` is the browser explorer.
+- `/api/{api_version}/server/reports/{name}` accepts anonymous, rate-limited
+  browser reports for CSP, NEL, deprecation, intervention, crash, default, and
+  frontend errors. Supported media types receive an empty `204` response;
+  reports are sanitized into operational logs and are not stored in the
+  application database.
 - `/api/{api_version}/server/graphql` and `/api/graphql` expose the GraphQL
   query endpoint; `/server/docs/graphql` is the browser explorer.
 - `/api/{api_version}/server/healthz` and `/api/healthz` expose health data.

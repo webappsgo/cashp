@@ -35,7 +35,7 @@ enabled features. Consult the running server's OpenAPI document for its active
 API surface.
 
 The embedded language catalogs support English, Spanish, French, German,
-Italian, Arabic, Japanese, and Chinese. The server's `available_languages`
+Italian, Arabic, Japanese, and Chinese. The server's `i18n.available_languages`
 setting can narrow this list while retaining the six required languages.
 
 ## Production
@@ -86,9 +86,9 @@ precedence, environment variables, and settings.
 
 The server includes health and readiness probes, client autodiscovery,
 account and organization APIs, tenant hosting and managed database APIs,
-billing and support APIs, and administration endpoints. The running server's
-generated OpenAPI document is the exact route contract. See the [API
-reference](docs/api.md).
+billing and support APIs, administration endpoints, and anonymous,
+rate-limited browser report intake. The running server's generated OpenAPI
+document is the exact route contract. See the [API reference](docs/api.md).
 
 ## Other
 
@@ -98,21 +98,6 @@ reference](docs/api.md).
 - [Integrations](docs/integrations.md)
 - [Translation and accessibility](docs/translating.md)
 - [Development](docs/development.md)
-
-## Disclaimer
-
-This software is provided "as is" without warranty of any kind. Review and
-test it for your environment before production use. The authors are not
-responsible for damage, data loss, or operational issues resulting from its
-use. The software is not legal, financial, medical, or other professional
-advice. Third-party services remain subject to their own terms, and no
-software can be guaranteed free of security vulnerabilities. By using CasHp,
-you acknowledge these limitations.
-
-## License
-
-CasHp is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for the
-full text.
 
 ## Development
 
@@ -167,3 +152,18 @@ HTTPS test server.
 
 See the [development guide](docs/development.md) for build, verification, and
 contribution instructions.
+
+## Disclaimer
+
+This software is provided "as is" without warranty of any kind. Review and
+test it for your environment before production use. The authors are not
+responsible for damage, data loss, or operational issues resulting from its
+use. The software is not legal, financial, medical, or other professional
+advice. Third-party services remain subject to their own terms, and no
+software can be guaranteed free of security vulnerabilities. By using CasHp,
+you acknowledge these limitations.
+
+## License
+
+CasHp is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for the
+full text.

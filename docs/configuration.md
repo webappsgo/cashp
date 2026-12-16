@@ -659,7 +659,7 @@ debug mode is producing them.
 | `web.announcements.enabled` | boolean | `true` | Show announcement banners | Live |
 | `web.announcements.messages` | list | `[]` | List of announcement messages | Live |
 | `web.csrf.enabled` | boolean | `true` | CSRF protection; disable only for an API-only deployment with no browser forms | Live |
-| `web.csrf.secure` | string | `auto` | `Secure` flag of the CSRF cookie: `auto` follows the scheme | Live |
+| `web.csrf.secure` | string | `auto` | CSRF cookie `Secure` flag: `auto` follows the request scheme, `true` always sets it, `false` omits it | Live |
 | `web.csrf.exempt_paths` | list | `[]` | Frontend paths exempt from CSRF (globs); `/api/**` never needs one | Live |
 
 #### `session.*`: Sessions
