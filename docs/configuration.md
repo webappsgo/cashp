@@ -1102,7 +1102,7 @@ debug mode is producing them.
 
 | Key | Type | Default | Meaning | Reload |
 |---|---|---|---|---|
-| `branding.title` | string | `"{project_name}"` | Display name (e.g., "Jokes API") | Live |
+| `branding.title` | string | `"{app_name}"` (`CasHp`) | Display name from IDEA.md's `app_name` project variable | Live |
 | `branding.tagline` | string or map | `""` | Short slogan: one string, or a map of language tag to string | Live |
 | `branding.description` | string | `""` | Longer description for SEO/about | Live |
 | `branding.favicon` | URL | `""` | https URL, data | Live |
