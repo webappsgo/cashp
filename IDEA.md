@@ -1133,6 +1133,7 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/orgs/{slug}/agents` | GET | Organization member; writes require organization admin | - | Read scoped agents | Filters → agent list or details | - (Authenticated) |
 | `/api/{api_version}/orgs/{slug}/agents/{name}` | GET | Organization member; writes require organization admin | - | Read scoped agents | Filters → agent list or details | - (Authenticated) |
 | `/api/{api_version}/orgs/{slug}/agents/{name}/metrics` | GET | Organization member; writes require organization admin | - | Read agent metrics | Period and limit → metric history | - (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/agents/agent/binaries/{filename}` | GET | Owner-scoped agent token | - | Download a verified agent release binary | Published filename → binary stream | — |
 | `/api/{api_version}/orgs/{slug}/database-engines` | GET | Organization member; writes require organization admin | - | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
 | `/api/{api_version}/orgs/{slug}/database-engines/{engine}/versions` | GET | Organization member; writes require organization admin | - | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
 | `/api/{api_version}/orgs/{slug}/database-instances` | GET | Organization member; writes require organization admin | - | List or create managed database instances | Filters → instance list | - (Authenticated) |
@@ -1148,6 +1149,7 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/users/agents` | GET | Authenticated tenant | - | Read scoped agents | Filters → agent list or details | - (Authenticated) |
 | `/api/{api_version}/users/agents/{name}` | GET | Authenticated tenant | - | Read scoped agents | Filters → agent list or details | - (Authenticated) |
 | `/api/{api_version}/users/agents/{name}/metrics` | GET | Authenticated tenant | - | Read agent metrics | Period and limit → metric history | - (Authenticated) |
+| `/api/{api_version}/users/agents/agent/binaries/{filename}` | GET | Owner-scoped agent token | - | Download a verified agent release binary | Published filename → binary stream | — |
 | `/api/{api_version}/users/database-engines` | GET | Authenticated tenant | - | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
 | `/api/{api_version}/users/database-engines/{engine}/versions` | GET | Authenticated tenant | - | List managed database engines or versions | Engine → supported versions and capabilities | - (Authenticated) |
 | `/api/{api_version}/users/database-instances` | GET | Authenticated tenant | - | List or create managed database instances | Filters → instance list | - (Authenticated) |

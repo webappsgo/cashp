@@ -748,12 +748,34 @@ metrics. Registration, heartbeat, and metric reports use the corresponding
 is available to an enrolled agent and returns its signed instructions in
 sequence order. This project's agent is send-only, so the response is an empty
 `data` array. Agent credentials are owner-scoped bearer tokens with the `agent`
-scope; they can only register, poll their own policy, and send data for their
-own agent. Registration returns the server's Ed25519 public key and key ID;
+scope; they can only register, poll their own policy, download a verified
+agent release, and send data for their own agent. The binary route is
+`GET {owner_base}/agent/binaries/{filename}` and requires an agent bearer token.
+The server validates operator-provisioned files in `{data_dir}/agent/` against
+the shared version and SHA-256 manifest and returns `404` for missing or
+mismatched assets. Registration returns the server's Ed25519 public key and key ID;
 the private key is generated on first use, stored encrypted in `secrets.yml`,
 and shared through cluster secret synchronization. The generated OpenAPI
 document lists the exact methods, schemas, and response envelopes for the
 configured server.
+
+Registration and heartbeat bodies include `interval_seconds`. Heartbeats also
+include `update_available`, `update_required`, and `policy_state`; the server
+persists them for the owner-scoped agent detail page. Policy state and metric
+recency also contribute to the agent health state. An agent below the
+advertised minimum pauses collection while continuing heartbeats.
+On a transition to a required version, the server creates an admin Notification
+Center warning linked to that agent's detail page.
+
+`POST {owner_base}/report` accepts `{"samples": [...]}` with 1–1,000
+collection-cycle samples, ordered oldest first. Each sample includes an RFC 3339
+UTC `recorded_at` value and the metric fields; `custom_metrics` is optional.
+The server stores one metric row per sample and rejects an oversized or invalid
+batch without storing any of it. The agent persists samples in
+`{data_dir}/db/agent.db` while offline, drops the oldest samples when
+`collection.buffer_size` is exceeded, and sends batches no larger than
+`collection.batch_size` after reconnection. Before replacing its executable, it
+flushes the queue within `server.timeout`; a failed flush prevents replacement.
 
 ## Inspect the live route contract
 

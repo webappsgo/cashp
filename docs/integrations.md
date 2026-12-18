@@ -122,6 +122,25 @@ handled by the HTTP listener. See `ssl` in
   for protocol endpoints and is not a static-file directory.
 - Health and readiness endpoints are listed in the [API reference](api.md).
 
+## Agent binary updates
+
+When `cashp-agent` is enabled, the operator provisions release files under
+`{data_dir}/agent/`: one platform binary per supported OS and architecture,
+`version.txt`, and a `sha256.txt` manifest in `sha256sum` format. Discovery
+publishes only binaries whose manifest checksums match their current contents.
+An enrolled agent downloads its platform binary from the versioned,
+owner-scoped route ending in `/agents/agent/binaries/{filename}` with its
+agent bearer token. Admin, user, and organization agents use their respective
+agent API bases documented in the [API reference](api.md). The agent checks
+the checksum before replacing its installed binary. `update.auto` in
+`agent.yml` defaults to `false`; `check_interval` defaults to `6h`. An update
+is staged under the project-scoped run directory, replaces the installed
+binary atomically only after the offline report queue is flushed within
+`server.timeout`, and exits with `75` so the service manager restarts it. The
+queue and pinned server signing keys live in `{data_dir}/db/agent.db`.
+When the server minimum version is newer than the running agent, collection
+pauses while health heartbeats continue.
+
 The generated OpenAPI document is the complete route inventory for the
 running configuration. The documentation host is separate from a CasHp
 instance; use a configured instance URL when following these runtime paths.

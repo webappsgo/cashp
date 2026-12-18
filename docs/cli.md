@@ -64,6 +64,12 @@ channel. `--maintenance update` is an alias. Scheduled update checks honor
 off by default and requires a system-privileged server process. Windows service
 updates stop and start the service through the Service Control Manager.
 
+`cashp-agent --update check` checks the agent release published by its server.
+An agent update downloads the platform binary over HTTPS with its agent token,
+verifies the advertised SHA-256, replaces the installed binary atomically, and
+exits so its service manager can restart it. Automatic installation is
+controlled by the agent's `update.auto` setting.
+
 `cashp --maintenance setup-token` atomically replaces only the pending setup
 token hash in `setup_token.txt` and prints the replacement once. It requires
 administrator privileges and an interactive terminal on both stdin and
@@ -188,7 +194,7 @@ the nonzero codes returned by client commands.
 The positional agent commands are `status`, `test`, and `register`. The agent
 opens outbound connections to the configured server and does not listen for
 incoming commands. Its environment overrides are `CASHP_AGENT_SERVER_PRIMARY`,
-`CASHP_AGENT_TOKEN`, `CASHP_AGENT_HOSTNAME`,
+`CASHP_AGENT_TOKEN`, `CASHP_AGENT_ORG`, `CASHP_AGENT_HOSTNAME`,
 `CASHP_AGENT_COLLECTION_INTERVAL`, and `CASHP_DEBUG`. Its output preferences
 are stored in `agent.yml`; the shared output policy also honors
 `CASHP_OUTPUT_COLOR` and `CASHP_OUTPUT_EMOJI` as specified in AI.md PART 8.
@@ -200,7 +206,23 @@ Its shared exit codes include `0` for
 success, `1` for a
 general failure, `2` for usage, `65` for invalid input, `66` for not found,
 `69` for an unavailable server, and `77` for authentication or permission
-failure; `cashp-agent --help` lists the nonzero codes its commands return.
+failure. A successful self-update exits with `75` so the service manager
+restarts the new binary; `cashp-agent --help` lists command-specific codes.
+
+The agent checks `/api/autodiscover` at startup, after a server failover, and
+every six hours by default. `update.auto` in `agent.yml` defaults to `false`;
+when enabled, the agent installs a newer published release and exits with
+`75` so its service manager restarts it. `cashp-agent --update check` reports
+without installing, while `cashp-agent --update yes` installs for that run and
+also exits with `75` after a successful replacement. If the server requires a
+newer minimum version, the agent pauses collection but keeps sending
+heartbeats.
+
+Before replacing its binary, the agent sends queued report samples in
+oldest-first batches, bounded by `server.timeout`. A failed flush prevents the
+replacement and retains unaccepted samples. The queue and pinned signing keys
+are stored in `{data_dir}/db/agent.db`; when its configured buffer is full, the
+agent drops the oldest samples first.
 
 ## Related
 

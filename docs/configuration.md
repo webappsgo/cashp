@@ -122,6 +122,16 @@ moved between files, except that a credential is moved to `secrets.yml`.
 Values supplied by an environment variable or flag are read-only in the admin
 panel and name their source.
 
+The agent reads `{config_dir}/agent.yml` and keeps its local state in
+`{data_dir}/db/agent.db`. `collection.batch_size` defaults to 100 samples per
+report and cannot exceed the server's fixed 1,000-sample request limit.
+`collection.buffer_size` defaults to 1,000 queued samples while offline; when
+full, the oldest samples are discarded first. The same database stores pinned
+server signing keys. Before an update replaces the agent binary, it attempts
+to flush queued samples within `server.timeout`; a failed flush prevents the
+replacement. Losing `agent.db` loses pending samples and pinned keys, so the
+agent must enroll again.
+
 Shared page content belongs in drop-ins under `{config_dir}/server.d/`.
 Public Help Markdown and the MCP guide's
 project section are stored at `page.help.content` and
