@@ -13,7 +13,6 @@ generates its OpenAPI contract from registered routes.
 [![CI](https://github.com/webappsgo/cashp/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/cashp/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/webappsgo/cashp)](https://github.com/webappsgo/cashp/releases)
 [![License](https://img.shields.io/github/license/webappsgo/cashp)](LICENSE.md)
-[![Docs](https://readthedocs.org/projects/webappsgo-cashp/badge/?version=latest)](https://webappsgo-cashp.readthedocs.io/en/latest/)
 
 ## 📦 Install
 

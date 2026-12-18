@@ -67,7 +67,6 @@ apply to all generated links.
 - [Source repository](https://github.com/webappsgo/cashp)
 - [Issue tracker](https://github.com/webappsgo/cashp/issues)
 - [Product requirements](https://github.com/webappsgo/cashp/blob/main/IDEA.md)
-- [Read the Docs](https://webappsgo-cashp.readthedocs.io)
 
 ## License
 
