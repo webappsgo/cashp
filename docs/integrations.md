@@ -48,9 +48,10 @@ cluster mode, and remote libSQL/Turso is limited to one server instance.
 
 ## Tor and I2P overlays
 
-Tor support starts automatically when Tor is available. The Docker image
-includes Tor; native installations start the server-managed Tor process when
-the Tor binary is detected.
+Tor is enabled by default and starts its hidden service when the Tor binary is
+available. Set `tor.enabled: false` to disable it. The Docker image includes
+Tor; native installations start the server-managed Tor process when the binary
+is detected.
 `tor.use_network` controls whether application-originated requests may use Tor
 for destinations configured by the application. It does not route all server
 traffic through Tor.

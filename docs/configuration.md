@@ -643,11 +643,11 @@ debug mode is producing them.
 | `web.headers.honor_sec_gpc` | boolean | `true` | Treat a `Sec-GPC: 1` request as an opt-out of sale and sharing | Live |
 | `web.headers.honor_dnt` | boolean | `false` | DNT is dead in modern browsers — off by default | Live |
 | `web.headers.sec_fetch_validation` | boolean | `true` | Reject cross-site state-changing requests on frontend routes only (a CSRF defense layer) | Live |
-| `web.headers.server_timing_in_debug_only` | boolean | `true` | never emit Server-Timing in production | Live |
-| `web.headers.clear_site_data_on_logout` | boolean | `true` | Send `Clear-Site-Data` on logout | Live |
-| `web.headers.clear_site_data_on_account_delete` | boolean | `true` | Send `Clear-Site-Data` on account deletion | Live |
+| `web.headers.server_timing_in_debug_only` | boolean | `true` | Emit aggregate request timing only in debug mode; `false` disables the header, and production never receives it | Live |
+| `web.headers.clear_site_data_on_logout` | boolean | `true` | Send `Clear-Site-Data` on logout, password change, and session revocation, including browser token revoke/rotate forms | Live |
+| `web.headers.clear_site_data_on_account_delete` | boolean | `true` | Send `Clear-Site-Data` on account deletion responses | Live |
 | `web.headers.clear_site_data_on_consent_withdrawal` | boolean | `true` | Send `Clear-Site-Data` when consent is withdrawn | Live |
-| `web.headers.clear_site_data_execution_contexts` | boolean | `false` | `true`: token-revocation responses also send `executionContexts`, which reloads open SPA tabs (Forget, which revokes nothing, never does) | Live |
+| `web.headers.clear_site_data_execution_contexts` | boolean | `false` | Add `executionContexts` only to browser token revoke/rotate responses; bearer API token deletion is excluded | Live |
 | `web.headers.nel_enabled` | boolean | `true` | Send Network Error Logging headers | Live |
 | `web.headers.nel_max_age_seconds` | integer | `2592000` | NEL `max_age` in seconds (30 days) | Live |
 | `web.headers.nel_include_subdomains` | boolean | `true` | NEL covers subdomains | Live |
@@ -671,6 +671,16 @@ debug mode is producing them.
 | `web.csrf.enabled` | boolean | `true` | CSRF protection; disable only for an API-only deployment with no browser forms | Live |
 | `web.csrf.secure` | string | `auto` | CSRF cookie `Secure` flag: `auto` follows the request scheme, `true` always sets it, `false` omits it | Live |
 | `web.csrf.exempt_paths` | list | `[]` | Frontend paths exempt from CSRF (globs); `/api/**` never needs one | Live |
+
+When `web.headers.honor_sec_gpc` is enabled, `Sec-GPC: 1` is honored on each
+request as a sale-and-sharing opt-out. The server records
+`compliance.gpc_honored`, disables analytics, and shows the received signal on
+the public privacy and preferences pages. `DNT: 1` has the same analytics and
+notice behavior only when `web.headers.honor_dnt` is enabled; DNT does not
+change the visitor's sale-and-sharing choice. Theme, language, and project
+preference cookies are ignored while preference consent is absent. Visitors
+can explicitly accept preference cookies on the preferences page; either
+signal still disables analytics.
 
 #### `session.*`: Sessions
 
@@ -1474,6 +1484,7 @@ debug:
   mutex_profile_fraction: 1
   runtime_endpoints: true
 tor:
+  enabled: true
   binary: ""
   expose: false
   use_network: false
@@ -1496,9 +1507,10 @@ web:
     theme: dark
 ```
 
-Tor has no enable toggle: a detected Tor binary starts the hidden service.
-I2P is opt-in on bare metal and virtual machines and defaults on in a
-container. The example above explicitly disables I2P.
+Tor is enabled by default and starts its hidden service when a Tor binary is
+detected; set `tor.enabled: false` to disable it. I2P is opt-in on bare metal
+and virtual machines and defaults on in a container. The example above
+explicitly disables I2P.
 
 Password policy applies to administrator and regular-user password creation,
 reset, activation, and change flows. The default minimum is eight characters;

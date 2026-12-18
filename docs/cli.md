@@ -137,6 +137,22 @@ Global options can appear before or after command words:
 
 The output formats and command groups are defined in `src/client/cmd`; the
 live API reference describes the server routes used by commands.
+
+The server's CLI updater discovers platform versions through
+`/api/autodiscover` and downloads the selected release from
+`/api/{api_version}/cli/binaries/{filename}`. For self-hosted deployments,
+operators provision one release channel in the configured
+`cli.binary_download.dir` directory by copying its `cashp-cli-{os}-{arch}`
+files, `version.txt`, and `sha256.txt`. The server verifies each file against
+the checksum manifest before publishing or serving it. Downloads are public by
+default; private deployments can enable `cli.binary_download.require_auth`,
+which requires a bearer token for the download route.
+
+`cashp-cli --update check` checks for a newer server-published CLI release.
+`cashp-cli --update` applies the update according to the client's interactive
+or configured automatic-update policy; `--update yes` explicitly accepts an
+interactive update.
+
 The client environment overrides are `CASHP_SERVER_PRIMARY`,
 `CASHP_SERVER_TIMEOUT`, `CASHP_TOKEN`, `CASHP_OUTPUT_FORMAT`,
 `CASHP_OUTPUT_COLOR`, `CASHP_OUTPUT_EMOJI`, and `CASHP_DEBUG`. When

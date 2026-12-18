@@ -1,6 +1,6 @@
 # Optional Feature Rules (PART 34–36)
 
-⚠️ **These rules are NON-NEGOTIABLE when a PART is enabled.** ⚠️
+⚠️ **These rules are NON-NEGOTIABLE. Violations are bugs.** ⚠️
 
 ## CRITICAL — NEVER DO
 

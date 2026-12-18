@@ -11,13 +11,19 @@ ephemeral Python container.
 make test
 make build
 make docker
-docker run --rm --name cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n') \
-  -v "$PWD:/workspace" -w /workspace python:3.12-alpine \
-  sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs build --strict --site-dir /tmp/cashp-site'
+PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/webappsgo/cashp"
+mkdir -p "$PROJECT_TMP_DIR/runs"
+RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/cashp-XXXXXX")
+trap 'rm -r -- "$RUN_DIR"' EXIT
+docker run --rm --name "cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')" \
+  -v "$PWD:/workspace" -v "$RUN_DIR:/output" -w /workspace python:3.14-slim \
+  sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs build --strict --site-dir /output/site'
 ```
 
 See the [development guide](../docs/development.md) for the repository layout,
 test suites, and build variables.
+See the [translation guide](../docs/translating.md) to update the shared locale
+catalogs or contribute a new language.
 
 ## Changes
 

@@ -56,6 +56,18 @@ every host. `internal_org` defaults to `project_org` at first-time setup.
 | Shared search and results | `.search-form`, `.search-form-row`, `.filter-bar`, `.filter-bar-field`, `.result-list`, `.result-item`, `.result-title`, `.result-meta`, `.result-desc`, `.result-actions` | Default, invalid query, populated results, empty state, long title and URL | `/debug/components` |
 | Pagination | `.pagination`, `.pagination-link`, `.pagination-info` | First, middle and last page; disabled edges; current page; one page hidden | `/debug/components` |
 | Shared summary patterns | `.stats-grid`, `.stat`, `.stat-label`, `.stat-value`, `.tag-list`, `.tag`, `.tag-meta`, `.tag-remove`, `.progress` | Short and long stat values, removable tag, determinate and indeterminate progress | `/debug/components` |
+| Admin shell | `.panel-shell`, `.topbar`, `.sidebar`, `.nav-overlay`, `.nav-checkbox`, `.nav-toggle`, `.nav-link` with `[aria-current="page"]` | Mobile drawer open/closed; active sidebar group; desktop sidebar | Admin page templates |
+| TOTP enrollment QR | `.totp-qr` | Pending enrollment QR image, responsive within its card | Admin profile and setup pages |
+| Support workspace | `.support-nav`, `.support-nav-link`, `.support-mode-banner`, `.support-mode-line`, `.support-mode-form`, `.support-thread`, `.support-msg`, `.support-msg-agent`, `.support-msg-bot`, `.support-msg-internal`, `.support-msg-head`, `.support-msg-author`, `.support-msg-body`, `.support-chat-log`, `.support-meta`, `.support-list`, `.support-list-item`, `.support-inline-form` | Public ticket and knowledge-base navigation; agent mode; ticket, bot and chat messages; support lists and inline actions | `/debug/components` and support pages |
+
+### JavaScript features
+
+| Feature | User action | Why HTML and CSS cannot do it | Fallback |
+|---------|-------------|--------------------------------|----------|
+| Header disclosure keyboard controls | Press Escape while a notification or profile disclosure is open | A disclosure needs script to close on Escape and return focus to its summary | Native details summaries remain keyboard-operable and can close by activating the summary |
+| Admin and user notification center live updates | Receive notifications and unread counts while an admin or user notification center is open | A WebSocket carries live events without reloading | The page shows server-rendered history on each load and stays usable without the connection |
+| Support ticket draft autosave and chat refresh | While editing a ticket, the page periodically saves a draft; while viewing a chat, it refreshes the message log | Timed background requests update the current page without navigation | The ticket form has a normal Save draft submit button; chat has a manual refresh link and all actions remain server-rendered |
+| Admin and user WebAuthn passkey registration, login and reauthentication | Register, sign in with or use a passkey to prove identity for a sensitive action | WebAuthn credential ceremonies require browser JavaScript APIs | Password, TOTP and recovery-key forms remain available where the server offers them; without JavaScript or WebAuthn support, passkey-only accounts must enroll TOTP |
 
 ## Business logic
 

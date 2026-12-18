@@ -13,6 +13,7 @@ data in a named volume:
 docker run -d \
   --name cashp \
   -p 172.17.0.1:64580:80 \
+  -v cashp-config:/config \
   -v cashp-data:/data \
   ghcr.io/webappsgo/cashp:latest
 ```

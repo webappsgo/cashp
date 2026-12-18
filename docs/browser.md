@@ -21,6 +21,7 @@ honor the configured base path where one is set.
 | Security | `/server/security` | Security contacts and coordinated disclosure instructions |
 | Disclosure policy | `/server/security/policy` | Vulnerability disclosure scope and policy |
 | Researcher acknowledgements | `/server/security/thanks` | Published security acknowledgements |
+| Health and status | `/server/healthz` | Public health status, including Tor status and address when available |
 | OpenAPI explorer | `/server/docs/swagger` | Interactive API documentation |
 | GraphQL explorer | `/server/docs/graphql` | Query-only API explorer |
 

@@ -61,8 +61,9 @@ explicitly enabled.
 Public reports accept only the registered report names and their matching
 media types. Malformed report bodies using a supported media type still return
 `204`; unsupported media types return `415`, unknown names return `404`, and
-rate-limited requests return `429`. Reports are sanitized and appended to the
-security or server log without database writes or response-body reflection.
+unsupported methods return `405`, rate-limited requests return `429`. Reports
+are sanitized and appended to the security or server log without database
+writes or response-body reflection.
 
 The autodiscovery success envelope contains `name`, `version`,
 `api.current_version`, `urls`, the exposed `onion` and `i2p` addresses,
@@ -72,6 +73,13 @@ published binary entry contains only `version` and `sha256`; the client
 constructs the download path from the selected API version and platform.
 `urls` lists public origins and never carries cluster membership or the
 configured admin path.
+
+`GET /api/{api_version}/cli/binaries/{filename}` streams an operator-provisioned
+CLI binary. The server reads `version.txt` and `sha256.txt` from
+`cli.binary_download.dir`, publishes only platform files whose current bytes
+match the checksum, and returns `404` for missing, invalid, or mismatched files.
+Downloads are public by default; setting `cli.binary_download.require_auth`
+requires a bearer token. The server never builds or fetches these releases.
 
 Each successful API login issues a new, independent 24-hour bearer token. Its
 token-list entry is marked with `login_token: true`; earlier login tokens stay
@@ -157,7 +165,7 @@ also enforce the role shown by the organization membership policy.
 | `POST` | `/api/{api_version}/server/auth/username/forgot` | Public | Request a username reminder; only verified accounts receive email and the response never confirms account existence |
 | `POST` | `/api/{api_version}/server/auth/password/reset` | Public | Complete password recovery using the one-time token and new password |
 | `POST` | `/api/{api_version}/server/auth/verify` | Public | Consume an email verification token supplied in the JSON request body |
-| `POST` | `/api/{api_version}/server/administration/users` | Server Admin | Create a pending user and send or return a one-use activation link |
+| `POST` | `/api/{api_version}/server/{admin_path}/users` | Server Admin | Create a pending user and send or return a one-use activation link |
 | `POST` | `/api/{api_version}/server/{admin_path}/{admin_username}/profile/password` | Own Server Admin bearer token | Change the caller's password with `current_password` and `new_password`; returns `204` and revokes the caller's browser sessions |
 | `GET` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Validate an activation link without consuming it |
 | `POST` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Set the initial password and activate the account |
@@ -401,6 +409,44 @@ then `200` with the completed snapshot.
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}` | Read or update a breach |
 | `POST` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}/{investigate\|contain\|notify\|resolve}` | Advance the breach lifecycle |
 | `GET` | `/api/{api_version}/server/{admin_path}/compliance/breaches/{breach_id}/{affected\|timeline\|report}` | Read aggregates, timeline, or download a report |
+| `POST` | `/api/{api_version}/server/{admin_path}/backup/restore` | Start a verified backup restore; requires typed confirmation |
+
+### Server backup restore
+
+`POST /api/{api_version}/server/{admin_path}/backup/restore` requires the same
+Server Admin authority as other admin mutations and a JSON request body with
+`confirm: "RESTORE"` (case-sensitive). The request selects the backup with
+`backup_file`. Before changing live files, the server verifies that the file
+exists and is readable, checks the archive format and manifest, validates the
+SHA-256 checksum, decrypts encrypted archives, and compares
+`manifest.app_version` with the running version. A missing or incorrect
+confirmation returns `400 VALIDATION_FAILED`; missing archive-password and
+scheduled-backup-password fields return `400 VALIDATION_FAILED` and
+`400 SCHEDULED_BACKUP_PASSWORD_REQUIRED`, respectively.
+
+For a `.tar.gz.enc` archive, `password` is used only to decrypt and authenticate
+that archive. `scheduled_backup_password` is a separate value for future
+scheduled backups. Enter it explicitly even when it matches the archive
+password; it is encrypted at rest and neither password is echoed or logged.
+Restoring an unencrypted `.tar.gz` archive does not set a scheduled-backup
+password. The server validates both passwords before touching live files.
+
+A backup from a newer version is refused without changing files. A backup
+from the same or an older version is eligible; for an older backup the
+`202 Accepted` success envelope includes a warning with both versions and the
+upcoming schema update. The restore runs asynchronously: the server enters
+maintenance, returns `503` to ordinary requests while health reports
+maintenance, stops its scheduler and writers, restores the archive, and
+restarts itself in place. The initiating request returns `202` with the
+standard success envelope. After restart, normal startup applies schema
+migrations. A failed migration leaves the server in maintenance for its
+self-healing retry path; it does not roll back the completed restore.
+
+If the request omits an encrypted archive password, the response uses the
+standard error envelope with `VALIDATION_FAILED`; if it omits the required
+new scheduled-backup password, the code is
+`SCHEDULED_BACKUP_PASSWORD_REQUIRED`. The confirmation must be supplied for
+both encrypted and unencrypted archives.
 
 The server settings API is restricted to Server Admin bearer tokens. Password
 and secret values are omitted from GET responses; PATCH validates each field
@@ -445,6 +491,24 @@ return `422`; unknown or read-only keys return `400`.
 | `POST` | `/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Server Admin token | Create or regenerate the caller's profile token; the plaintext is returned once |
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/announcements` | Server Admin token | Read or replace `web.announcements`; PATCH requires the full `{ "web": { "announcements": { "enabled", "messages" } } }` object and returns the stored value; invalid messages return `422` |
 | `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/url/settings` | Server Admin token | Read or partially update URL detection and public-origin settings |
+| `GET`, `PATCH` | `/api/{api_version}/server/{admin_path}/web` | Server Admin token | Read or partially update `web.cors`, `healthz.root.enabled`, and the four `web.headers.clear_site_data_*` switches; GET also returns read-only well-known namespace entry metadata; saves use the effective configuration source and apply live |
+| `GET` | `/api/{api_version}/server/{admin_path}/web/well-known` | Server Admin token | Read supported well-known entries with their source and status; this endpoint has no settings writer |
+| `GET` | `/api/{api_version}/server/{admin_path}/web/well-known/preview/{name}` | Server Admin token | Preview a currently served well-known response; unsupported or absent entries return `404` |
+
+The web settings PATCH accepts nested partial values, for example
+`{ "web": { "cors": "fqdn", "headers": {
+"clear_site_data_on_logout": false } }, "healthz": { "root": {
+"enabled": true } } }`. Unknown fields and invalid values are rejected;
+successful updates return the stored settings and emit one `config.updated`
+audit event listing changed keys.
+
+Well-known metadata lists the required `security.txt` and `llms.txt` entries and
+only currently present feature-gated entries. Preview responses return the
+entry name, public response status, content type, and exact response body; a
+redirect preview also includes its `location`. To preview an active ACME
+HTTP-01 challenge, use `name=acme-challenge` and supply its current token in
+the `token` query parameter. The preview route removes authentication and
+session headers before invoking the public handler.
 
 The settings mirror exposes public Help content and the project MCP help
 section. It also exposes `branding.content.terms`; edits are persisted to the
@@ -472,30 +536,147 @@ server-rendered pages are below `/orgs/{slug}/billing`.
 
 ## Support routes
 
-Support API routes are mounted below `/api/{api_version}/support`. They mirror
-the support feature set for guest, authenticated user, support-agent, and
-administrator access; each handler enforces its own role and ownership rules.
-Public support assets are served under `/support/assets/` and are not API
-routes. The API route families cover bot sessions and escalation;
-tickets, drafts, messages, status, and attachments; chats; knowledge-base
-articles and feedback; agent queues, ticket/chat handling, canned responses,
-and support mode; plus administration of settings, service levels, departments,
-categories, agents, canned responses, and reports. The complete live method and
-path inventory is available from the generated OpenAPI document. The public
-`GET /support/chats` API returns live-chat availability; starting or reading a
-conversation uses separate chat routes.
+Support API routes are mounted below `/api/{api_version}/support`. The table
+lists each method, path, access rule, purpose, and request-to-response summary.
+Handlers enforce the listed role and ownership rules. Support pages use the
+shared server-rendered shell and static assets under `/static/`; those assets
+are not API routes. `GET
+/api/{api_version}/support/chats` returns live-chat availability; starting or
+reading a conversation uses separate chat routes.
+
+| Method | Path | Access | Purpose | Request → response |
+|---|---|---|---|---|
+| `GET` | `/api/{api_version}/support` | Public or authenticated | Read support landing content | Empty body → rendered/negotiated support content |
+| `POST` | `/api/{api_version}/support/bot-sessions` | Public or authenticated | Send support bot message | Message and session context → response and choices |
+| `POST` | `/api/{api_version}/support/bot-sessions/{id}/feedback` | Session owner | Rate bot response | Rating → feedback result |
+| `POST` | `/api/{api_version}/support/bot-sessions/{id}/escalations` | Session owner | Escalate to support | Issue details → ticket reference |
+| `GET` | `/api/{api_version}/support/tickets` | Ticket owner or support agent | List tickets | Filters/page → ticket list |
+| `GET` | `/api/{api_version}/support/tickets/{id}` | Ticket owner or support agent | Read ticket | Empty body → ticket and messages |
+| `GET` | `/api/{api_version}/support/tickets/{id}/edit` | Ticket owner | Read ticket edit form data | Empty body → ticket draft |
+| `POST` | `/api/{api_version}/support/tickets/{id}/draft` | Ticket owner | Save ticket draft | Draft fields → saved draft |
+| `POST` | `/api/{api_version}/support/tickets/{id}` | Ticket owner | Submit ticket | Subject/category/body → ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/messages` | Ticket owner | Reply to ticket | Message → appended message |
+| `POST` | `/api/{api_version}/support/tickets/{id}/close` | Ticket owner | Close ticket | Empty body → updated ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/reopen` | Ticket owner | Reopen ticket | Empty body → updated ticket |
+| `POST` | `/api/{api_version}/support/tickets/{id}/attachments` | Ticket owner or support agent | Upload attachment | Multipart file → attachment metadata |
+| `GET` | `/api/{api_version}/support/attachments/{id}` | Attachment owner or support agent | Download attachment | Empty body → file |
+| `GET` | `/api/{api_version}/support/chats` | Public or authenticated | Read live chat availability | Empty body → availability details |
+| `POST` | `/api/{api_version}/support/chats` | Public or authenticated | Start chat | Initial message → chat |
+| `GET` | `/api/{api_version}/support/chats/{id}` | Chat participant or support agent | Read chat | Empty body → chat and messages |
+| `POST` | `/api/{api_version}/support/chats/{id}/messages` | Chat participant or support agent | Send chat message | Message → appended message |
+| `POST` | `/api/{api_version}/support/chats/{id}/close` | Chat participant or support agent | Close chat | Empty body → updated chat |
+| `GET` | `/api/{api_version}/support/kb` | Public | List knowledge-base articles | Search/page → article list |
+| `GET` | `/api/{api_version}/support/kb/{slug}` | Public | Read knowledge-base article | Empty body → article |
+| `POST` | `/api/{api_version}/support/kb/{slug}/feedback` | Public or authenticated | Rate article | Rating → feedback result |
+| `GET` | `/api/{api_version}/support/agents/queue` | Support agent; moderate | Read ticket queue | Filters/page → queue |
+| `GET` | `/api/{api_version}/support/agents/metrics` | Support agent; moderate | Read support metrics | Period → aggregate metrics |
+| `GET` | `/api/{api_version}/support/agents/support-mode` | Support agent; moderate | Read support mode | Empty body → mode state |
+| `POST` | `/api/{api_version}/support/agents/support-mode/enter` | Support agent; moderate | Enter support mode | Reason → mode state |
+| `POST` | `/api/{api_version}/support/agents/support-mode/exit` | Support agent; moderate | Exit support mode | Empty body → mode state |
+| `GET` | `/api/{api_version}/support/agents/tickets/{id}` | Support agent; moderate | Read assigned ticket | Empty body → ticket |
+| `POST` | `/api/{api_version}/support/agents/tickets/{id}/claim` | Support agent; moderate | Claim ticket | Empty body → ticket |
+| `POST` | `/api/{api_version}/support/agents/tickets/{id}/assign` | Support agent; moderate | Assign ticket | Agent ID → ticket |
+| `POST` | `/api/{api_version}/support/agents/tickets/{id}/messages` | Support agent; moderate | Reply to ticket | Message → appended message |
+| `POST` | `/api/{api_version}/support/agents/tickets/{id}/status` | Support agent; moderate | Change ticket status | Status → ticket |
+| `GET` | `/api/{api_version}/support/agents/chats` | Support agent; moderate | List agent chats | Filters/page → chat list |
+| `GET` | `/api/{api_version}/support/agents/chats/{id}` | Support agent; moderate | Read agent chat | Empty body → chat |
+| `POST` | `/api/{api_version}/support/agents/chats/{id}/accept` | Support agent; moderate | Accept chat | Empty body → chat |
+| `POST` | `/api/{api_version}/support/agents/chats/{id}/messages` | Support agent; moderate | Reply in chat | Message → appended message |
+| `POST` | `/api/{api_version}/support/agents/chats/{id}/close` | Support agent; moderate | Close agent chat | Empty body → chat |
+| `POST` | `/api/{api_version}/support/agents/chats/{id}/escalate` | Support agent; moderate | Escalate chat | Escalation details → ticket reference |
+| `GET` | `/api/{api_version}/support/agents/articles` | Support agent; moderate | List knowledge-base articles | Filters/page → article list |
+| `POST` | `/api/{api_version}/support/agents/articles` | Support agent; moderate | Create knowledge-base article | Article fields → article |
+| `GET` | `/api/{api_version}/support/agents/articles/{id}/edit` | Support agent; moderate | Read article edit data | Empty body → article |
+| `POST` | `/api/{api_version}/support/agents/articles/{id}` | Support agent; moderate | Update article | Article fields → updated article |
+| `POST` | `/api/{api_version}/support/agents/articles/{id}/status` | Support agent; moderate | Change article status | Status → article |
+| `GET` | `/api/{api_version}/support/agents/canned-responses` | Support agent; moderate | List canned responses | Empty body → response list |
+| `POST` | `/api/{api_version}/support/agents/canned-responses` | Support agent; moderate | Create canned response | Response fields → response |
+| `PUT` | `/api/{api_version}/support/agents/canned-responses/{id}` | Support agent; moderate | Update canned response | Response fields → updated response |
+| `POST` | `/api/{api_version}/support/agents/canned-responses/{id}/delete` | Support agent; moderate | Delete canned response | Empty body → success |
+| `GET` | `/api/{api_version}/support/admin` | Support administrator; moderate | Read support administration page data | Empty body → settings summary |
+| `POST` | `/api/{api_version}/support/admin/settings` | Support administrator; moderate | Update support settings | Settings fields → updated settings |
+| `POST` | `/api/{api_version}/support/admin/sla-policies` | Support administrator; moderate | Manage SLA policies | Policy fields → policy |
+| `POST` | `/api/{api_version}/support/admin/departments` | Support administrator; moderate | Manage departments | Department fields → department |
+| `POST` | `/api/{api_version}/support/admin/categories` | Support administrator; moderate | Manage ticket categories | Category fields → category |
+| `POST` | `/api/{api_version}/support/admin/agents` | Support administrator; moderate | Manage support agents | Agent fields → agent |
+| `POST` | `/api/{api_version}/support/admin/canned-responses` | Support administrator; moderate | Manage canned responses | Response fields → response |
+| `GET` | `/api/{api_version}/support/admin/reports/{name}` | Support administrator; moderate | Read report | Period/filter query → report data |
 
 ## Managed database routes
 
-Managed database API routes are available to signed-in users and organization
-members at `/api/{api_version}/users/database-instances` and
-`/api/{api_version}/orgs/{slug}/database-instances`. The route families cover
-instance lifecycle, limits, health and usage, databases, users and grants,
-backups, replicas, and upgrades. Engine catalogues and offered versions are
-listed under the corresponding `database-engines` paths. The server resolves
-the tenant from the authenticated account and organization membership; callers
-cannot select a tenant in the request body. The generated OpenAPI document
-provides exact methods and schemas.
+Managed database endpoints are available to signed-in users and organization
+members. The table includes engine catalogues and version lists as well as
+instance operations. The server resolves tenant ownership from the authenticated
+account and organization path; callers cannot select a tenant in the request
+body. The request-to-response column summarizes each operation; the generated
+OpenAPI document provides the concrete JSON field schemas and error responses.
+
+| Method | Path | Access | Purpose | Request → response |
+|---|---|---|---|---|
+| `DELETE` | `/api/{api_version}/orgs/{slug}/database-instances/{id}` | Organization member; writes require organization admin | Destroy a managed database instance | `{ "confirm": true }` → success |
+| `DELETE` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups/{backup}` | Organization member; writes require organization admin | Delete a database backup | Empty body → success |
+| `DELETE` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases/{name}` | Organization member; writes require organization admin | Drop a database | `{ "confirm": true }` → success |
+| `DELETE` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas/{replica}` | Organization member; writes require organization admin | Remove a database replica | Empty body → success |
+| `DELETE` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}` | Organization member; writes require organization admin | Drop a database user | Empty body → success |
+| `DELETE` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/grants/{database}` | Organization member; writes require organization admin | Revoke database access | Empty body → success |
+| `DELETE` | `/api/{api_version}/users/database-instances/{id}` | Authenticated tenant | Destroy a managed database instance | `{ "confirm": true }` → success |
+| `DELETE` | `/api/{api_version}/users/database-instances/{id}/backups/{backup}` | Authenticated tenant | Delete a database backup | Empty body → success |
+| `DELETE` | `/api/{api_version}/users/database-instances/{id}/databases/{name}` | Authenticated tenant | Drop a database | `{ "confirm": true }` → success |
+| `DELETE` | `/api/{api_version}/users/database-instances/{id}/replicas/{replica}` | Authenticated tenant | Remove a database replica | Empty body → success |
+| `DELETE` | `/api/{api_version}/users/database-instances/{id}/users/{username}` | Authenticated tenant | Drop a database user | Empty body → success |
+| `DELETE` | `/api/{api_version}/users/database-instances/{id}/users/{username}/grants/{database}` | Authenticated tenant | Revoke database access | Empty body → success |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-engines` | Organization member; writes require organization admin | List managed database engines or versions | Engine → supported versions and capabilities |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-engines/{engine}/versions` | Organization member; writes require organization admin | List managed database engines or versions | Engine → supported versions and capabilities |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances` | Organization member; writes require organization admin | List or create managed database instances | Filters → instance list |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}` | Organization member; writes require organization admin | Read or delete a managed database instance | Empty body → instance or operation result |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups` | Organization member; writes require organization admin | List database backups | Empty body → backup list |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases` | Organization member; writes require organization admin | List databases in an instance | Empty body → database list |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/health` | Organization member; writes require organization admin | Probe database instance health | Empty body → health result |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas` | Organization member; writes require organization admin | List database replicas | Empty body → replica list |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/upgrade-path` | Organization member; writes require organization admin | List available database upgrades | Empty body → compatible versions |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/usage` | Organization member; writes require organization admin | Read database instance usage | Empty body → usage and limits |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users` | Organization member; writes require organization admin | List database users | Empty body → user list |
+| `GET` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/connection` | Organization member; writes require organization admin | Read a masked database connection descriptor | Empty body → masked descriptor |
+| `GET` | `/api/{api_version}/users/database-engines` | Authenticated tenant | List managed database engines or versions | Engine → supported versions and capabilities |
+| `GET` | `/api/{api_version}/users/database-engines/{engine}/versions` | Authenticated tenant | List managed database engines or versions | Engine → supported versions and capabilities |
+| `GET` | `/api/{api_version}/users/database-instances` | Authenticated tenant | List or create managed database instances | Filters → instance list |
+| `GET` | `/api/{api_version}/users/database-instances/{id}` | Authenticated tenant | Read a managed database instance | Empty body → instance |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/backups` | Authenticated tenant | List database backups | Empty body → backup list |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/databases` | Authenticated tenant | List databases in an instance | Empty body → database list |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/health` | Authenticated tenant | Probe database instance health | Empty body → health result |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/replicas` | Authenticated tenant | List database replicas | Empty body → replica list |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/upgrade-path` | Authenticated tenant | List available database upgrades | Empty body → compatible versions |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/usage` | Authenticated tenant | Read database instance usage | Empty body → usage and limits |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/users` | Authenticated tenant | List database users | Empty body → user list |
+| `GET` | `/api/{api_version}/users/database-instances/{id}/users/{username}/connection` | Authenticated tenant | Read a masked database connection descriptor | Empty body → masked descriptor |
+| `PATCH` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/limits` | Organization member; writes require organization admin | Update database instance resource limits | Limits → updated instance |
+| `PATCH` | `/api/{api_version}/users/database-instances/{id}/limits` | Authenticated tenant | Update database instance resource limits | Limits → updated instance |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances` | Organization member; writes require organization admin | List or create managed database instances | Engine, name, version, and limits → created instance |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups` | Organization member; writes require organization admin | Create a database backup | Optional database name → backup metadata |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/backups/{backup}/restore` | Organization member; writes require organization admin | Restore a database backup | `{ "confirm": true }` → success |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/databases` | Organization member; writes require organization admin | Create a database | Name and optional owner → database |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/replicas` | Organization member; writes require organization admin | Create a database replica | Replica name → replica |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/restart` | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/start` | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/stop` | Organization member; writes require organization admin | Start, stop, or restart a database instance | Action parameters → updated instance |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/upgrade` | Organization member; writes require organization admin | Upgrade a database instance | Target version → updated instance |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users` | Organization member; writes require organization admin | Create a database user | Username, database, and grant → user |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/reveal` | Organization member; writes require organization admin | Reveal a database credential once | Empty body → one-time credential |
+| `POST` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/rotate` | Organization member; writes require organization admin | Rotate a database user password | Empty body → one-time credential |
+| `POST` | `/api/{api_version}/users/database-instances` | Authenticated tenant | List or create managed database instances | Engine, name, version, and limits → created instance |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/backups` | Authenticated tenant | Create a database backup | Optional database name → backup metadata |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/backups/{backup}/restore` | Authenticated tenant | Restore a database backup | `{ "confirm": true }` → success |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/databases` | Authenticated tenant | Create a database | Name and optional owner → database |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/replicas` | Authenticated tenant | Create a database replica | Replica name → replica |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/restart` | Authenticated tenant | Restart a database instance | Empty body → updated instance |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/start` | Authenticated tenant | Start a database instance | Empty body → updated instance |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/stop` | Authenticated tenant | Stop a database instance | Empty body → updated instance |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/upgrade` | Authenticated tenant | Upgrade a database instance | Target version → updated instance |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/users` | Authenticated tenant | Create a database user | Username, database, and grant → user |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/users/{username}/reveal` | Authenticated tenant | Reveal a database credential once | Empty body → one-time credential |
+| `POST` | `/api/{api_version}/users/database-instances/{id}/users/{username}/rotate` | Authenticated tenant | Rotate a database user password | Empty body → one-time credential |
+| `PUT` | `/api/{api_version}/orgs/{slug}/database-instances/{id}/users/{username}/grants` | Organization member; writes require organization admin | Grant or revoke database access | Database and grant → updated grants |
+| `PUT` | `/api/{api_version}/users/database-instances/{id}/users/{username}/grants` | Authenticated tenant | Grant or revoke database access | Database and grant → updated grants |
 
 ## Tenant hosting routes
 

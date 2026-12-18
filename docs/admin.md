@@ -53,6 +53,37 @@ can be reset to its built-in United States text. The
 running server's route list and settings schema are authoritative for the
 configured build.
 
+The Tor page at `/server/{admin_path}/network/tor` provides the
+`tor.enabled` toggle (enabled by default), hidden-service address, and status.
+I2P controls are at `/server/{admin_path}/network/i2p`; see
+[Tor and I2P settings](configuration.md#main-settings) for their defaults.
+
+### Restore from a server backup
+
+Use the server-rendered Backups page to select a backup and review its
+preflight before confirming the restore. The server checks that the archive
+exists and is readable, validates its format and manifest, verifies its
+SHA-256 checksum, and decrypts encrypted archives with the supplied archive
+password. A backup from a newer application version is refused before any
+live files are changed. An older backup is allowed; the page shows both
+versions and warns that the schema will be updated at startup before asking
+for confirmation.
+
+The destructive confirmation is the exact, case-sensitive word `RESTORE`.
+Encrypted archives require two distinct password inputs: the archive password
+authenticates and decrypts that archive, while `scheduled_backup_password`
+sets the password for future scheduled backups. The future-backup password is
+entered separately even if it is the same as the archive password, is stored
+encrypted at rest, and is never echoed or logged. An unencrypted archive does
+not change the scheduled-backup password.
+
+After confirmation, the page renders a JavaScript-free **Restoring** response
+with a meta refresh. The server enters maintenance, returns `503` to ordinary
+requests while health reports maintenance, stops its scheduler and writers,
+restores the verified archive, and restarts itself in place. The page reloads
+until the restarted server responds; this restore action returns `202` rather
+than the usual admin-form redirect.
+
 The Database page at `/server/{admin_path}/database` edits the next-start
 connection configuration. It shows the selected driver, accepts driver-specific
 connection fields, and uses write-only password and libSQL token inputs. A
@@ -62,10 +93,26 @@ reports that a restart is required. Saving does not migrate data or replace the
 database used by the running process. The API mirror is documented in the
 [server administration API routes](api.md#server-administration-routes).
 
-The Web settings page at `/server/{admin_path}/web` configures CORS origins
-with the canonical `web.cors` setting and controls the optional root
-`/healthz` alias. Origins are comma-separated; `*` is the default, and an
-empty value disables CORS headers.
+The Web settings page at `/server/{admin_path}/web` configures CORS origins,
+the optional root `/healthz` alias, and the four Clear-Site-Data switches.
+Origins are comma-separated; `*` is the default, and an empty value disables
+CORS headers. Values are saved to the effective configuration source and take
+effect without a restart. The matching GET/PATCH API is
+`/api/{api_version}/server/{admin_path}/web`; it accepts partial updates for
+`web.cors`, `healthz.root.enabled`, and `web.headers.clear_site_data_*`.
+Browser logout, password-change, session-revocation, and token revoke/rotate
+responses follow their configured Clear-Site-Data switches. The
+`executionContexts` directive applies only to browser token revoke/rotate
+responses when enabled; bearer API token deletion does not send this header.
+The read-only `/server/{admin_path}/web/well-known` page lists the required
+`security.txt` and `llms.txt` entries plus currently present feature-gated
+entries, their active source, and their tier. The source identifies the
+data-directory override, generated security configuration, generated mounted
+routes, stored public key, or dynamic handler that serves that entry. Its GET
+form previews the exact public response without JavaScript; unsupported or
+unavailable entries are reported as unavailable. API metadata and
+token-specific preview routes are documented in the
+[server administration API routes](api.md#server-administration-routes).
 
 The URL Detection page at `/server/{admin_path}/url` controls trusted-proxy
 host learning and `server.public_origin`, the fixed origin used for account
@@ -163,6 +210,17 @@ unavailable; the token expires after 24 hours. See the
 
 ## Organization moderation
 
+When multi-user accounts are enabled, Server Admins can review accounts at
+`/server/{admin_path}/moderation/users`. The list supports search and status
+filters and shows masked email addresses. The detail page shows the user's
+role, account state, recent login events, and daily API activity without
+credentials or full IP addresses. Administrators can disable or enable an
+account, revoke its sessions, change its role, send a password-reset link,
+disable its second factor, or schedule deletion after typing the username and
+providing a reason. Account deletion is refused while the user owns an
+organization. The corresponding API is documented in the
+[account and organization API reference](api.md#account-and-organization-routes).
+
 When organizations are enabled, Server Admins can review organizations at
 `/server/{admin_path}/moderation/orgs`. The list supports status and name/slug
 filters and paginates results; it shows aggregate member counts, never member
@@ -239,6 +297,10 @@ shows the URL field only when that provider supports a self-hosted endpoint,
 tests self-hosted URL reachability, and displays a preview of the generated
 script. Changes apply to public pages immediately. Provider scripts run only
 after analytics consent and are suppressed for Tor and I2P requests.
+The privacy and preferences pages also report when an honored browser signal
+is active: Global Privacy Control opts out of sale and sharing, while Do Not
+Track is honored only when the operator enables it. Either signal disables
+analytics; preference cookies remain subject to the visitor's consent.
 
 The Security section also contains the coordinated-disclosure report queue at
 `/server/{admin_path}/security/reports`. Administrators can filter and review

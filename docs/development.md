@@ -218,9 +218,9 @@ Run the local documentation server in an ephemeral container, then open
 <http://127.0.0.1:8000>:
 
 ```bash
-docker run --rm --name cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n') \
+docker run --rm --name "cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')" \
   -p 127.0.0.1:8000:8000 -v "$PWD:/workspace" -w /workspace \
-  python:3.12-alpine sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs serve --dev-addr 0.0.0.0:8000'
+  python:3.14-slim sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs serve --dev-addr 0.0.0.0:8000 --site-dir /tmp/cashp-site'
 ```
 
 The documentation gate runs `mkdocs build --strict`; a broken internal link

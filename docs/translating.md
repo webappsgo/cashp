@@ -48,10 +48,10 @@ change.
 
 ## Editing a catalog
 
-English (`en.json`) is the source catalog. A locale file is UTF-8 JSON with
-the same nested key structure and key order. Keep keys unchanged and translate
-values only. Preserve the metadata fields `language`, `name`, `native_name`,
-`direction`, and `version`; `direction` is `ltr` or `rtl`.
+English (`en.json`) is the source catalog; translators do not edit it. A locale
+file is UTF-8 JSON with the same nested key structure and key order. Keep keys
+unchanged and translate values only. Preserve the metadata fields `language`,
+`name`, `native_name`, `direction`, and `version`; `direction` is `ltr` or `rtl`.
 
 Keep every named interpolation token exactly as written, including braces.
 For example, `{count}`, `{total}`, and `{datetime}` must remain unchanged,
@@ -64,7 +64,54 @@ names, code, file names, configuration keys, URLs, and literal values such as
 `dark` and `auto` unchanged. Follow each language's punctuation, spacing,
 quotation, and numeral conventions.
 
+The only untranslated application content is product and brand names, protocol
+and technology names, code, file names, configuration keys, URLs, and literal
+values users enter. The following fixed English content is also intentional:
+
+- `llms.txt` headings, instructions, and route summaries stay English; only
+  resolved branding strings follow the request language.
+- The DB-IP attribution link text keeps the wording required by its license.
+- The last-resort error page stays English because it is used when templates or
+  translation lookup have failed.
+- The service worker's first-use offline fallback uses its English
+  `DEFAULT_STRINGS` page until a translated page stores offline strings. The
+  first translated page replaces it.
+
+Do not add other exceptions. Translate headings and labels surrounding fixed
+attribution text.
+
+## Translation style and review
+
+AI-assisted translation is expected. Draft translations for every language
+where reliable, natural wording is possible; do not hold a language for native
+speaker review. If a language is too unfamiliar to translate reliably, leave
+that language for a human translator instead of guessing. Human corrections
+take precedence in later updates. Do not add AI attribution to locale files,
+documentation, or translator credits.
+
+Translate complete phrases, not fragments. Keep each `{name}` placeholder
+identical to English, including its braces, and include all required plural
+categories for that locale. A plural message counts as one message key;
+languages provide their own CLDR categories. An explicit `zero` category may
+be added for any language. `{count}` may be omitted in any plural category,
+but every other placeholder must appear in every category.
+
+Follow language-specific typography. In French, use a non-breaking space
+before `:`, `;`, `!`, and `?`; locale-aware numeric separators and digits come
+from `golang.org/x/text`, not hand-edited translation text.
+
+Review each translated page at 320, 768, and 1280 pixels for clipping, awkward
+wrapping, or overflow; check right-to-left layouts mirrored. If a script may
+not be covered by the system font stack, update the `--font-sans` stack and
+verify that long unspaced text wraps with `overflow-wrap: anywhere`.
+
 ## Adding a language
+
+To update an existing language, submit one locale file (`{lang}.json`) with
+the corrected translations. For a new language, include its locale file and
+the corresponding registry and configuration entries. A translator may add
+their name or handle to `meta.translators` only when they want to be credited;
+the maintainer updates the README and this guide when merging.
 
 1. Copy `src/common/i18n/locales/en.json` to a lowercase BCP 47 filename such
    as `pt.json` or `pt-br.json`.
