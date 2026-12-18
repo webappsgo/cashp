@@ -408,10 +408,10 @@ is written to the cluster database and the generated `server.d/cluster.yml`.
 | Key | Type | Default | Meaning | Reload |
 |---|---|---|---|---|
 | `data.dir` | path | `{data_dir}` | Data directory (`--data`, then `DATA_DIR`, then this key) | Restart server |
-| `data.cve.source` | string | `"https://services.nvd.nist.gov/rest/json/cves/2.0"` | NVD (NIST National Vulnerability Database) | Live |
-| `data.cve.api_key` | secret string | `""` | Optional NVD API key (secret) | Live |
-| `data.trivy.enabled` | boolean | `false` | Aqua Trivy vulnerability database (optional, for container scanning) | Live |
-| `data.trivy.source` | string | `"ghcr.io/aquasecurity/trivy-db:2"` | Trivy database source (OCI layer, schema version 2) | Live |
+| `data.cve.source` | string | `"https://services.nvd.nist.gov/rest/json/cves/2.0"` | NVD (NIST National Vulnerability Database) | Restart |
+| `data.cve.api_key` | secret string | `""` | Optional NVD API key (secret) | Restart |
+| `data.trivy.enabled` | boolean | `false` | Aqua Trivy vulnerability database (optional, for container scanning) | Restart |
+| `data.trivy.source` | string | `"ghcr.io/aquasecurity/trivy-db:2"` | Trivy database source (OCI layer, schema version 2) | Restart |
 
 #### `cache.*`: Cache
 

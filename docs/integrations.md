@@ -260,6 +260,24 @@ requests through when data is unavailable. Configure operator-owned sources
 under `security.blocklists.extra_sources` and manage them through the
 administrator network blocklists page and API.
 
+## Vulnerability databases
+
+The server keeps the NVD CVE dataset in `{data_dir}/security/cve/nvd.json`.
+It downloads the full feed on first use, then requests changes in windows no
+longer than 120 days. `data.cve.api_key` is optional and is stored as a server
+secret. The local `cve_update` task refreshes the NVD data daily; in a cluster,
+each node maintains its own copy and shares NVD request pacing through the
+database. Missing datasets are fetched asynchronously at startup.
+
+Trivy database downloads are optional. Set `data.trivy.enabled: true` to pull
+the configured OCI image layer into `{data_dir}/security/trivy/`; the updater
+skips a pull while the stored `metadata.json` says `NextUpdate` is in the
+future. Both datasets are validated and replaced atomically. Their `cve_nvd`
+and `trivy_db` health checks turn `degraded` after 72 hours without a
+successful update; missing or invalid data reports `error` without preventing
+startup. In a cluster, dataset refreshes run on every node with a stable
+node-specific schedule offset.
+
 ## Host services and external providers
 
 The product requirements include web servers and PHP, application runtimes,

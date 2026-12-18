@@ -60,10 +60,11 @@ explicitly enabled.
 
 Public reports accept only the registered report names and their matching
 media types. Malformed report bodies using a supported media type still return
-`204`; unsupported media types return `415`, unknown names return `404`, and
-unsupported methods return `405`, rate-limited requests return `429`. Reports
-are sanitized and appended to the security or server log without database
-writes or response-body reflection.
+`204`; unsupported media types return status-only `415`, unknown names return
+status-only `404`, unsupported methods return status-only `405`, and
+rate-limited requests return status-only `429` with `Retry-After`. Reports are
+sanitized and appended to the security or server log without database writes
+or response-body reflection.
 
 The autodiscovery success envelope contains `name`, `version`,
 `api.current_version`, `urls`, the exposed `onion` and `i2p` addresses,
