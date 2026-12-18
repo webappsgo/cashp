@@ -44,7 +44,7 @@ two additional binaries, and each is built only if its directory exists.
 | Target | What it does |
 |---|---|
 | `make build` | Build debug server, CLI, and agent binaries for the local platform and all eight supported platforms |
-| `make test` | Verify generated API snapshots; run Go vet, staticcheck, govulncheck, ShellCheck, shfmt, unit tests with coverage, then the basic binary checks |
+| `make test` | Verify generated API snapshots; run Go vet, staticcheck, govulncheck, ShellCheck, shfmt, unit tests with coverage, the isolated 200-request-per-outcome authentication timing contract, then the basic binary checks |
 | `make release` | Build production binaries for all eight platforms and create version, source archive, and checksum files in `$PROJECT_TMP_DIR/go/release/`; does not publish |
 | `make docker` | Build and load the host-platform container image locally; does not push |
 | `make clean` | Remove `$PROJECT_TMP_DIR/go/bin/` and `$PROJECT_TMP_DIR/go/release/` |

@@ -160,7 +160,8 @@ operators provision one release channel in the configured
 files, `version.txt`, and `sha256.txt`. The server verifies each file against
 the checksum manifest before publishing or serving it. Downloads are public by
 default; private deployments can enable `cli.binary_download.require_auth`,
-which requires a bearer token for the download route.
+which requires a bearer token for the download route. The CLI updater sends
+its configured bearer token with the binary request.
 
 `cashp-cli --update check` checks for a newer server-published CLI release.
 `cashp-cli --update` applies the update according to the client's interactive
