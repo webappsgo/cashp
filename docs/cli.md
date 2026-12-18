@@ -29,7 +29,8 @@ CasHp builds three binaries: `cashp` (server), `cashp-cli` (client), and
 | `--shell ACTION [SHELL]` | Print shell completions or initialization instructions |
 | `--service CMD` | Start, stop, restart, reload, install, disable, or uninstall the service |
 | `--maintenance CMD` | Run a maintenance operation |
-| `--maintenance setup-token` | Rotate the pending first-run setup token (root and interactive stdin/stdout TTY required) |
+| `--maintenance setup` | Initialize missing first-run setup state, or start root-confirmed primary-admin credential or MFA recovery |
+| `--maintenance setup-token` | Rotate a pending first-run or recovery setup token (root and interactive stdin/stdout TTY required) |
 | `--maintenance token` | Show the operator token as `adm_...` plus its last four characters |
 | `--maintenance config show` | Print merged configuration values and the source layer for each key; secret values are masked |
 | `--maintenance scheduler list` | Print task state as JSON from the existing database |
@@ -70,11 +71,18 @@ verifies the advertised SHA-256, replaces the installed binary atomically, and
 exits so its service manager can restart it. Automatic installation is
 controlled by the agent's `update.auto` setting.
 
+`cashp --maintenance setup` initializes only missing first-run setup state. On
+an installed server, root selects `credentials` or `mfa` recovery and types the
+displayed confirmation. Credential recovery prints a one-time setup token;
+the browser flow changes the primary admin password and profile token while
+preserving the account and MFA state. MFA recovery clears only the primary
+admin's MFA material and sessions. Neither operation resets configuration,
+user accounts, resources, or unrelated tokens.
+
 `cashp --maintenance setup-token` atomically replaces only the pending setup
-token hash in `setup_token.txt` and prints the replacement once. It requires
-administrator privileges and an interactive terminal on both stdin and
-stdout; it refuses after the token has been redeemed or setup has completed.
-It does not reset configuration or database state.
+token hash in `setup_token.txt`, retaining its recovery scope, and prints the
+replacement once. It requires administrator privileges and an interactive
+terminal on both stdin and stdout; it refuses when setup is complete.
 
 `cashp --maintenance token` displays only the masked operator token. It never
 prints the full credential; use the owner-only `secrets.yml` file to retrieve

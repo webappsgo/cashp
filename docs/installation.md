@@ -76,6 +76,11 @@ was available, root can rotate the pending token with
 [Configuration](configuration.md) for path resolution, environment variables,
 and server flags.
 
+On an installed server, root can start primary-admin recovery with
+`cashp --maintenance setup`. Choose `credentials` to reset the primary admin's
+password and profile token through the setup page, or choose `mfa` to clear
+only that account's MFA material. Both require typed confirmation.
+
 The default listener is dual-stack at `[::]`. On first run outside an
 application container, the server selects an unused port from `64000–64999`
 and saves it to `server.yml`; inside Docker, Podman, or Kubernetes, the

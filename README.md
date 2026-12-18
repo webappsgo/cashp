@@ -32,6 +32,10 @@ TTY is available, root can rotate the pending token with
 setup URL shown in startup output. See [configuration](docs/configuration.md)
 for path precedence and settings.
 
+On an installed server, root can use `cashp --maintenance setup` to initiate
+typed-confirmation recovery for the primary admin's credentials or MFA. See
+the [admin guide](docs/admin.md) for the recovery flow.
+
 ## 🐳 Docker
 
 The published image is `ghcr.io/webappsgo/cashp`. The Compose file is

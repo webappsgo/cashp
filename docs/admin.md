@@ -22,6 +22,21 @@ is created. Protected panel pages
 require an administrator session, and state-changing forms require CSRF
 validation. Debug mode does not bypass authentication.
 
+## Primary administrator recovery
+
+For a forgotten primary-admin password or API profile token, run
+`cashp --maintenance setup` as root, select `credentials`, and type the
+confirmation shown by the command. Enter the resulting one-time token at
+`/server/{admin_path}/setup`. The recovery page replaces the primary admin's
+password and profile token, then revokes that account's browser sessions. It
+preserves the account ID, username, email, MFA, user accounts, and configuration.
+The new profile token is shown once after recovery.
+
+To clear the primary admin's MFA instead, select `mfa`; this preserves the
+password and API tokens and requires the separate typed confirmation. To
+rotate a pending first-run or recovery token, use
+`cashp --maintenance setup-token` from an interactive TTY.
+
 Setup Step 5, **Optional Services**, lets the operator enable direct HTTPS and
 Let's Encrypt. These controls update `ssl.enabled` and
 `ssl.letsencrypt.enabled`; they do not collect certificate paths. PART 34
