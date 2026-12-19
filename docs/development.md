@@ -168,13 +168,18 @@ different running server.
 `tests/e2e.sh` runs the SSR, no-JavaScript, and full-browser tiers through a
 Chromium sidecar. It uses the same project-scoped Go caches as the Make targets,
 stores browser artifacts under `$PROJECT_TMP_DIR/runs/`, and mounts the source
-checkout read-only. Docker and OpenSSL are required. OpenSSL creates a
+checkout read-only. The E2E server uses a loopback SMTP capture so registration
+and email verification exercise delivered one-shot links without external
+network access. Docker and OpenSSL are required. OpenSSL creates a
 short-lived certificate in the private run directory, and Chromium pins that
 certificate's public key for the HTTPS service-worker checks.
 `PROJECT_TMP_DIR`, `GO_CACHE`, and `GO_BUILD` can override those paths. The
 script removes its sidecar, network, runner, and temporary
 artifacts when the run ends; use `--keep-artifacts` to retain failure artifacts.
 Use `--debug` or `DEBUG=true` for sanitized progress diagnostics.
+Set `CASHP_E2E_TIMEOUT` to change the Go test and browser-context timeout
+(default `20m`), `CASHP_E2E_RUN` to select a Go test pattern, and
+`CASHP_LAYOUT_PATH` to filter registered routes in the layout contract.
 
 Coverage profiles are written to a disposable run directory under
 `${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/runs/`, never into

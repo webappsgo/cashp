@@ -58,6 +58,19 @@ not an API route. Metrics are only mounted when enabled and require the
 configured per-service bearer token unless unauthenticated metrics are
 explicitly enabled.
 
+Server Admin invitation routes are mounted when the Server Admin panel is
+available and require an administrator bearer token. The configured
+`server.admin_path` supplies `{admin_path}`:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/{api_version}/server/{admin_path}/admins/invite` | Create an anonymous invite. Optional JSON fields are `expires_at` (future RFC 3339 UTC timestamp or `null`) and `max_uses` (default `1`, range `0`–`100`; `0` means unlimited). Returns `201` with the one-time `url`, `id`, `expires_at`, and `max_uses`. |
+| `GET` | `/api/{api_version}/server/{admin_path}/admins/invites` | Paginated list of the caller's invitations with status and usage metadata. `page` defaults to `1`; `limit` defaults to `250` and is capped at `250`. Invite URLs and hashes are never returned. |
+| `DELETE` | `/api/{api_version}/server/{admin_path}/admins/invites/{id}` | Revoke the caller's invitation. Another administrator's invitation returns `404`; the row is retained for history. |
+
+Creation requires a public origin to build the invite URL. Invalid JSON or
+expiry values return `400`; a missing public origin returns `503`.
+
 Public reports accept only the registered report names and their matching
 media types. Malformed report bodies using a supported media type still return
 `204`; unsupported media types return status-only `415`, unknown names return

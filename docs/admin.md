@@ -156,6 +156,19 @@ moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
 
+### Support administration
+
+The support administration page is `/support/admin`. It requires a Server
+Admin account with support mode enabled. The page manages the support settings,
+priority-based first-response and resolution targets, departments, the ticket
+category tree, support-agent profiles and concurrent-chat limits, and shared
+system or department canned responses. Its report selector displays the
+selected support report on the same server-rendered page. Changes are submitted
+through CSRF-protected forms and stored in the application database; they do
+not use environment variables. The support administrator API mirrors these
+operations below `/api/{api_version}/support/admin`; see the
+[support API routes](api.md#support-routes).
+
 The Security page shows the operator token masked and offers explicit
 regeneration. Regeneration reauthenticates with the current session method,
 requires the configured second factor, revokes sessions authenticated with the
@@ -362,6 +375,13 @@ link is shown once after submission, and only its SHA-256 token hash is stored.
 The page lists only invitations created by the signed-in administrator;
 revoking one uses a CSRF-protected form and retains the invitation record for
 audit. The invite action is POST-only; GET answers `405`.
+The matching bearer API uses these routes:
+
+- `POST /api/{api_version}/server/{admin_path}/admins/invite` creates an invitation and returns its one-time URL.
+- `GET /api/{api_version}/server/{admin_path}/admins/invites` lists only the caller's invitation metadata.
+- `DELETE /api/{api_version}/server/{admin_path}/admins/invites/{id}` revokes one of the caller's invitations; another administrator's invite answers `404`.
+
+The list never returns an invite URL or hash.
 Invitees choose their own username, email, and password through
 `/server/auth/invite/server/{token}`.
 

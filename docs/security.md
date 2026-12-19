@@ -73,8 +73,25 @@ CORS.
 - CSRF failures are written to the separate JSON `security.log` as
   `security.csrf_failure`, with the client IP, endpoint path, and failure
   reason. The file rotates monthly when `log.security.enabled` is on.
-- Login attempts are rate-limited. Authentication failures use generic
-  messages and do not disclose whether an account exists.
+- Rate limiting is always on. Anonymous requests use the resolved client IP;
+  valid bearer tokens use a token-specific bucket, and authenticated browser
+  sessions use one bucket per account across sessions. Reads allow 120/minute,
+  writes 10/minute, health checks 120/minute, and the global burst ceiling is
+  240/minute. Multipart file uploads allow 10/hour per authenticated principal
+  and client IP. Strict token and restore actions allow 10 per 15 minutes per
+  owner, or per IP for anonymous restore attempts.
+- Login submissions allow 5 per 15 minutes per IP and identifier; password
+  reset submissions allow 3/hour per IP, and registration submissions allow
+  5/hour per IP. These fixed budgets apply to form/API credential submissions,
+  not page views. Failed authentication also counts per IP (5 failures per
+  15 minutes); failed comparisons against one existing token prefix are capped
+  at 20, and failed authentication server-wide at 1,000 in the same window.
+  Exhausted budgets return `429` with `Retry-After`. Authentication failures
+  use generic messages and do not disclose whether an account exists.
+- Counters are kept in memory and flushed to `server.db` every 30 seconds and
+  at shutdown. With Valkey or Redis, the external cache is authoritative; when
+  it is unavailable, local counters take over and health reports the cache
+  fallback as degraded.
 - Ten failed credential checks from one address within five minutes trigger an
   escalating temporary IP block. The first duration, maximum duration, and
   escalation behavior come from `security.ip_block`. Expired blocks

@@ -1,9 +1,13 @@
 # Project Audit
 
 Started: 2026-12-04
-Last reviewed: 2026-12-17 (targeted PARTS 10, 16, 28 and 31 review; AI.md SHA-256 `0d3e860da4b354c3ebb73283a02cec68bd00bb302152b7bff229a6464006ca23`). The exhaustive AI.md requirement walk remains open.
+Last reviewed: 2026-12-19 (targeted rate-limit/auth scope, multipart classification, 429 response, security-settings rendering, admin alert contrast, Nodes/Rate Limits and `/users` browser layout, and a failing 49-route user/org layout run; AI.md SHA-256 `93c872e43e1c2ea603c9784d0d75bdc1f49ac756ba2b3f3f6f906340bedff0c5`). The exhaustive AI.md requirement walk remains open.
 
 ## Pass 1: Security
+- [x] `src/auth/service_user.go`: username reminders and TOTP setup confirmation incorrectly consumed login/password-reset submission budgets; limiter scopes now match their operation classes, with a regression test for reminder isolation.
+- [x] `src/auth/service_reauthenticate*.go`, `src/auth/service_admin.go`: security reauthentication, initial admin bootstrap, and admin TOTP setup incorrectly consumed the interactive login budget; those non-login operations no longer do.
+- [x] `src/server/middleware/ratelimit.go`: upload budget classification covered only the legacy attachment route; multipart form uploads now share the upload budget across support, branding, and SAML upload paths.
+- [x] `src/auth/errors.go`, `src/errors/errors.go`, `src/api/response.go`, and `src/support/service.go`: rate-limit retry timing was exposed in JSON details and error text; responses now use the canonical safe message and `Retry-After` header without body details. Focused auth/API/support/middleware/error package checks passed.
 - [x] `src/guard/enumeration.go`: malformed stored password hashes returned before the dummy Argon2id verification; malformed hashes now take the decoy verification path.
 - [x] `src/admin/auth.go`: admin password and MFA verification lacked the response-time floor; both paths now pad after the rate-limit exemption.
 - [x] `src/api/response.go`: successful public JSON responses pass through one encoder that applies tagged-field allow-listing, debug-only stripping, URL query redaction, internal IP/path scrubbing, and field-specific string bounds.
@@ -26,6 +30,9 @@ Last reviewed: 2026-12-17 (targeted PARTS 10, 16, 28 and 31 review; AI.md SHA-25
 - [x] `src/auth/templates/page/admin_users.tmpl:4` used the hardcoded label “Manage user invitation codes”; the page now uses the existing `admin.nav.user_invites` translation key, and `TestAdminUsersInvitationLinkUsesLocalizedLabel` renders it across every supported locale.
 
 ## Pass 5: Spec Compliance
+- [x] `src/admin/security_settings.go`: a field translation prefix was duplicated, causing raw rate-limit field keys to render; the renderer now preserves already-prefixed keys. `TestRateLimitPageUsesTranslatedFieldLabels` passes.
+- [x] `src/admin/static/css/admin.css`: admin info-alert links used a low-contrast inherited link color; they now use the existing info text token. Selected Nodes and Rate Limits layout E2E passed theme, RTL, contrast, responsiveness, and layout-shift assertions.
+- [ ] `tests/e2e/layout_test.go`: selected Nodes/Rate Limits, `/users`, `/users/dns`, and all 12 user/org domain routes pass the responsive/theme/RTL/contrast/layout-shift checks. The account email is block-level with its verification badge on a separate row. Router wildcard dispatch uses `ServeMux.ServeHTTP`; its regression test passes and domain detail pages render. Shared domain titles/headings apply `.long-string`, and DNSSEC uses the shared 44px check label. The 69-route user/org run failed after fixture appearance-form POSTs exceeded the default 10-write-per-minute limit. The isolated E2E config now raises read/write/health budgets, pending rerun. Security-report metadata has no public form URL; invite, tenant role/resource, and report fixtures remain incomplete.
 - [x] IDEA.md's `### Page routes` inventory now has paired-API validation in `TestServeHTTPMountsPublicHealthAndGeneratedDocs`; each declared API method/path must exist in the IDEA or AI API inventory, including composite routes and enabled `{base}` agent scopes.
 - [ ] `src/web/templates_test.go` applies shared-shell assertions to `Renderer.PageNames()`; feature packages have independent shared-shell, route, and form tests, but there is no single conformance sweep across every registered public, admin, and tenant page.
 - [ ] Billing layout lacked the skip-to-navigation link required by the public page shell; the layout and navigation now expose the matching link and target. Primary agent must run billing page accessibility conformance before removing this entry after commit.
