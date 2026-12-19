@@ -72,6 +72,12 @@ The Tor page at `/server/{admin_path}/network/tor` provides the
 `tor.enabled` toggle (enabled by default), hidden-service address, and status.
 I2P controls are at `/server/{admin_path}/network/i2p`; see
 [Tor and I2P settings](configuration.md#main-settings) for their defaults.
+The network page edits listener address and port plus `proxy.trusted` and
+`proxy.ip_header`. Trusted entries accept IP addresses and CIDRs only. The
+authenticated API mirrors this page at
+`/api/{api_version}/server/{admin_path}/network` with `GET` and `PATCH`;
+trusted proxy changes apply immediately, while listener address or port
+changes require a restart.
 
 ### Restore from a server backup
 
