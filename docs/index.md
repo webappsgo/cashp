@@ -48,6 +48,7 @@ that instance.
 - [API reference](api.md)
 - [CLI reference](cli.md)
 - [Admin panel](admin.md)
+- [Hosting](hosting.md)
 - [Managed databases](databases.md)
 - [Security](security.md)
 - [Integrations](integrations.md)

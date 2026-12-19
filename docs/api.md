@@ -703,7 +703,7 @@ than accepting a tenant ID from the request.
 
 | Methods | Path suffix | Purpose |
 |---|---|---|
-| `GET`, `POST` | `/hosting/domains` | List claimed domains or start DNS/HTTP ownership verification |
+| `GET`, `POST` | `/hosting/domains` | List claimed domains or start TXT-record ownership verification at `_verify.{domain}` |
 | `POST` | `/hosting/domains/{domain}/verify` | Verify a claimed domain |
 | `DELETE` | `/hosting/domains/{domain}` | Release a claim; requires `?confirm=true` and no dependent resources |
 | `GET`, `POST` | `/sites` | List or create sites |
