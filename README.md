@@ -80,7 +80,7 @@ and service setup, and the [CLI reference](docs/cli.md) for its options.
 - User, organization, custom-domain, and API-token management
 - Hosting, managed databases, workloads, billing, and support management
 - Scheduling, backups, notifications, metrics, GeoIP, and updates
-- Installable PWA with offline copies of eligible public pages
+- Installable PWA with offline copies of eligible public pages in installed-app mode
 - Tor hidden-service support and optional I2P hosting
 - Static server, client, and remote-agent binaries
 

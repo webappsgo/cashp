@@ -51,11 +51,11 @@ make build
 snapshot, lint, vulnerability, unit, coverage, and basic binary checks.
 `make release` creates production artifacts under
 `$PROJECT_TMP_DIR/go/release/`; neither target writes build artifacts into the
-checkout. The server manages Linux hosts, as specified in
+checkout. The server manages Linux machines, as specified in
 [IDEA.md](https://github.com/webappsgo/cashp/blob/main/IDEA.md).
 
 The release target does not tag, push, or publish. `make docker` uses Docker
-Buildx to build and load an image for the host platform without pushing it to
+Buildx to build and load an image for the local platform without pushing it to
 a registry.
 
 ## Start the server
@@ -84,13 +84,13 @@ only that account's MFA material. Both require typed confirmation.
 The default listener is dual-stack at `[::]`. On first run outside an
 application container, the server selects an unused port from `64000–64999`
 and saves it to `server.yml`; inside Docker, Podman, or Kubernetes, the
-container listener defaults to port `80` and the host-side mapping supplies
+container listener defaults to port `80` and the machine-side mapping supplies
 the external port. Configure `server.address`, `server.port`, and, when
 needed, `server.baseurl` before exposing the service.
 
 ## Linux systemd service
 
-On a Linux host running systemd, install the service with the server binary:
+On a Linux machine running systemd, install the service with the server binary:
 
 ```sh
 sudo ./cashp --service --install
@@ -98,9 +98,9 @@ sudo ./cashp --service --install
 
 The installer writes and enables the system unit, then starts it. When run
 without system privileges, the server installs a per-user service when the
-host supports one. A system service runs as root for its lifetime under the
+machine supports one. A system service runs as root for its lifetime under the
 project-specific AI.md PART 24 exception: the control plane manages native
-host services, firewall and network settings, container engines, and
+machine services, firewall and network settings, container engines, and
 hypervisors. Tenant workloads remain isolated from the server process. Check
 the service manager and current status with:
 
@@ -131,7 +131,7 @@ volume mounts. Native installs use their platform-specific resolved paths.
 The `cashp-agent` binary is included. Sign in to the server and
 open **Agents** in the server panel. Choose **Add Agent** to set its name,
 tags, and token expiry. The panel shows a one-time command containing the
-agent-scoped token; copy it to the target host and run it with the required
+agent-scoped token; copy it to the target machine and run it with the required
 service-management privileges. The command pipes the token through standard
 input so it does not appear in agent process arguments. The agent registers,
 stores its token in owner-only `agent.yml`, and installs itself as a service.
@@ -141,7 +141,7 @@ history and other temporary locations.
 Use `cashp-agent test` to check the server connection and enrollment, and
 `cashp-agent status` to inspect the local enrollment state. For manual
 registration or service lifecycle commands, run `cashp-agent --help` on the
-target host to see the supported operations and privilege requirements.
+target machine to see the supported operations and privilege requirements.
 
 ## Related
 

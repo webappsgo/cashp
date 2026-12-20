@@ -4,7 +4,7 @@
 
 ## CRITICAL — NEVER DO
 
-- Never run host-affecting tests or use the repository for runtime/test data.
+- Never run machine-affecting tests or use the repository for runtime/test data.
 - Never use production or development Compose files for AI testing.
 - Never ship hardcoded human-readable strings outside the untranslated exceptions in PART 31.
 - Never let locale key sets, placeholders, plural categories, or registry metadata drift.

@@ -5,7 +5,7 @@
 ## CRITICAL — NEVER DO
 
 - Never use Makefile targets in CI/CD workflows.
-- Never run Go build or test commands directly on the host.
+- Never run Go build or test commands directly on the local machine.
 - Never leave generated binaries or release artifacts tracked.
 
 ## CRITICAL — ALWAYS DO

@@ -22,7 +22,7 @@ when a legacy URL contains `authToken`, `auth_token`, or `jwt`, startup moves
 the value to that secret and removes it from the saved URL. The driver rejects
 credential and TLS query parameters. `libsql://` always uses TLS; an `http://`
 sqld URL is accepted only for loopback or private-network hosts. A private CA
-must be installed in the host trust store because the driver does not support
+must be installed in the system trust store because the driver does not support
 per-connection CA configuration.
 
 Every remote primary also keeps a local SQLite mirror at
@@ -309,7 +309,7 @@ matching server-rendered pages are available below `/users/` and
 `/users/hosting/domains` and `/orgs/{slug}/hosting/domains` paths, apart from
 account custom-domain management. These APIs and pages manage tenant
 resources through the configured service backends; package mappings alone do
-not mean that every host service is configured or available. The generated
+not mean that every machine service is configured or available. The generated
 OpenAPI document shows the routes mounted by a running build; see the [API
 reference](api.md#tenant-hosting-routes) for the route families.
 

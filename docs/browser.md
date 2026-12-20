@@ -62,9 +62,12 @@ the privacy disclosures alongside manually configured third-party services.
 
 The Help page contains browser-specific installation instructions. When the
 browser supports an install prompt, its Install button appears in that section;
-the site does not show install prompts elsewhere. The PWA service worker adds
-install, update, and offline behavior as a progressive enhancement; the
-server-rendered, no-JavaScript page flows remain usable if it never installs.
+the site does not show install prompts elsewhere. The manifest remains
+available for browser installation. The service worker registers only when the
+site runs as an installed app. An ordinary browser tab unregisters the site's
+root worker and removes its `cashp-` caches, including state left by an earlier
+build. Server-rendered, no-JavaScript page flows remain usable without a
+service worker.
 
 Offline copies are limited to public pages that do not contain visitor-specific
 or signed-in data. The cached copy follows the page's theme, language, and
@@ -75,7 +78,9 @@ did not respond and retries automatically every 10 seconds. Forms are not
 saved or submitted while offline; retry them after reconnecting.
 
 An installed app shows an update banner with Update now and Later actions when
-a new service worker is ready. A regular browser tab does not show that banner.
+a new service worker is ready. A regular browser tab has no service worker and
+does not show that banner. Its stamped asset URLs still update through normal
+HTTP requests.
 When an API response identifies a newer server build, the page completes the
 current request before refreshing; an edited form gets a reload control so the
 page does not discard those changes.

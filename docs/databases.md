@@ -38,7 +38,7 @@ methods, request schemas, and response envelopes.
 
 Managed databases require a container backend that supports isolated managed
 networks, volume mounts, and guest file transfer. A requested disk ceiling is
-rejected when the host runtime cannot enforce filesystem quotas. Backup and
+rejected when the machine runtime cannot enforce filesystem quotas. Backup and
 restore operations return an explicit unavailable response until a bounded
 memory artifact repository is configured. Stdin-dependent online restore is
 also rejected by runtimes that do not provide safe streaming input.

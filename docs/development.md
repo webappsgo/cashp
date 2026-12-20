@@ -7,7 +7,7 @@ nobody has to install a toolchain on their workstation.
 ## Requirements
 
 Build and unit-test targets require **Docker and GNU Make**. The Go toolchain
-runs inside a container; you do not need Go installed on the host. The Incus
+runs inside a container; you do not need Go installed on the local machine. The Incus
 binary integration suite and Python/MkDocs documentation tools are only needed
 for those specific checks.
 
@@ -46,7 +46,7 @@ two additional binaries, and each is built only if its directory exists.
 | `make build` | Build debug server, CLI, and agent binaries for the local platform and all eight supported platforms |
 | `make test` | Verify generated API snapshots; run Go vet, staticcheck, govulncheck, ShellCheck, shfmt, unit tests with coverage, the isolated 200-request-per-outcome authentication timing contract, then the basic binary checks |
 | `make release` | Build production binaries for all eight platforms and create version, source archive, and checksum files in `$PROJECT_TMP_DIR/go/release/`; does not publish |
-| `make docker` | Build and load the host-platform container image locally; does not push |
+| `make docker` | Build and load the local-platform container image; does not push |
 | `make clean` | Remove `$PROJECT_TMP_DIR/go/bin/` and `$PROJECT_TMP_DIR/go/release/` |
 | `make help` | List the available Makefile targets (also the default target) |
 
@@ -86,7 +86,7 @@ make docker REGISTRY=registry.example.com/cashp
 ```
 
 The memory and CPU caps exist so a single build container cannot starve other
-concurrent builds on the same host.
+concurrent builds on the same machine.
 
 ### Embedded build info
 
