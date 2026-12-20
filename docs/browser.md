@@ -126,6 +126,12 @@ the profile, settings, security, API tokens, preferences, help, and sign-out.
 Both menus use native disclosure controls and their forms work without
 JavaScript; Escape closes an open menu when JavaScript is available.
 
+The organization page displays its avatar. Organization owners and admins can
+upload a PNG, JPEG, GIF, BMP, WEBP, or ICO image or reset to Gravatar from the
+server-rendered settings form. User avatars are managed through the authenticated
+`/api/{api_version}/users/avatar` API; the account header displays the selected
+upload or Gravatar. SVG files and external avatar URLs are not accepted.
+
 The sign-in page also offers discoverable passkey login when the browser
 supports WebAuthn. Passkey assertions run through a five-minute server-stored
 challenge; password and TOTP forms remain available without JavaScript.

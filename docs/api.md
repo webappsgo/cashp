@@ -162,6 +162,14 @@ The following versioned routes use the configured API version. Authentication
 uses a bearer token or session cookie where required; organization operations
 also enforce the role shown by the organization membership policy.
 
+Avatar settings use the authenticated user or organization routes below. Uploads
+accept multipart raster image data up to 2 MB; PNG, JPEG, GIF, BMP, WEBP, and ICO
+are decoded and normalized to square PNG variants. External avatar URLs and SVG
+uploads are rejected. The response returns `original`, `256`, `128`, `64`, and
+`32` URLs. Uploaded files are served only after checking owner visibility and
+membership; private files return 404 to unauthorized visitors. On Tor requests,
+Gravatar URLs resolve to the built-in local default image.
+
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | `POST` | `/api/{api_version}/server/auth/register` | Public | Register an account; returns only `status: active` or `status: pending_verification` |
@@ -184,6 +192,8 @@ also enforce the role shown by the organization membership policy.
 | `GET` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Validate an activation link without consuming it |
 | `POST` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Set the initial password and activate the account |
 | `GET`, `PATCH` | `/api/{api_version}/users` | Authenticated | Read or update the current account |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/{api_version}/users/avatar` | Authenticated | Read avatar settings, upload a multipart raster image, select Gravatar or an existing upload, or reset to Gravatar |
+| `GET` | `/uploads/avatars/{file}` | Public for public owners; otherwise authenticated owner or organization member | Serve one generated image variant after visibility and membership checks |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings` | Authenticated | Read or partially update display name, bio, location, HTTPS website, and nullable IANA timezone; omitted PATCH fields stay unchanged and `timezone: null` selects Auto-detect |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/appearance` | Authenticated | Read or partially update theme, font size, date format, time format, and reduced-motion preference |
 | `GET`, `PATCH` | `/api/{api_version}/users/settings/privacy` | Authenticated | Read or partially update profile visibility, public email display, organization display, and organization member visibility |
@@ -216,6 +226,7 @@ also enforce the role shown by the organization membership policy.
 | `DELETE` | `/api/{api_version}/users/security/passkeys/{passkey_id}` | Authenticated | Revoke an owned passkey after `current_password`; unknown or unowned IDs return `404` |
 | `GET`, `POST` | `/api/{api_version}/orgs` | Authenticated | List or create organizations |
 | `GET`, `PATCH`, `DELETE` | `/api/{api_version}/orgs/{slug}` | Membership / role checked | Read, update, or delete an organization |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/api/{api_version}/orgs/{slug}/avatar` | Organization member or administrator | Read avatar settings, upload a multipart raster image, select Gravatar or an existing upload, or reset to Gravatar |
 | `GET`, `PATCH` | `/api/{api_version}/orgs/{slug}/settings` | Organization owner or admin | Read or update organization profile and member defaults |
 | `GET`, `PUT` | `/api/{api_version}/orgs/{slug}/email` | Organization owner or admin | Read organization email state, request verification, or remove the address |
 | `GET`, `PUT` | `/api/{api_version}/orgs/{slug}/email/preferences` | Organization owner or admin | Read or replace organization notification preferences |
@@ -534,6 +545,13 @@ server-rendered page.
 Tenant billing endpoints are available below `/api/{api_version}/orgs/{slug}/billing`.
 They use organization membership and billing policy checks. The matching
 server-rendered pages are below `/orgs/{slug}/billing`.
+
+Server Admin billing-plan endpoints are available below
+`/api/{api_version}/server/{admin_path}/billing/plans` and require a Server
+Admin API token. `GET` returns the plan catalogue; `POST` accepts the complete
+plan object, including resource quotas, and returns `201 Created` with the
+created plan. The
+matching no-JavaScript form is `/server/{admin_path}/billing/plans`.
 
 | Method | Path suffix | Purpose |
 |---|---|---|

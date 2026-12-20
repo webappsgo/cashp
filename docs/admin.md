@@ -156,6 +156,13 @@ moderation, user invitations, identity providers, metrics and compliance,
 blocklists, allowlists, locked accounts, GeoIP, and Tor and I2P controls. A
 section appears only when its feature is enabled.
 
+When billing is enabled, `/server/{admin_path}/billing/plans` lists the plan
+catalogue and provides a CSRF-protected, no-JavaScript form to create plans,
+including their resource quotas. The matching `GET` and `POST` API routes are
+under `/api/{api_version}/server/{admin_path}/billing/plans` and require a
+Server Admin API token. Plan quotas may set resource limits; they cannot turn
+off product features.
+
 ### Support administration
 
 The support administration page is `/support/admin`. It requires a Server
@@ -186,6 +193,13 @@ keeps the invite code visible for one page load. Its matching API supports
 listing, creation, details, and revocation. Invitees validate and accept the
 code at `/server/auth/invite/user/{token}`; public self-registration remains
 controlled separately by `user.registration.mode`.
+
+When billing is enabled, `/server/{admin_path}/billing/plans` lists the plan
+catalogue and provides a CSRF-protected form to create a plan with resource
+quotas. The matching API is available at
+`/api/{api_version}/server/{admin_path}/billing/plans` and requires a Server
+Admin API token. Quotas may limit resource quantities but cannot disable
+features.
 
 Runtime IP defense is managed at `/server/{admin_path}/security/blocked-ips`
 and `/server/{admin_path}/security/allowlist`. The blocked-address page lists

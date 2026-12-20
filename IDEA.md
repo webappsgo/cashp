@@ -657,6 +657,8 @@ single API route paired with that page or action.
 | GET | /orgs/{slug}/billing/usage | Page: View organization billing information | Organization member; billing writes require owner, administrator, or manager | View organization billing information. | — | N/A |
 | GET | /orgs/{slug}/billing/payment-methods | Page: View organization billing information | Organization member; billing writes require owner, administrator, or manager | View organization billing information. | — | N/A |
 | GET | /orgs/{slug}/billing/export | Page: View organization billing information | Organization member; billing writes require owner, administrator, or manager | View organization billing information. | — | N/A |
+| GET | /server/{admin_path}/billing/plans | Page: Manage billing plans | Server Admin session | List all billing plans and show the plan creation form. | — | GET /api/{api_version}/server/{admin_path}/billing/plans |
+| POST | /server/{admin_path}/billing/plans | Form action: Create a billing plan | Server Admin session | Create a plan with resource quotas; plan limits never disable product features. | active, code, currency, cycle, description, grace_days, name, overage_policy, price_minor, quotas, sort_order, trial_days, visibility, csrf_token | POST /api/{api_version}/server/{admin_path}/billing/plans |
 | POST | /orgs/{slug}/billing/subscribe | Form action: Subscribe the organization to a plan | Organization member; billing writes require owner, administrator, or manager | Subscribe the organization to a plan. | csrf_token, plan_id | POST /api/{api_version}/orgs/{slug}/billing/subscribe |
 | POST | /orgs/{slug}/billing/cancel | Form action: Cancel the organization subscription | Organization member; billing writes require owner, administrator, or manager | Cancel the organization subscription. | confirm, csrf_token | POST /api/{api_version}/orgs/{slug}/billing/cancel |
 | POST | /orgs/{slug}/billing/resume | Form action: Resume the organization subscription | Organization member; billing writes require owner, administrator, or manager | Resume the organization subscription. | csrf_token | POST /api/{api_version}/orgs/{slug}/billing/resume |
@@ -739,7 +741,9 @@ single API route paired with that page or action.
 | POST | /users/security/passkeys/registration/complete | Complete passkey registration | User session | Complete passkey registration using the browser credential response. | challenge_id, credential, csrf_token, name | POST /api/{api_version}/users/security/passkeys/registration/complete |
 | POST | /users/security/passkeys/{passkey_id}/revoke | Revoke passkey | User session | Revoke a passkey after confirmation. | confirm, csrf_token, current_password | DELETE /api/{api_version}/users/security/passkeys/{passkey_id} |
 | GET | /orgs | Organization list | User session | List the signed-in user's organizations and show the organization creation form. | — | GET /api/{api_version}/orgs |
-| POST | /orgs | Create organization | User session | Create an organization. | csrf_token, description, invite, name, slug, visibility | POST /api/{api_version}/orgs |
+| POST | /orgs/new | Create organization | User session | Create an organization. | csrf_token, description, invite, name, slug, visibility | POST /api/{api_version}/orgs |
+| POST | /orgs/{slug}/avatar | Upload organization avatar | Organization administrator | Upload a validated raster avatar. | csrf_token, file, type | POST /api/{api_version}/orgs/{slug}/avatar |
+| POST | /orgs/{slug}/avatar/reset | Reset organization avatar | Organization administrator | Reset the avatar to Gravatar. | csrf_token | DELETE /api/{api_version}/orgs/{slug}/avatar |
 | GET | /orgs/{slug} | Organization overview | Organization member | Render organization profile, membership, invitations, tokens, and settings. | — | GET /api/{api_version}/orgs/{slug} |
 | POST | /orgs/{slug}/settings | Update organization settings | Organization administrator | Update organization profile and visibility settings. | csrf_token, description, location, name, visibility, website | PATCH /api/{api_version}/orgs/{slug} |
 | POST | /orgs/{slug}/delete | Delete organization | Organization owner | Delete the organization after entering its slug for confirmation. | confirm, csrf_token | DELETE /api/{api_version}/orgs/{slug} |
@@ -829,6 +833,11 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/server/administration/users` | POST | Server Admin | - | Create a pending user and issue a one-use activation link | Username, email, optional role → pending account and delivery result | — |
 | `/api/{api_version}/users` | GET | Authenticated | - | Read current account | Empty body → public user | - (Authenticated) |
 | `/api/{api_version}/users` | PATCH | Authenticated | - | Update current account | Profile fields → updated public user | — |
+| `/api/{api_version}/users/avatar` | GET | Authenticated | - | Read current avatar settings | Empty body → avatar type and generated URLs | — (Authenticated) |
+| `/api/{api_version}/users/avatar` | POST | Authenticated | - | Upload a validated raster avatar | Multipart image → avatar type and generated URLs | — (Authenticated) |
+| `/api/{api_version}/users/avatar` | PATCH | Authenticated | - | Select Gravatar or an existing upload | `type` → avatar type and generated URLs | — (Authenticated) |
+| `/api/{api_version}/users/avatar` | DELETE | Authenticated | - | Reset avatar to Gravatar | Empty body → avatar type and generated URLs | — (Authenticated) |
+| `/uploads/avatars/{file}` | GET | Public only for public owners; otherwise authenticated owner or organization member | - | Serve one generated raster avatar variant with ownership privacy checks | Filename → image bytes | — (Binary) |
 | `/api/{api_version}/users/password` | POST | Authenticated | - | Change password | Current and new passwords → success and rotated session | — |
 | `/api/{api_version}/users/sessions` | GET | Authenticated | - | List user sessions | Empty body → session list | - (Authenticated) |
 | `/api/{api_version}/users/sessions/{id}` | DELETE | Authenticated | - | Revoke one session | Empty body → success | — |
@@ -863,6 +872,10 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/orgs/{slug}` | GET | Organization visibility policy | - | Read organization | Empty body → visible organization | - (Authenticated) |
 | `/api/{api_version}/orgs/{slug}` | PATCH | Organization admin | - | Update organization | Organization fields → updated organization | — |
 | `/api/{api_version}/orgs/{slug}` | DELETE | Organization owner | - | Delete organization | Confirmation → success | — |
+| `/api/{api_version}/orgs/{slug}/avatar` | GET | Organization member | - | Read organization avatar settings | Empty body → avatar type and generated URLs | — (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/avatar` | POST | Organization admin | - | Upload a validated raster avatar | Multipart image → avatar type and generated URLs | — (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/avatar` | PATCH | Organization admin | - | Select Gravatar or an existing upload | `type` → avatar type and generated URLs | — (Authenticated) |
+| `/api/{api_version}/orgs/{slug}/avatar` | DELETE | Organization admin | - | Reset avatar to Gravatar | Empty body → avatar type and generated URLs | — (Authenticated) |
 | `/api/{api_version}/orgs/{slug}/members` | GET | Organization member | - | List members | Empty body → member list | - (Authenticated) |
 | `/api/{api_version}/orgs/{slug}/members` | POST | Organization admin | - | Add member | Username and role → membership | — |
 | `/api/{api_version}/orgs/{slug}/members/{id}` | PATCH | Organization admin | - | Change member role | Role → updated membership | — |
@@ -895,6 +908,8 @@ organization routes under `/orgs/**` use organization roles; both use `-` here.
 | `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl` | POST | Organization admin | - | Configure custom-domain SSL | Provider and credentials → certificate request result | — |
 | `/api/{api_version}/orgs/{slug}/domains/{domain}/ssl/renew` | POST | Organization admin | - | Request custom-domain certificate renewal | Empty body → renewal result | — |
 | `/api/{api_version}/orgs/{slug}/billing` | GET | Organization billing access | - | Read billing overview | Empty body → subscription and balance | - (Authenticated) |
+| `/api/{api_version}/server/{admin_path}/billing/plans` | GET | Server Admin API token | - | List all billing plans | Empty body → paginated plan catalogue | — |
+| `/api/{api_version}/server/{admin_path}/billing/plans` | POST | Server Admin API token | - | Create a billing plan | Plan fields and resource quotas → created plan | — |
 | `/api/{api_version}/orgs/{slug}/billing/plans` | GET | Organization billing access | - | List plans | Empty body → available plans | - (Authenticated) |
 | `/api/{api_version}/orgs/{slug}/billing/subscribe` | POST | Organization billing admin | - | Subscribe to plan | Plan and payment details → subscription | — |
 | `/api/{api_version}/orgs/{slug}/billing/cancel` | POST | Organization billing admin | - | Cancel subscription | Cancellation choice → subscription | — |

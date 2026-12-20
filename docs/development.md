@@ -170,15 +170,24 @@ Chromium sidecar. It uses the same project-scoped Go caches as the Make targets,
 stores browser artifacts under `$PROJECT_TMP_DIR/runs/`, and mounts the source
 checkout read-only. The E2E server uses a loopback SMTP capture so registration
 and email verification exercise delivered one-shot links without external
-network access. Docker and OpenSSL are required. OpenSSL creates a
+network access. The Go module cache must already contain the dependencies;
+the E2E runner sets `GOPROXY=off` and does not download modules, so the suite
+can run without external network access. Docker and OpenSSL are required.
+OpenSSL creates a
 short-lived certificate in the private run directory, and Chromium pins that
 certificate's public key for the HTTPS service-worker checks.
+The named E2E feature workflows currently cover registration, hosted-site
+release, managed database provisioning, support ticket lifecycle, and billing
+invoice rendering across SSR, no-JavaScript, and full-browser scenarios where
+each workflow applies. Managed database validation uses an invalid name and
+asserts the server-rendered error; the browser tiers exercise the native
+provisioning form. The harness resets run-scoped fixtures between scenarios.
 `PROJECT_TMP_DIR`, `GO_CACHE`, and `GO_BUILD` can override those paths. The
 script removes its sidecar, network, runner, and temporary
 artifacts when the run ends; use `--keep-artifacts` to retain failure artifacts.
 Use `--debug` or `DEBUG=true` for sanitized progress diagnostics.
 Set `CASHP_E2E_TIMEOUT` to change the Go test and browser-context timeout
-(default `20m`), `CASHP_E2E_RUN` to select a Go test pattern, and
+(default `35m`), `CASHP_E2E_RUN` to select a Go test pattern, and
 `CASHP_LAYOUT_PATH` to filter registered routes in the layout contract.
 
 Coverage profiles are written to a disposable run directory under
