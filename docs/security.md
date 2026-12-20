@@ -118,6 +118,20 @@ the operator token, and expires according to the configured admin-session
 schedule. Page loads reuse the session and never resubmit or regenerate the
 operator token.
 
+## Post-quantum transport and algorithm labels
+
+TLS 1.3 negotiates Go's hybrid `X25519MLKEM768` key exchange when a client
+offers it, while clients that offer only classical groups can still connect.
+The listener and outbound Go TLS clients use the standard library's group
+defaults; the project does not set `CurvePreferences` or disable ML-KEM.
+This uses pure-Go `crypto/tls` and keeps `CGO_ENABLED=0` builds intact.
+
+Symmetric keys, password hashes, token hashes, and HMAC outputs remain 256-bit
+or longer. Encrypted values carry a version such as `enc:v1:`; signed
+instructions carry an algorithm and key ID. Existing algorithm labels keep
+their meaning, and a future post-quantum signature must use a new hybrid
+algorithm label when the libraries support it.
+
 ## Debug endpoints
 
 The `/debug/*` diagnostics tree is mounted only when the server starts with
