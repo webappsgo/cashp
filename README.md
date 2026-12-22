@@ -6,9 +6,10 @@ monitoring, and support. It includes the `cashp` server, required `cashp-cli`
 companion, and `cashp-agent` for remote monitoring.
 
 The server renders public, account, and administration pages with Go
-templates. Pages work without JavaScript, with browser scripts used only for
-progressive enhancement. The running server exposes versioned APIs and
-generates its OpenAPI contract from registered routes.
+templates. Core forms and navigation work without JavaScript; browser scripts
+add progressive enhancements and capabilities that require browser APIs. The
+running server exposes versioned APIs and generates its OpenAPI contract from
+registered routes.
 
 [![CI](https://github.com/webappsgo/cashp/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/cashp/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/webappsgo/cashp)](https://github.com/webappsgo/cashp/releases)
@@ -85,7 +86,7 @@ and service setup, and the [CLI reference](docs/cli.md) for its options.
 - Static server, client, and remote-agent binaries
 
 Core features are not gated by payment. Billing may enforce resource quotas;
-availability of host-service operations depends on the configured backend and
+availability of machine-service operations depends on the configured backend and
 enabled features. Consult the running server's OpenAPI document for its active
 API surface.
 

@@ -297,7 +297,7 @@ successful update; missing or invalid data reports `error` without preventing
 startup. In a cluster, dataset refreshes run on every node with a stable
 node-specific schedule offset.
 
-## Host services and external providers
+## Machine services and external providers
 
 The product requirements include web servers and PHP, application runtimes,
 container and VM backends, mail and DNS services, security scanners, and

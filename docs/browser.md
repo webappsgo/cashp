@@ -2,9 +2,10 @@
 
 CasHp serves its public, account, organization, tenant, and administration
 interfaces as server-rendered HTML. Forms submit directly to the server, so
-the primary flows remain usable without JavaScript; scripts add optional
-progressive enhancements. Paths below are relative to the instance root and
-honor the configured base path where one is set.
+core flows remain usable without JavaScript. Scripts add progressive
+enhancements and browser API flows such as passkey ceremonies. Paths below are
+relative to the instance root and honor the configured base path where one is
+set.
 
 ## Public pages
 

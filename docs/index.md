@@ -6,9 +6,10 @@ monitoring, and support. It runs as a Go server and includes the required
 `cashp-cli` companion plus the `cashp-agent` for remote monitoring.
 
 The server renders its public pages and administration interface with Go
-templates. Features are available without JavaScript; browser scripts provide
-progressive enhancements. The versioned REST API, OpenAPI document, and
-GraphQL explorer are served by the running server.
+templates. Core forms and navigation work without JavaScript; browser scripts
+add progressive enhancements and capabilities that require browser APIs. The
+versioned REST API, OpenAPI document, and GraphQL explorer are served by the
+running server.
 
 ## Build and run
 
@@ -36,7 +37,8 @@ creates its configuration and runtime directories on first start. See the
 - Required `cashp-cli` companion and required remote monitoring agent
 
 Core features are not gated by payment; billing may apply resource quotas.
-Host-service operations depend on the configured backend and enabled features.
+Machine-service operations depend on the configured backend and enabled
+features.
 The running server's OpenAPI document describes the API surface active for
 that instance.
 

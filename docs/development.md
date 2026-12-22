@@ -115,9 +115,12 @@ container.
 
 ```bash
 make test
-./tests/run_tests.sh
 ./tests/incus.sh
 ```
+
+`make test` already runs the basic Docker binary-validation tier through
+`tests/run_tests.sh`; running that script again immediately afterward is
+redundant. `tests/incus.sh` is a separate, developer-started full-app check.
 
 `make test` runs the source test suite with `go test -v -cover ./...` inside the
 container and enforces a **60% coverage floor**. It also runs the basic binary
