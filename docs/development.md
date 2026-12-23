@@ -195,8 +195,11 @@ script removes its sidecar, network, runner, and temporary
 artifacts when the run ends; use `--keep-artifacts` to retain failure artifacts.
 Use `--debug` or `DEBUG=true` for sanitized progress diagnostics.
 Set `CASHP_E2E_TIMEOUT` to change the Go test and browser-context timeout
-(default `35m`), `CASHP_E2E_RUN` to select a Go test pattern, and
+(default `3h`), `CASHP_E2E_RUN` to select a Go test pattern, and
 `CASHP_LAYOUT_PATH` to filter registered routes in the layout contract.
+Set `CASHP_E2E_DOCKER_TIMEOUT` to change the outer wait for the E2E runner
+container (default `4h`); keep it longer than `CASHP_E2E_TIMEOUT` so the
+container can finish and report its result.
 Set `CASHP_E2E_HOST` to change the test hostname mapped inside the private
 Docker network (default `cashp-e2e.test`).
 
