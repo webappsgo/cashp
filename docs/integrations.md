@@ -187,6 +187,12 @@ test connections, and inspect generated SAML metadata from the
 [identity provider pages](admin.md). Every provider has a stable configured
 name used in its callback paths.
 
+The shared sign-in page shows a plain link for every enabled OIDC provider and
+chooser links for enabled LDAP and SAML families. It reevaluates provider
+availability for each request, so disabled providers and empty families have no
+sign-in link. Password recovery is linked from the generic failed-login
+message rather than shown as a standing link on the sign-in page.
+
 - OIDC browser sign-in starts at `/server/auth/oidc/{name}` and returns to
   `/server/auth/oidc/{name}/callback`. The API begins at
   `/api/{api_version}/server/auth/oidc/{name}` and exchanges the provider
