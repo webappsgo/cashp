@@ -185,7 +185,8 @@ one or more providers under `auth.oidc`, `auth.ldap`, or `auth.saml`; provider
 credentials belong in `secrets.yml`. The administrator can manage providers,
 test connections, and inspect generated SAML metadata from the
 [identity provider pages](admin.md). Every provider has a stable configured
-name used in its callback paths.
+name used in its callback paths. Names contain 1–64 lowercase ASCII letters,
+digits, hyphens, or underscores.
 
 The shared sign-in page shows a plain link for every enabled OIDC provider and
 chooser links for enabled LDAP and SAML families. It reevaluates provider
