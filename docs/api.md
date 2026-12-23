@@ -209,7 +209,7 @@ Gravatar URLs resolve to the built-in local default image.
 | `POST` | `/api/{api_version}/users/data/export` | Authenticated | Queue a format 1 personal data export after reauthentication |
 | `GET` | `/api/{api_version}/users/data/export/{export_id}` | Authenticated | Download the caller's ready export while it remains available |
 | `GET` | `/api/{api_version}/users/data/requests/{request_id}` | Authenticated | Read the caller's privacy request state |
-| `POST` | `/api/{api_version}/users/data/delete` | Authenticated | Queue account deletion with `confirm: true`, a 24-hour cooling period, and a one-time status capability |
+| `POST` | `/api/{api_version}/users/data/delete` | Authenticated | Queue account deletion after reauthentication with `confirm: true`, a 24-hour cooling period, and a one-time status capability; the `202` response revokes the current session and expires the owner cookie, and includes `Clear-Site-Data` when `web.headers.clear_site_data_on_account_delete` is enabled |
 | `POST` | `/api/{api_version}/users/data/delete/{request_id}/cancel` | Authenticated | Cancel the caller's queued deletion after fresh reauthentication |
 | `POST` | `/api/{api_version}/users/password` | Authenticated | Change the current password |
 | `GET`, `DELETE` | `/api/{api_version}/users/sessions[/{id}]` | Authenticated | List and revoke sessions |

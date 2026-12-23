@@ -173,12 +173,17 @@ Chromium sidecar. It uses the same project-scoped Go caches as the Make targets,
 stores browser artifacts under `$PROJECT_TMP_DIR/runs/`, and mounts the source
 checkout read-only. The E2E server uses a loopback SMTP capture so registration
 and email verification exercise delivered one-shot links without external
-network access. The Go module cache must already contain the dependencies;
-the E2E runner sets `GOPROXY=off` and does not download modules, so the suite
-can run without external network access. Docker and OpenSSL are required.
+network access. Before creating its private browser network, the script
+populates the same project-scoped Go module cache used by the Make targets in
+a short-lived toolchain container. A cold cache therefore needs access to the
+configured Go module proxy; the isolated E2E runner then sets `GOPROXY=off`.
+Docker and OpenSSL are required.
 OpenSSL creates a
 short-lived certificate in the private run directory, and Chromium pins that
 certificate's public key for the HTTPS service-worker checks.
+The runner and browser use explicit mappings for the test hostname inside
+their private Docker network, so the browser flow does not depend on external
+DNS resolution.
 The named E2E feature workflows currently cover registration, hosted-site
 release, managed database provisioning, support ticket lifecycle, and billing
 invoice rendering across SSR, no-JavaScript, and full-browser scenarios where
@@ -192,6 +197,8 @@ Use `--debug` or `DEBUG=true` for sanitized progress diagnostics.
 Set `CASHP_E2E_TIMEOUT` to change the Go test and browser-context timeout
 (default `35m`), `CASHP_E2E_RUN` to select a Go test pattern, and
 `CASHP_LAYOUT_PATH` to filter registered routes in the layout contract.
+Set `CASHP_E2E_HOST` to change the test hostname mapped inside the private
+Docker network (default `cashp-e2e.test`).
 
 Coverage profiles are written to a disposable run directory under
 `${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/runs/`, never into

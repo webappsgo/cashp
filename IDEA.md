@@ -553,6 +553,12 @@ single API route paired with that page or action.
 | Method | Path | Page or action | Authentication | Purpose | Form fields | Paired API route |
 |---|---|---|---|---|---|---|
 | GET | /server | Redirect: Open the public information landing page | Public | Redirect to the server information page. | — | N/A |
+| GET | /server/auth/ldap | Page: Choose an LDAP provider | Public | List enabled LDAP providers and let the visitor select one for browser sign-in. | — | GET /api/{api_version}/server/auth/ldap |
+| GET | /server/auth/ldap/{provider} | Page: Sign in through an LDAP provider | Public | Show the configured provider's username and password form. | — | N/A |
+| POST | /server/auth/ldap/{provider} | Form action: Sign in through an LDAP provider | Public | Authenticate the directory credentials and continue to second-factor or first-login confirmation when required. | csrf_token, password, username | POST /api/{api_version}/server/auth/ldap/{provider} |
+| GET | /server/auth/external/username | Page: Confirm an external account username | External pre-authentication session | Let a newly authenticated OIDC, LDAP, or SAML identity choose a unique local username; a new server administrator also sets a local fallback password. | — | N/A |
+| POST | /server/auth/external/username | Form action: Confirm an external account username | External pre-authentication session | Create the local account after validating the selected username and, for a new server administrator, the fallback password. | csrf_token, password, password_confirmation, username | N/A |
+| GET | /server/auth/saml | Page: Choose a SAML provider | Public | List enabled SAML providers and let the visitor select one for browser sign-in. | — | GET /api/{api_version}/server/auth/saml |
 | GET | /server/auth/password/forgot | Page: Request a password reset | Public | Request a one-time reset link using an email address or username. | — | N/A |
 | POST | /server/auth/password/forgot | Form action: Request a password reset | Public | Send the same confirmation for eligible and unknown identifiers. | csrf_token, identifier | POST /api/{api_version}/server/auth/password/forgot |
 | GET | /server/auth/username/forgot | Page: Request a username reminder | Public | Request a reminder sent only to a verified email address on an eligible account. | — | N/A |
