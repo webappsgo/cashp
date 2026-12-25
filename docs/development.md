@@ -122,11 +122,13 @@ make test
 `tests/run_tests.sh`; running that script again immediately afterward is
 redundant. `tests/incus.sh` is a separate, developer-started full-app check.
 
-`make test` runs the source test suite with `go test -v -cover ./...` inside the
-container and enforces a **60% coverage floor**. It also runs the basic binary
-validation tier through `tests/run_tests.sh`. The target fails if total
-coverage drops below the threshold, so a change that adds code without adding
-tests will not pass.
+`make test` runs the source suite with coverage inside the container and
+enforces a **60% coverage floor**. It runs the authentication response-time
+contract separately without coverage instrumentation, because instrumentation
+changes the latency the contract measures. The contract still runs in the
+gate with its 100 ms floor and 25 ms same-endpoint median bound. The target
+also runs the basic binary validation tier through `tests/run_tests.sh` and
+fails if total coverage drops below the threshold.
 
 `tests/run_tests.sh` runs the basic Docker binary checks and is part of
 `make test`. The broader binary-validation scripts are explicit,

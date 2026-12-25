@@ -22,7 +22,7 @@ set.
 | Security | `/server/security` | Security contacts and coordinated disclosure instructions |
 | Disclosure policy | `/server/security/policy` | Vulnerability disclosure scope and policy |
 | Researcher acknowledgements | `/server/security/thanks` | Published security acknowledgements |
-| Health and status | `/server/healthz` | Public health status, including Tor status and address when available |
+| Health and status | `/server/healthz` | Public health status and overlay state; Tor and I2P addresses appear only when their matching `tor.expose` or `i2p.expose` setting is enabled |
 | OpenAPI explorer | `/server/docs/swagger` | Interactive API documentation |
 | GraphQL explorer | `/server/docs/graphql` | Query-only API explorer |
 

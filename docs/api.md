@@ -16,6 +16,11 @@ built-in localized data-collection, data-usage, and data-security text. Its
 returns the localized Markdown or the operator's configured localized
 override, together with its title and format.
 
+Public contact, security, DPO, and privacy responses apply overlay address
+privacy: Tor shows only `tor.contact_email`, and I2P omits operator email
+addresses. A contact review may show the visitor's submitted address only in
+that submission's review page or JSON response.
+
 ## Server routes
 
 | Method | Path | Access | Purpose |
@@ -25,15 +30,15 @@ override, together with its title and format.
 | `POST` | `/server/announcements/dismiss` | Public, CSRF protected | Dismiss one active dismissible announcement by `id`; sets the dismissal cookie and redirects to a safe same-origin page |
 | `GET` | `/api/{api_version}/server/about` | Public | About content source, title, and format |
 | `GET` | `/api/{api_version}/server/privacy` | Public | Privacy settings, cookies, data sharing, retention, tracking, and conditional CCPA status |
-| `GET` | `/api/{api_version}/server/dpo` | Public | Data protection contact name, email, and request-resolved privacy URL |
-| `GET`, `POST` | `/api/{api_version}/server/contact` | Public | Read the report form definition and submit a validated report |
+| `GET` | `/api/{api_version}/server/dpo` | Public | Data protection contact name, overlay-safe email, and request-resolved privacy URL |
+| `GET`, `POST` | `/api/{api_version}/server/contact` | Public | Read the report form definition, including an overlay-safe abuse address, and submit a validated report |
 | `GET` | `/api/{api_version}/server/terms` | Public | Localized Terms source, title, and format |
 | `GET` | `/api/{api_version}/server/help` | Public | Public Help Markdown source and registered help pages |
 | `GET` | `/api/{api_version}/server/help/mcp` | Public | JSON MCP connection help |
-| `GET` | `/api/{api_version}/server/security` | Public | Public security contacts and reporting information |
+| `GET` | `/api/{api_version}/server/security` | Public | Public security contacts and reporting information with overlay-safe email addresses |
 | `GET` | `/api/{api_version}/server/security/policy` | Public | Vulnerability disclosure policy |
 | `GET` | `/api/{api_version}/server/security/thanks` | Public | Published researcher acknowledgements |
-| `POST` | `/api/{api_version}/server/reports/{name}` | Public, rate-limited per IP | Anonymous CSP, NEL, deprecation, intervention, crash, default, or browser error report; supported media types return `204` with no body |
+| `POST` | `/api/{api_version}/server/reports/{name}` | Public, rate-limited per IP | Anonymous CSP, NEL, deprecation, intervention, crash, default, or browser error report; responses are status-only: `204` accepted, `404` unknown name, `405` unsupported method (with `Allow: POST`), `415` unsupported media type, or `429` rate limited (with `Retry-After`) |
 | `GET` | `/api/{api_version}` | Public | Versioned API discovery document |
 | `GET` | `/api/autodiscover` | Public | Unversioned autodiscovery document; clients use it before selecting an API version |
 | `GET` | `/api/{api_version}/server/healthz` | Public | Versioned health alias |
@@ -175,6 +180,12 @@ Gravatar URLs resolve to the built-in local default image.
 | `POST` | `/api/{api_version}/server/auth/register` | Public | Register an account; returns only `status: active` or `status: pending_verification` |
 | `GET` | `/api/{api_version}/server/auth/check-name` | Public | Check username availability |
 | `POST` | `/api/{api_version}/server/auth/login` | Public | Authenticate an admin or user; each successful login issues an independent 24-hour bearer token marked as a login token, or a five-minute partial token when MFA is required |
+| `GET`, `POST` | `/api/{api_version}/server/auth/oidc/{provider}` and `/callback` | Public; enabled OIDC provider | Begin browser login, then poll with `request_id` (and `code` when captured) for `202 pending` or a session token / MFA challenge |
+| `GET` | `/api/{api_version}/server/auth/ldap` | Public | List enabled LDAP providers |
+| `POST` | `/api/{api_version}/server/auth/ldap/{provider}` | Public; enabled LDAP provider | Authenticate or begin browser username confirmation for a new identity |
+| `POST` | `/api/{api_version}/server/auth/ldap/{provider}/exchange` | Public; enabled LDAP provider | Poll with `request_id` (and `code` when captured) for `202 pending` or a session token / MFA challenge |
+| `GET` | `/api/{api_version}/server/auth/saml` | Public | List enabled SAML providers |
+| `GET`, `POST` | `/api/{api_version}/server/auth/saml/{provider}` and `/exchange` | Public; enabled SAML provider | Begin browser SAML login, then poll for `202 pending` or a session token / MFA challenge; an expired request returns `410` |
 | `POST` | `/api/{api_version}/server/auth/2fa` | Public partial session | Complete TOTP verification and exchange the single-use partial token for an account-scoped bearer token |
 | `POST` | `/api/{api_version}/server/auth/recovery/use` | Public partial session | Consume a user recovery key and exchange the partial token for a bearer token; returns remaining keys |
 | `POST` | `/api/{api_version}/server/auth/passkey/challenge` | Public | Start a discoverable WebAuthn assertion challenge |

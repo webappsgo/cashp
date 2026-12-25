@@ -249,7 +249,7 @@ permission rules, business invariants. The HOW lives in AI.md PARTS 0-36; PART 3
 - `### API routes` MUST list every route the project defines beyond the template's own: method, path, auth requirement, purpose and a request/response summary, native and compatibility APIs included. A project with none writes `No project-defined routes.` The route drift test (PART 14) reads this inventory
 - `### Page routes` is REQUIRED for every project that serves server-rendered pages or HTML form actions of its own beyond the template's (pages and token or form actions of an IDEA.md feature): each row gives method, path, page or action, auth requirement, purpose and, for an action, its form fields and paired API route (or `N/A`). A project with none writes `No project-defined pages.` API routes and server-rendered page routes have SEPARATE inventories (`### API routes` and `### Page routes`): a route is listed in exactly one, and the route drift test (PART 14) reads both.
 - `### Homepage` is REQUIRED for every project that serves a web page at `/`: the content "Homepage Rendering" draws. Fields: `title` (the page title that names what the page does; default the branding `tagline`, or the translated "Home" when there is none; never the app name, which is the brand, so the `<h1>` never repeats the brand text), `description` (default the branding `tagline`), optional `badge` (a label and a status of `ok`, `info`, `warning` or `neutral`, showing a real state), optional `lead_component` (the main functional block shown in the lead, such as a search box, named as it appears in `### UI components`), optional `actions` (at most two links, each a stable `id`, `label` and `url`, the first one primary), optional `stats` (each a stable `id`, `label` and a real `value`), and `sections` in order, each with a stable `id`, a `title` (required for `items` and `commands`; a `component` section without a title is drawn directly on the page with no heading and no card, the "Tool homepage" form), an optional `description`, and ONE of: `items` (feature or link cards: each a stable `id`, `label`, `description` and an optional `url`), `commands` (a Quick Start: each a stable `id`, a `lang` label such as `bash` and the `command` text) or one functional `component` (named as in `### UI components`)
-- `### Agent` is REQUIRED when the project enables the agent (`Component: agent`): its purpose, its direction ("Agent Communication Patterns": `send`, `receive` or `both`), what it listens on (nothing, or its ports and protocols), `agent_privileges: service-user` (default) or `root` with the reason, and `placement: host` or `container` ("Agent Is a Small Server")
+- `### Agent` is REQUIRED when the project enables the agent (`Component: agent`): its purpose, its capabilities ("Agent Binary"), its direction ("Agent Communication Patterns": `send`, `receive` or `both`), what it listens on (nothing, or its ports and protocols), `agent_privileges: service-user` (default) or `root` with the reason, and `placement: host` or `container` ("Agent Is a Small Server")
 - `### UI components` is REQUIRED for every project that adds a feature component beyond the "Component catalog": a table of name, block and elements, variants and states ("Feature components and exempt CSS"); a project with none writes `No project-defined components.`
 - `### JavaScript features` is REQUIRED for every project that has a scoped JavaScript file ("Scoped JavaScript files") or whose `app.js` holds code beyond the closed list of "JavaScript budget and the closed list": one row per feature with its file (`static/js/pages/{page}.js`, `static/js/components/{component}.js`, or `app.js`), the page or component it serves, the user action and why HTML and CSS cannot do it; a project with none writes `No project-defined JavaScript.`
 - `### Threat model & abuse cases` MUST name:
@@ -323,7 +323,7 @@ permission rules, business invariants. The HOW lives in AI.md PARTS 0-36; PART 3
 
 **Projects built on this spec are spec-driven and test-driven: the spec says how the project works, the tests prove it works that way, and the code is written to pass them.**
 
-- Order of work for every change: read the spec section, write or update the test that asserts what the spec says, see it fail, write the code, see it pass
+- Order of work: read the spec sections, make ALL the related changes together with the tests that assert what the spec says, then run the gate ONCE over the whole change set; never a test, build or lint run after each file or edit. A test asserts the new behavior, so it would fail on the old code
 - A test asserts the behavior the spec defines, never whatever the code currently does; a test copied from the code's current output freezes its bugs in place
 - When code and a test disagree, the spec decides: fix the code to match the spec; change a test only when the spec changed
 - Every ordered sequence, checklist item and MUST/NEVER rule in this spec with observable behavior has a test that fails when it is violated. Example: the startup sequence sets directory ownership and permissions before it drops privileges; a start that drops privileges first cannot write its own directories, and the test fails
@@ -469,7 +469,7 @@ permission rules, business invariants. The HOW lives in AI.md PARTS 0-36; PART 3
 |---------|---------|-----------------|-------------|
 | `make build` | **Debug binaries** | `$PROJECT_TMP_DIR/go/bin/` (all 8 platforms) | Active coding, debugging, verification |
 | `make release` | **Production binaries** | `$PROJECT_TMP_DIR/go/release/` (all platforms) | Check the production artifacts locally |
-| `make test` | **Phase 1 + Phase 2 basic tier** | Coverage report | Before commits; after code changes |
+| `make test` | **Phase 1 + Phase 2 basic tier** | Coverage report | Once, after all related changes are made, before the commit |
 
 | NEVER (locally) | ALWAYS (Makefile targets) |
 |-----------------|---------------------------|
@@ -844,6 +844,9 @@ Third-party registry publishing uses repository secrets, not GitHub token permis
 
 Every external action (`uses: owner/action@...`) MUST be pinned to a full commit SHA — never a mutable tag or branch:
 
+Repository-local actions and reusable workflows (`uses: ./path`) are not external: they are versioned with the commit that uses them and need no SHA, and the workflow policy check skips them. The same holds for an image the pipeline builds itself (the `local/` namespace, such as `local/scan-target:ci`): the third-party digest rule covers pulled images only.
+
+
 ```yaml
 # Wrong — tag can silently change or be deleted
 - uses: actions/checkout@v4
@@ -914,6 +917,8 @@ Go projects never have `build-toolchain.yml` — `casjaysdev/go:latest` is maint
 
 **Toolchain image — `casjaysdev/go:latest`.** All Go CI jobs and containerized builds use this maintained image by default; a build image declared in IDEA.md overrides it, and a `docker/Dockerfile.build` is created only for a genuine custom need the image cannot satisfy — then it MUST be `FROM casjaysdev/go:latest` (extend, never replace). This picks the toolchain image only; the runtime image (final stage of `docker/Dockerfile`) is a separate decision. Image defaults: `CGO_ENABLED=0`, `GOFLAGS=-buildvcs=false`, `GOTOOLCHAIN=auto`, `GOTELEMETRY=off`. Pre-installed tools:
 
+**Never pin the Go toolchain in a build step.** No workflow, Makefile, Dockerfile or script sets `GOTOOLCHAIN` to a version (such as `go1.26.4`), for the build or for one tool: the image default `auto` and `go.mod` decide which Go runs. A pinned step downloads a second toolchain, checks the code with a different Go than the one that builds it, and fails once `go.mod` passes the pin. A tool that fails on the current Go is fixed by updating the tool (the image), and the failure is recorded in `TODO.AI.md` until then.
+
 - Latest stable Go toolchain (`go`, `gofmt`, `go vet`)
 - `golangci-lint`, `staticcheck`, `gofumpt`, `goimports` — linting and formatting
 - `govulncheck` — vulnerability scanner
@@ -951,10 +956,11 @@ CI workflows reference the image directly: `container: image: casjaysdev/go:late
 
 **GitHub Actions job ordering (`needs:`):**
 - `ci.yml`: `lint`, `test`, `secret-scan`, `workflow-policy`, `vuln-scan` in parallel → `build` (needs lint + test); coverage collection and the 60% enforcement are steps of the `test` job, never a separate job; `image-scan` has no `needs` (it builds its own image, so the weekly schedule still runs it); every job except `secret-scan` and `image-scan` runs inside `container: image: casjaysdev/go:latest` (those two are host-runner jobs: they need the host Docker daemon); security jobs also run on weekly schedule via `if:` conditions
+- `licenses.yml`: the one `check-licenses` job, independent of `ci.yml` (on GitLab and Jenkins a project that automates the check runs the same `scripts/verify-licenses.sh` in the `security` stage and the `Security` stage); it is the GitHub, Gitea and Forgejo form of the check
 - `release.yml`: `build` → `release` (needs: build); all build jobs run inside `container: image: casjaysdev/go:latest`
 - Cross-workflow ordering via branch protection; never `workflow_run`
 
-**GitLab CI**: security jobs run in the `security` stage (parallel by default in the same stage). Release stage has `rules: - if: $CI_COMMIT_TAG`.
+**GitLab CI**: security jobs run in the `security` stage (parallel by default in the same stage). Release stage has `rules: - if: $CI_COMMIT_TAG =~ /^[vV]?\d+\.\d+\.\d+$/` (a beta job matches the `-beta` forms instead); a tag of neither form runs no release job.
 
 **Jenkins**: `Security` stage uses `parallel {}` block. `Release` stage uses `when { tag pattern: '^[vV]?[0-9]+\\.[0-9]+\\.[0-9]+$', comparator: 'REGEXP' }`.
 
@@ -2716,7 +2722,7 @@ grep -n "^|" AI.md | head -50
 | **Read before edit** | MUST read file before modifying - no exceptions |
 | **Search before create** | Check if it exists before adding |
 | **Verify before claim** | NEVER say "done" without verification |
-| **Test before commit** | Run tests, check output |
+| **Test before commit** | Run the tests once, after all related changes are made, and check the output |
 | **One thing at a time** | Complete current task before starting next |
 | **No silent fixes** | Surface the issue in your response, then fix it unless the user asked for report-only analysis |
 | **No partial work** | Finish what you start or explicitly say it's incomplete |
@@ -2830,12 +2836,12 @@ Before I proceed, can you confirm [specific question]?
 
 ### Verification Checklist (Run Every Time)
 
-**Before EVERY response that claims completion:**
+**Before the response that claims a task complete** (a mental check of work already done: nothing here runs a command again):
 
 ```
 □ I read the relevant files (not just claimed to)
 □ I searched for existing patterns
-□ I tested my changes (or explained why I couldn't)
+□ The gate ran once over the finished change set (or I explained why it couldn't)
 □ I verified the output matches expectations
 □ I am confident this is correct
 □ I did NOT guess or assume
@@ -2850,7 +2856,7 @@ Before I proceed, can you confirm [specific question]?
 | Rule | Description |
 |------|-------------|
 | **AI.md is source of truth** | ALWAYS read relevant PART before implementing. NEVER guess. |
-| **Read relevant parts before each task** | Spec drift is #1 cause of violations. Read only the PART(s) directly needed for the current task. |
+| **Read relevant parts before each task** | Spec drift is #1 cause of violations. Read only the PART(s) directly needed for the current task; a PART already read is read again only when its file changed or the context was compacted. |
 | **IDEA.md = WHAT** | Business logic, data models, features |
 | **AI.md (PARTS 0-36 = HOW; PART 37 = reference)** | Implementation patterns, standards |
 | **No report files** | Fix issues directly. No AUDIT.md, COMPLIANCE.md, SUMMARY.md, etc. Temporary `AUDIT.AI.md` is allowed only for explicit audits and must be deleted when resolved |
@@ -2858,7 +2864,7 @@ Before I proceed, can you confirm [specific question]?
 ### Mandatory Workflow
 
 ```
-1. Before each task: identify relevant PARTs
+1. Before each task: identify relevant PARTs (one already in context and unchanged is not read again)
 2. Read those PARTs completely (not snippets)
 3. Implement exactly as specified
 4. When you see "See PART X": jump, read, return to original location
@@ -3292,11 +3298,11 @@ See IDEA.md for the full project breakdown.
 
 ## During Work
 
-1. **Read the relevant spec section before each implementation** - the specific PART covering what you are about to write
+1. **Have the relevant spec section in context before implementing** - read it once; read it again only when its file changed or the context was compacted
 2. **Follow spec EXACTLY** - no "improvements" without explicit permission
 3. **Check yourself every 3-5 changes** - am I drifting?
 4. **Keep TODO.AI.md true at every commit** (see "TODO Hygiene"): remove an item in the SAME change that resolves it, before the commit is made; also mark matching items done in TODO.md in place if present
-5. **Test your changes** - don't commit untested code
+5. **Test your changes** - once, after all of them are made; don't commit untested code
 6. **Keep changes focused** - one feature/fix per task
 7. **If uncertain** - STOP, read the relevant spec section, or ASK
 
@@ -3305,7 +3311,7 @@ See IDEA.md for the full project breakdown.
 1. **Update IDEA.md** if features changed
 2. **Update SPEC.md** if activating optional PARTS 34-36 or adding project-specific rule overrides
 3. **Update TODO.AI.md** with any new tasks discovered
-4. **Verify compliance** - check against the FINAL CHECKPOINT
+4. **Verify compliance** - once, for the task's own changes: the PARTs they touched and the matching FINAL CHECKPOINT items, never the whole checklist
 
 ## Self-Validation Loop
 
@@ -3322,7 +3328,7 @@ Getting code correct on the first try is much harder than iterating with feedbac
 | Backend logic / API endpoints | Run `make test`; hit the endpoint with curl/test; compare response body, status, and headers against expected |
 | CLI binary / command | Build with `make build`; run the binary; exercise relevant flags including `--help`/`--version`; check stdout, stderr, and exit code |
 | Behavior-preserving refactor | Diff outputs of old vs. new path on representative inputs (don't just trust the diff "looks right") |
-| Frontend / UI change | Start the dev server, open the page in a browser, exercise the feature; if a design was provided, visually compare and iterate |
+| Frontend / UI change | Run the built binary in a container, open the page in a browser, exercise the feature; if a design was provided, visually compare and iterate |
 | Performance change | Measure before AND after — don't assume parallelism, caching, or "lighter" code is faster |
 | Bug fix | Reproduce the bug FIRST so you have a failing signal, then verify the fix makes the signal disappear; add a regression test where feasible |
 | Schema / migration | Run forward and rollback against a real DB copy; check row counts and constraints; verify the app boots cleanly against the new schema |
@@ -3337,7 +3343,8 @@ Getting code correct on the first try is much harder than iterating with feedbac
 | Type / lint / build correctness | `make build` plus the project's typecheck/lint targets — green across all |
 
 **Iteration rules:**
-- A failed check is data, not failure — adjust and re-run until green
+- Checks run once, after all related changes are made, never after each file or edit
+- A failed check is data, not failure — fix everything it reported, then run it again until green
 - Never report "done" while any verification is still red
 - If verification reveals the change is wrong in a way that can't be patched, revert and re-plan; do not paper over a failing check
 
@@ -4386,7 +4393,7 @@ ls -la docker/
 
 ### PART 33: Client & Agent (CLI REQUIRED, agent optional)
 
-**CLI is REQUIRED for all projects. Agent is OPTIONAL (only for monitoring/remote management projects).**
+**CLI is REQUIRED for all projects. Agent is OPTIONAL: a lighter, headless part of the server for machines where a full server is not needed ("Agent Binary").**
 
 ### OPTIONAL Sections (Become NON-NEGOTIABLE When Implemented)
 
@@ -5279,7 +5286,7 @@ Detect platform by checking for workflow files in this order:
 [![Build](https://jenkins.example.com/buildStatus/icon?job={project_org}/{project_name})](https://jenkins.example.com/job/{project_org}/job/{project_name}/)
 ```
 
-**Release/License/Docs badges also adapt to platform (the Docs row is included only when the documentation is deployed, see the docs-badge rule below; otherwise omit it):**
+**Release/License/Docs badges also adapt to platform (the Docs row links to the canonical docs URL, see the docs-badge rule below):**
 
 ```markdown
 # GitHub
@@ -5330,7 +5337,7 @@ Detect platform by checking for workflow files in this order:
 
 **Problem:** Generic docs badges show "unknown" when documentation isn't configured.
 
-**Solution:** Only add docs badge when documentation is actually deployed:
+**Solution:** link the docs host when one answers, else the repository's `docs/`; omit the badge only for a private repository with no docs host:
 
 | Docs Platform | Badge | Condition |
 |---------------|-------|-----------|
@@ -5338,12 +5345,13 @@ Detect platform by checking for workflow files in this order:
 | GitHub Pages | `[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://{project_org}.github.io/{project_name})` | `docs.yml` deployed the site and the URL answers |
 | GitBook | `[![Docs](https://img.shields.io/badge/docs-GitBook-blue)](https://{project_org}.gitbook.io/{project_name})` | GitBook project exists |
 | Self-hosted | `[![Docs](https://img.shields.io/badge/docs-online-blue)]({docs_url})` | Docs site is live |
-| None | **Do not add docs badge** | No docs deployed |
+| Repository | `[![Docs](https://img.shields.io/badge/docs-repository-blue)]({repo_docs_url})` | No docs host answers and the repository is public |
+| None | **Do not add docs badge** | No docs host answers and the repository is private |
 
 **Rules:**
-- Do NOT add a docs badge if documentation is not deployed
+- With no docs host, the badge says `repository` and links to `docs/`; never a badge for a URL that does not answer
 - Do NOT use `https://img.shields.io/badge/docs-unknown-lightgrey` or similar
-- If docs are planned but not ready, omit the badge entirely
+- A planned but not yet live docs host does not change the badge: it links to the repository until the host answers
 
 #### ReadTheDocs URL Formats
 
@@ -5553,7 +5561,7 @@ if cfg.Server.Healthz.Root.Enabled {
 {PLATFORM_BUILD_BADGE}
 {PLATFORM_RELEASE_BADGE}
 [![License](https://img.shields.io/github/license/{project_org}/{project_name})](LICENSE.md)
-{PLATFORM_DOCS_BADGE}  <!-- Only include if docs are deployed -->
+{PLATFORM_DOCS_BADGE}  <!-- Docs host, else the repository docs/; omit only for a private repository with no host -->
 
 ## About
 
@@ -6948,7 +6956,7 @@ cd /path/to/project && docker build -f docker/Dockerfile .
 | **Build Only** | Go is only for building, not runtime (single static binary) |
 | **go.mod** | Set to current latest stable version |
 | **Docker** | Use `casjaysdev/go:latest` for builds (always use this exact unpinned image) |
-| **CI/CD** | Build/test inside `casjaysdev/go:latest` jobs or `docker run ... casjaysdev/go:latest` (never `setup-go`, never pinned tags) |
+| **CI/CD** | Build/test inside the `casjaysdev/go:latest` job container (Jenkins alone runs it with `docker run` on its labeled agents; never `setup-go`, never pinned tags) |
 | **No Pinning** | Don't hardcode specific Go versions in docs, examples, Docker, or CI workflows |
 
 **go.mod Example:**
@@ -8910,8 +8918,7 @@ metrics:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `data.dir` | `{data_dir}` | Data directory (`--data`, then `DATA_DIR`, then this key) |
-| `data.cve.source` | `"https://services.nvd.nist.gov/rest/json/cves/2.0"` | NVD (NIST National Vulnerability Database) |
-| `data.cve.api_key` | `""` | Optional NVD API key (secret) |
+| `data.cve.source` | `"https://nvd.nist.gov/feeds/json/cve/2.0"` | Base URL of the NVD (NIST National Vulnerability Database) JSON 2.0 data feeds |
 | `data.trivy.enabled` | `false` | Aqua Trivy vulnerability database (optional, for container scanning) |
 | `data.trivy.source` | `"ghcr.io/aquasecurity/trivy-db:2"` | Trivy database source (OCI layer, schema version 2) |
 
@@ -9350,15 +9357,15 @@ metrics:
 | Key | Default | Description |
 |-----|---------|-------------|
 | `scheduler.geoip_update.enabled` | `true` | Run the geoip update task |
-| `scheduler.geoip_update.schedule` | `"0 3 * * 0"` | Cron expression or `@every {duration}` |
+| `scheduler.geoip_update.schedule` | random minute on Sunday from 03:00 to 05:59, saved at first run ("Randomized start time") | Cron expression or `@every {duration}` |
 | `scheduler.geoip_update.retry_on_fail` | `true` | Retry the geoip update task after a failure |
 | `scheduler.geoip_update.retry_delay` | `1h` | Wait before the retry |
 | `scheduler.blocklist_update.enabled` | `true` | Run the blocklist update task |
-| `scheduler.blocklist_update.schedule` | `"0 4 * * *"` | Cron expression or `@every {duration}` |
+| `scheduler.blocklist_update.schedule` | random minute from 03:00 to 05:59, saved at first run ("Randomized start time") | Cron expression or `@every {duration}` |
 | `scheduler.blocklist_update.retry_on_fail` | `true` | Retry the blocklist update task after a failure |
 | `scheduler.blocklist_update.retry_delay` | `1h` | Wait before the retry |
 | `scheduler.cve_update.enabled` | `true` | Run the cve update task |
-| `scheduler.cve_update.schedule` | `"0 5 * * *"` | Cron expression or `@every {duration}` |
+| `scheduler.cve_update.schedule` | random minute from 03:00 to 05:59, saved at first run ("Randomized start time") | Cron expression or `@every {duration}` |
 | `scheduler.cve_update.retry_on_fail` | `true` | Retry the cve update task after a failure |
 | `scheduler.cve_update.retry_delay` | `5m` | Wait before the retry |
 | `scheduler.log_rotation.enabled` | `true` | Run the log rotation task |
@@ -9378,7 +9385,7 @@ metrics:
 | `scheduler.timezone` | `America/New_York` | Timezone of scheduled tasks |
 | `scheduler.catch_up_window` | `1h` | Catch-up window |
 | `scheduler.cookie_key_rotation.schedule` | `"20 3 * * *"` | Cron expression or `@every {duration}` |
-| `scheduler.update_check.schedule` | `"0 6 * * *"` | Cron expression or `@every {duration}` |
+| `scheduler.update_check.schedule` | random minute from 03:00 to 05:59, saved at first run ("Randomized start time") | Cron expression or `@every {duration}` |
 | `scheduler.update_check.enabled` | `true` | Run the update check task |
 | `scheduler.public_ip_refresh.schedule` | `"@every 12h"` | Cron expression or `@every {duration}` |
 | `scheduler.public_ip_refresh.enabled` | `true` | Run the public ip refresh task |
@@ -9712,7 +9719,7 @@ These values are constants in code, never settings. A key of this name in a conf
 
 | Area | Fixed values |
 |------|--------------|
-| Tor | 32 circuits pending, startup timeout 60 s, circuit build timeout 60 s, bootstrap timeout 180 s, safe logging on, 100 streams per circuit with the circuit closed at the limit, bandwidth 1 MB/s with a 2 MB/s burst, monthly cap 100 GB (Tor's own accounting for its process only, never a project bandwidth cap: an aggregate cap shared by several services is a project-specific key that IDEA.md `## Business logic` defines with its own key name, unit and default, never a `tor.*` key), 3 introduction points, virtual port 80 |
+| Tor | 32 circuits pending, startup timeout 60 s, circuit build timeout 60 s, bootstrap timeout 180 s, safe logging on, 100 streams per circuit with the circuit closed at the limit, bandwidth 1 MB/s with a 2 MB/s burst, monthly cap 100 GB (Tor's own accounting for its process only, never a project bandwidth cap: an aggregate cap shared by several services is a project-specific key that IDEA.md `## Business logic` defines with its own key name, unit, default, reset schedule fields and their bounds, never a `tor.*` key; an IDEA.md that names such a cap without those definitions is incomplete: the gap is reported, and the implementation neither invents the values nor ships a cap), 3 introduction points, virtual port 80 |
 | I2P | virtual port 80, tunnel length 3 inbound and outbound, 5 tunnels inbound and outbound, signature type 7 (EdDSA-SHA512-Ed25519), bootstrap timeout 300 s |
 | Audit log | every event category is recorded (authentication, configuration, security, tokens, users, backup, server, cluster); the per-token usage events are off |
 | Loki | batch 1000 lines, flush every 1 s, queue 10,000, the `service` label is `{project_name}`; authentication follows what is set (`metrics.loki.token.push` is a bearer token, `metrics.loki.username` with `metrics.loki.password` is Basic) |
@@ -9770,7 +9777,7 @@ These values are constants in code, never settings. A key of this name in a conf
 
 **Database part (legacy secrets).** The legacy secret keys that the table imports into `app_secrets` are handled after the database is open and its schema is applied, before any listener starts: for each such key the server inserts the row when it is missing, in one transaction, and only after that commit removes the key from the file it was found in (the same `.bak` copy and atomic rewrite). A crash between the two leaves the key in the file and the row in the database; the next start finds the row present and only removes the file key, and a file value never overrides an existing row.
 
-**Scheduler tasks.** A task `scheduler.{id}` has exactly the keys `enabled`, `schedule`, `retry_on_fail`, `retry_delay` and `timeout` (default `1h`; the lock lease is twice the configured timeout with a 10-minute minimum) (backup retention is NOT a task key: it lives only in `backup.retention`, PART 22). A task's description (shown on the admin Scheduler page) is built-in metadata of the task, never a key. Any other per-task key is ignored with ONE warning, and a built-in task that keeps its default values need not appear in any file.
+**Scheduler tasks.** A task `scheduler.{id}` has exactly the keys `enabled`, `schedule`, `retry_on_fail`, `retry_delay` and `timeout` (default: the smaller of `1h` and half the gap between runs, "Task deadline"; the lock lease is twice the configured timeout with a 10-minute minimum; fields, acquisition, release and takeover after a node stops are in "Task Locking") (backup retention is NOT a task key: it lives only in `backup.retention`, PART 22). A task's description (shown on the admin Scheduler page) is built-in metadata of the task, never a key. Any other per-task key is ignored with ONE warning, and a built-in task that keeps its default values need not appear in any file.
 
 **Layout.** A file the server creates lists sections and keys in the order this specification lists them; a file it edits keeps its own order, so a change never reshuffles a file and diffs stay small.
 
@@ -9780,9 +9787,9 @@ These values are constants in code, never settings. A key of this name in a conf
 
 | Rule | Behavior |
 |------|----------|
-| **Keys** | Only these, for every one the project has: `server.token`; `security.encryption_key`, `security.encryption_key_version` and `security.encryption_key_rotated_at`; `notify.email.smtp_password`; `cache.password`; `builds.egress_proxy_token`; `db.password` and `db.token`; `db.url` and `cache.url` (each only while the URL carries a credential); `page.contact.captcha_secret_key`; `ssl.letsencrypt.dns_credentials` (every entry except `DNSUPDATE_TSIG_FILE`, a file path that is no credential and stays in `server.yml` or a drop-in; found in `secrets.yml` it is a non-credential key, ignored with the one warning at the end of this row); `data.cve.api_key`; `backup.encryption.password`; `metrics.{prometheus,grafana}.token` and `metrics.loki.token.pull`; `metrics.loki.token.push`, `metrics.loki.username` and `metrics.loki.password`; every webhook URL `contact.{role}.webhooks_{transport}` and its `contact.{role}.webhooks_{transport}_secret`; `webhooks.{provider}.secret` for each provider of a one-per-provider inbound receiver that IDEA.md names ("Inbound webhooks"); `auth.ldap.providers[].bind_password`; `agents.signing_key` (the Ed25519 key that signs server-to-agent instructions, "Server-to-Agent Instructions"); `auth.saml.providers[].sp_private_key_pem` and its staged `sp_private_key_pem_next` during a rotation overlap (the SAML SP private key the server GENERATES when the provider has `auto_generate_cert: true`, stored encrypted at rest as `enc:v1:` and included in backups; with `auto_generate_cert: false` the operator's key stays in the file named by `sp_key_path` and nothing is stored under this key); `auth.oidc.providers[].client_secret` (each written as an entry that holds the provider's `name` and the secret field; "Configuration Files" → Merge joins it to the provider by `name`); and every PROJECT-SPECIFIC server-level credential (a billing provider key, a notification channel token, an OAuth client secret, a third-party API key) under its own dotted key, which the project lists as a secret key in IDEA.md `## Business logic`, so it gets every rule of this table. `secrets.yml` holds SERVER settings only: credentials that belong to a user or an organization (their tokens, their own webhooks and channel settings) are never in it; they live in the database, encrypted at rest (PART 11). Token policy (`security.tokens.*`, `user.tokens.*`, `org.tokens.*`) is not a secret. Every other key may live in `server.yml` or any drop-in ("Configuration Files"); a non-credential key found in `secrets.yml` is ignored with ONE warning naming it (it never overrides a drop-in or `server.yml`) and is left in the file for the operator to move |
+| **Keys** | Only these, for every one the project has: `server.token`; `security.encryption_key`, `security.encryption_key_version` and `security.encryption_key_rotated_at`; `notify.email.smtp_password`; `cache.password`; `builds.egress_proxy_token`; `db.password` and `db.token`; `db.url` and `cache.url` (each only while the URL carries a credential); `page.contact.captcha_secret_key`; `ssl.letsencrypt.dns_credentials` (every entry except `DNSUPDATE_TSIG_FILE`, a file path that is no credential and stays in `server.yml` or a drop-in; found in `secrets.yml` it is a non-credential key, ignored with the one warning at the end of this row); `backup.encryption.password`; `metrics.{prometheus,grafana}.token` and `metrics.loki.token.pull`; `metrics.loki.token.push`, `metrics.loki.username` and `metrics.loki.password`; every webhook URL `contact.{role}.webhooks_{transport}` and its `contact.{role}.webhooks_{transport}_secret`; `webhooks.{provider}.secret` for each provider of a one-per-provider inbound receiver that IDEA.md names ("Inbound webhooks"); `auth.ldap.providers[].bind_password`; `agents.signing_key` (the Ed25519 key that signs server-to-agent instructions, "Server-to-Agent Instructions"); `auth.saml.providers[].sp_private_key_pem` and its staged `sp_private_key_pem_next` during a rotation overlap (the SAML SP private key the server GENERATES when the provider has `auto_generate_cert: true`, stored encrypted at rest as `enc:v1:` and included in backups; with `auto_generate_cert: false` the operator's key stays in the file named by `sp_key_path` and nothing is stored under this key); `auth.oidc.providers[].client_secret` (each written as an entry that holds the provider's `name` and the secret field; "Configuration Files" → Merge joins it to the provider by `name`); and every PROJECT-SPECIFIC server-level credential (a billing provider key, a notification channel token, an OAuth client secret, a third-party API key) under its own dotted key, which the project lists as a secret key in IDEA.md `## Business logic`, so it gets every rule of this table. `secrets.yml` holds SERVER settings only: credentials that belong to a user or an organization (their tokens, their own webhooks and channel settings) are never in it; they live in the database, encrypted at rest (PART 11). Token policy (`security.tokens.*`, `user.tokens.*`, `org.tokens.*`) is not a secret. Every other key may live in `server.yml` or any drop-in ("Configuration Files"); a non-credential key found in `secrets.yml` is ignored with ONE warning naming it (it never overrides a drop-in or `server.yml`) and is left in the file for the operator to move |
 | **Generated** | When one of these keys is empty or missing at start, the server generates it BEFORE it serves anything (`agents.signing_key` is the one exception: it is generated the first time it is needed, below), writes it to `secrets.yml` (atomic, `0600`) and records `config.secret_generated` (the key name only) in `audit.log`: `server.token`; `security.encryption_key` (with `encryption_key_version: 1`); `metrics.prometheus.token`, `metrics.grafana.token` and `metrics.loki.token.pull`; `agents.signing_key`, the exception to the before-serving rule, generated the first time the server needs it (the first agent registration or the first signed instruction), with the same atomic write, `0600` mode and audit event, stored encrypted as `enc:v1:` ("Signing key" in PART 33); a `contact.{role}.webhooks_{transport}_secret` whenever its webhook URL `contact.{role}.webhooks_{transport}` is set; and a `webhooks.{provider}.secret` (32 random bytes written as 64 lowercase hex characters, plain text in the `0600` file) for each provider IDEA.md names for a one-per-provider inbound receiver ("Inbound webhooks"). A nonempty `server.token` that fails the exact required `adm_` plus 32 random base62 characters format is preserved, never replaced automatically, and the server still starts: operator authentication fails closed and health is `degraded` with `server_token_invalid` in `degraded_reasons`; the log names the key, never the value. To repair, the operator removes only that key from `secrets.yml` and restarts, which generates and discloses a replacement once. `server.token` is an `adm_` token and each metrics service token an `mtr_` token, each plus 32 random base62 characters ("Token Catalogue") and the encryption key is 32 random bytes. Only `server.token` is printed, once, to the console at first creation ("First-start disclosure") and never logged; every other value is read from `secrets.yml` |
-| **Never generated** | Credentials that someone else issues stay empty until the operator sets them: `notify.email.smtp_password`, `cache.password`, `builds.egress_proxy_token`, `db.password` and `db.token`, `db.url` and `cache.url` with a credential in them, `page.contact.captcha_secret_key`, `ssl.letsencrypt.dns_credentials`, `data.cve.api_key`, `backup.encryption.password`, the LDAP bind password, the OIDC client secret, the webhook URLs and every project-specific credential that someone else issues (the secret of an inbound one-per-provider webhook, `webhooks.{provider}.secret`, is not one: the server issues it and generates it, see "Generated"); remote Loki credentials (`metrics.loki.token.push`, `metrics.loki.username` and `metrics.loki.password`) |
+| **Never generated** | Credentials that someone else issues stay empty until the operator sets them: `notify.email.smtp_password`, `cache.password`, `builds.egress_proxy_token`, `db.password` and `db.token`, `db.url` and `cache.url` with a credential in them, `page.contact.captcha_secret_key`, `ssl.letsencrypt.dns_credentials`, `backup.encryption.password`, the LDAP bind password, the OIDC client secret, the webhook URLs and every project-specific credential that someone else issues (the secret of an inbound one-per-provider webhook, `webhooks.{provider}.secret`, is not one: the server issues it and generates it, see "Generated"); remote Loki credentials (`metrics.loki.token.push`, `metrics.loki.username` and `metrics.loki.password`) |
 | **Rotation** | Blank a generated key in `secrets.yml` and restart: a new value is generated. `--maintenance secret rotate {name}` rotates `installation_secret` or the encryption key with their grace periods (PART 11); those are the only two with a manual rotation, while `cookie_signing_key` and `csrf_token_secret` rotate automatically and any other name is rejected with a usage error |
 | **Written by** | The server writes the FILE-based secrets (every key of this list; PART 11 keeps three others in `app_secrets`) to `secrets.yml` and ONLY there, never to `server.yml` and never to a drop-in (this limits what the server writes; an operator may still hand-write a value elsewhere, see "Operator-set values"): the first-run `server.token`, `security.encryption_key` with its version, and its rotation (`--maintenance secret rotate encryption_key`), and `agents.signing_key` when it is first generated. The `app_secrets` rows (`installation_secret`, `cookie_signing_key`, `csrf_token_secret`) are written to the database only (never to a file): `server.db` when the primary is SQLite, or the remote primary database when there is one, where the encrypted local mirror then holds a read-only copy refreshed by the sync ("Local SQLite Mirror" → "Secrets while degraded"; the remote copy always wins, and a backup takes the primary's rows, never the mirror's); a rotation of `installation_secret` (`--maintenance secret rotate installation_secret`) updates its row there |
 | **Operator-set values** | An operator MAY write a secret key in `server.yml` or a drop-in (for example from configuration management). At the next start the server moves it to `secrets.yml` (the ONE move between files the server ever makes, "Configuration Files"), where it wins over any other file; the source file is rewritten in place without that key, after a `.bak` copy. A value may also be an environment reference such as `${DB_PASSWORD}`, which is moved like any other value. A plaintext DNS credential is encrypted as `enc:v1:` in `secrets.yml` by that same write, so it is never left as plaintext in `server.yml` or a drop-in. The key file path `DNSUPDATE_TSIG_FILE` is the one `dns_credentials` entry that is no credential: it is neither moved nor encrypted and stays where the operator put it. So `secrets.yml` is where a secret lives at rest, and a secret in `server.yml` or a drop-in is a hand-off that ends at the next start |
@@ -11458,10 +11465,8 @@ data:
 
   cve:
     # NVD (NIST National Vulnerability Database)
-    source: "https://services.nvd.nist.gov/rest/json/cves/2.0"
+    source: "https://nvd.nist.gov/feeds/json/cve/2.0"
     # The full NVD feed is always downloaded: there is no dependency-to-CPE filter
-    # Optional NVD API key: raises the request rate limit; a secret like every other key
-    api_key: ""
 
   trivy:
     # Aqua Trivy vulnerability database (optional, for container scanning)
@@ -11521,11 +11526,15 @@ security:
 | Domain match targets | A `domain` source is matched against exactly these values, never the request `Host` (that is this server's own name) and never a reverse DNS lookup of the client: (1) the host of the `Origin` header, else of the `Referer` header; (2) the domain of an email address the request submits (the contact and security forms); (3) the host of every URL the request asks the server to fetch or store (webhook targets, link destinations, any `url` field). A match on any target rejects the request with `403 FORBIDDEN` before the handler runs and counts against `blocklist_{id}` |
 | Domain normalization | Before matching and when loading: trim, lowercase, convert to ASCII (IDNA A-labels), drop a trailing dot, a port and userinfo, and ignore a request value that is an IP literal (the IP lists cover those). An entry `example.com` matches that name only; `*.example.com` matches every subdomain at a label boundary but not `example.com` itself, so list both to cover both. A wildcard over a public suffix (`*.com`, `*.co.uk`) is skipped and counted at load |
 
-**NVD (`cve_update`):** the API is paged. Request `resultsPerPage=2000` and advance `startIndex` until `totalResults` is reached. The first run downloads everything; later runs ask only for changes (`lastModStartDate` and `lastModEndDate`, a window of at most 120 days; a longer gap is walked in 120-day windows). Stay at or below 5 requests per 30 seconds without a key and 50 with `data.cve.api_key` set. Each NVD page request, including its response-body read, has a 5-minute timeout; only the configured scheduler task deadline bounds the full update. Records are stored as the API's `cve` objects in `nvd.json` (a JSON array); an incremental update replaces records with the same CVE `id`. Transient network timeouts, body-read failures or short bodies, `5xx`, `403`, and `429` are retryable. When `scheduler.cve_update.retry_on_fail` is true, the scheduler retries at most three times in that task run, after 5, 10, and 20 minutes; after exhaustion, the next daily scheduled run starts a fresh retry budget. When it is false, the scheduler does not retry. A failed attempt never commits temporary pages or merged state. Download pages into temporary state and validate the complete response and merged JSON before atomically replacing `nvd.json`; any timeout, short body, parse error, or incomplete pagination keeps the previous file untouched. A first download that never succeeds leaves no partial file. Startup never fails; health is `degraded` while serving a last-known-good file and `error` only when no valid file has ever loaded (never `critical`). **Timestamps:** NVD returns `published` and `lastModified` in UTC with no zone suffix (`1988-10-01T04:00:00.000`), which is not RFC 3339. Parse a value without a suffix as UTC and also accept one that carries `Z` or an offset. A record that cannot be parsed is skipped and counted, with ONE WARN per run giving the count and the first CVE `id`; it never fails the run. The run fails only when a non-empty page yields no valid record.
+**NVD (`cve_update`):** the data comes from the NVD JSON 2.0 DATA FEEDS, never from the NVD API: several applications on one server share one address, and the API is rate limited per address. Each feed is `{data.cve.source}/nvdcve-2.0-{name}.json.gz` with a `{data.cve.source}/nvdcve-2.0-{name}.meta` beside it (`lastModifiedDate`, sizes and `sha256`, the SHA-256 of the UNCOMPRESSED JSON); `{name}` is a year from `2002` (which also holds every older CVE) to the current year, or `modified` (every CVE changed in the last eight days). No API key exists or is needed. **First load:** for each year, read the `.meta`, download the `.json.gz`, verify the `sha256` of the uncompressed bytes against the `.meta` and keep the verified file in `{data_dir}/security/cve/feeds/`; then apply `modified` the same way. A file that was verified is never downloaded again while its `.meta` `sha256` is unchanged, so a failed run resumes with the files still missing, never from the beginning. `nvd.json` is built only when every year file and `modified` are present. **Daily update:** read `modified.meta`; when its `sha256` is the one already applied, the run succeeds with no download; otherwise download, verify and merge the feed, a record replacing the one with the same CVE `id`. When the last successful update is more than seven days old, the eight-day window no longer covers the gap: read every year `.meta`, download only the years whose `sha256` changed, then apply `modified`. Downloads run one at a time, each with a 5-minute timeout including the body; only the configured scheduler task deadline bounds the whole run. Each download is staged beside its final path and moves into `feeds/` only when its checksum verifies, and the merged JSON is validated before it atomically replaces `nvd.json` ("Atomic update" below). Records are stored as the feed's `cve` objects in `nvd.json` (a JSON array). A first load that never completes leaves no `nvd.json`.
+
+**NVD failures.** A feed request fails in one of the three ways of every source ("Source URLs are verified"): GONE (`404`, `410`), a CONFIGURATION failure (`401`, `403`, `405`), or TRANSIENT (everything else: a network error, a timeout, a short body, a checksum mismatch, a parse error, any `5xx` including `524`, and `429`). Gone and configuration failures are not retried. Inside one attempt, a request that failed with a status or error of the one retry set ("Retry scope", PART 9) is repeated up to 3 times, waiting for `Retry-After` when the answer carries it (at most 5 minutes); these repeats are not scheduler retries. A transient failure that ends the attempt is retried by the scheduler: when `scheduler.cve_update.retry_on_fail` is true, at most three times in that task run, after 5, 10 and 20 minutes, and then by the next daily run; when it is false, only by the next daily run. No failure commits anything: the previous `nvd.json` and `.last_updated` stay, and startup never fails. The failure email follows "Repeat limit for scheduled task failures"; the health state follows "Health and freshness" below, and nothing else sets it.
+
+**NVD timestamps.** NVD returns `published` and `lastModified` in UTC with no zone suffix (`1988-10-01T04:00:00.000`), which is not RFC 3339. Parse a value without a suffix as UTC and also accept one that carries `Z` or an offset. A record that cannot be parsed is skipped and counted, with ONE WARN per run giving the count and the first CVE `id`; it never fails the run. The run fails only when a non-empty feed file yields no valid record.
 
 **Trivy DB (`cve_update`, when `data.trivy.enabled`):** pull `data.trivy.source` with an OCI registry client, read the `application/vnd.aquasec.trivy.db.layer.v1.tar+gzip` layer and extract its `trivy.db` and `metadata.json` into `trivy/`. The pull is skipped while `NextUpdate` in the stored `metadata.json` is still in the future.
 
-**Health and freshness.** `cve_update` registers the check `cve_nvd` and, only when `data.trivy.enabled` is true, the check `trivy_db` (a disabled Trivy database is omitted from `checks`). Both use the same fixed `max_age` of 72 hours as the blocklists (three missed daily runs): past it the check is `degraded` and the last good copy stays in use. If no valid copy has ever loaded, the check is `error`; this noncritical dataset error leaves the service overall `degraded` and never causes startup failure or maintenance mode. Neither check is registered `critical`, and neither can cause server startup failure or maintenance mode.
+**Health and freshness.** `cve_update` registers the check `cve_nvd` and, only when `data.trivy.enabled` is true, the check `trivy_db` (a disabled Trivy database is omitted from `checks`). Each check takes the FIRST state that applies: (1) `error`: no valid copy has ever loaded, or the latest run ended with a gone or configuration failure of its source; (2) `degraded`: the latest run ended with a transient failure, or the copy is older than the fixed `max_age` of 72 hours (three missed daily runs); (3) `ok`. A successful run clears a failure. In every state the last good copy stays in use. Neither check is registered `critical`: an `error` here leaves the service overall `degraded` and never causes startup failure or maintenance mode.
 
 **Atomic update (every data set in this section):** download or extract into a staging file or directory beside the final path (a leading-dot name ending in `.tmp` or `.new`, as the cluster configuration write and the update staging show; the one exception to the temporary-directory rule above, so the rename stays on one filesystem), validate it (non-empty, parses, at least one valid entry or record), then rename it over the old one; a directory is swapped by renaming the old one aside and deleting it afterwards. Write the UTC RFC 3339 freshness marker only after the successful atomic replacement. A data set updated as one unit uses its own `.last_updated` marker. GeoIP databases update independently: after validating and atomically replacing one database file, write only its `{database}.last_updated` marker (the City IDs are `city_ipv4` and `city_ipv6`, matching health keys `geoip_city_ipv4` and `geoip_city_ipv6`); a failed source leaves its previous database and marker untouched and affects only that database’s freshness and health. Blocklists also update independently, with one `{id}.last_updated` marker per source, so a restart never lets one source’s success stand for another’s. On any failure, the previous data stays untouched and in use, a warning is logged, and only the affected data set’s health check reports it as stale (PART 13).
 
@@ -11549,7 +11558,7 @@ security:
 | **Linux/BSD** | `WAYLAND_DISPLAY` or `DISPLAY` | Wayland preferred over X11 |
 | **macOS** | Always, unless SSH or a process outside the user's GUI session (a LaunchDaemon) | Native Cocoa display |
 | **Windows** | Always (unless service) | Native Win32 display |
-| **SSH/Mosh** | `SSH_CLIENT`, `SSH_TTY`, `MOSH` | No GUI, TUI or CLI only |
+| **SSH/Mosh** | `SSH_CLIENT`, `SSH_TTY`, `SSH_CONNECTION`, `MOSH` | No GUI, TUI or CLI only |
 
 ### Display Environment Detection
 
@@ -11613,7 +11622,7 @@ func DetectDisplayEnv() DisplayEnv {
     env.TerminalType = os.Getenv("TERM")
 
     // Remote session detection
-    env.IsSSH = os.Getenv("SSH_CLIENT") != "" || os.Getenv("SSH_TTY") != ""
+    env.IsSSH = os.Getenv("SSH_CLIENT") != "" || os.Getenv("SSH_TTY") != "" || os.Getenv("SSH_CONNECTION") != ""
     env.IsMosh = os.Getenv("MOSH") != "" || strings.Contains(os.Getenv("TERM"), "mosh")
     env.IsScreen = os.Getenv("STY") != "" || os.Getenv("TMUX") != ""
 
@@ -12188,7 +12197,7 @@ Every outbound HTTP request a binary makes (remote URL fetches, webhooks, databa
 
 **ALL binaries can be renamed by users. Must show ACTUAL binary name in:**
 - PID identity checks ("Process identity"): the process behind a PID file is compared with the running executable's own name, so a renamed server is still recognized as itself
-- `--help` and `--version` output
+- `--help` and `--version` output: the leading name (the `--version` first line, the `--help` header and usage lines) is the running executable's name, `{binary_name}`; the examples in this document that write `{project_name}`, `{project_name}-cli` or `{project_name}-agent` in those positions show the unrenamed binary
 - Error messages showing "run X --help"
 - Any user-facing documentation/instructions
 
@@ -12809,7 +12818,7 @@ func RemovePIDFile(pidPath string) error {
 ```
 1. Receive SIGTERM/SIGINT
 2. Graceful shutdown, in this order:
-   a. Stop accepting new connections; readiness reports not-ready
+   a. Set the shutdown flag (readiness reports not-ready), then stop accepting new connections
    b. Close long-lived connections (SSE, WebSocket, long-poll) with a clean close
       (SSE: send `event: shutdown` then end the stream); clients reconnect with
       backoff + jitter (SSE sends `retry: 3000`), they never wait on a dead socket
@@ -12935,9 +12944,9 @@ PHASE 5: Server startup (actual server start)
       The service identity is fixed to `{internal_name}:{internal_name}` (when `{internal_name}` holds uppercase, the ACCOUNT and GROUP names are its lowercase form, for example `wordList` gives `wordlist`, because standard account tools reject mixed case; every path keeps the original spelling, and wherever this spec writes `{internal_name}:{internal_name}` as an account, read the lowercase form): no config key selects another user or group, so the early peek never reads one.
       The account's home directory is `{data_dir}`, and the account is created WITHOUT creating that directory (`useradd --no-create-home`, `pw useradd` without `-m`): step 8b creates every directory and step 8c chowns it, so the order account, directories, ownership never depends on a home directory that exists already.
    b. Create ALL directories, files and service definitions that are missing (while still root, every start):
-      ├─ {config_dir}/ and subdirs (ssl/, tor/)
-      ├─ {data_dir}/ and subdirs (db/, security/, tor/, tor/site/)
-      ├─ {cache_dir}/
+      ├─ {config_dir}/ and subdirs (ssl/, ssl/letsencrypt/, tor/)
+      ├─ {data_dir}/ and subdirs (db/, security/, security/geoip/, security/blocklists/, security/cve/, security/trivy/, update/, tor/, tor/site/)
+      ├─ {cache_dir}/ and {cache_dir}/tmp/ (the temporary directory of the backup and of every scheduled task)
       ├─ {log_dir}/
       ├─ {backup_dir}/
       ├─ {db_dir}/ (when it is not already under {data_dir})
@@ -12972,8 +12981,8 @@ PHASE 5: Server startup (actual server start)
 
 9. IF RUNNING AS USER (non-root) - setup user directories:
    ├─ Create {config_dir} (~/.config/{internal_org}/{internal_name}/)
-   ├─ Create {data_dir} (~/.local/share/{internal_org}/{internal_name}/)
-   ├─ Create {cache_dir} (~/.cache/{internal_org}/{internal_name}/)
+   ├─ Create {data_dir} (~/.local/share/{internal_org}/{internal_name}/) with the subdirectories of step 8b
+   ├─ Create {cache_dir} (~/.cache/{internal_org}/{internal_name}/) and {cache_dir}/tmp/
    ├─ Create {log_dir} (~/.local/log/{internal_org}/{internal_name}/)
    ├─ Create {backup_dir} (system backup dir if writable, else ~/.local/share/Backups/{internal_org}/{internal_name}/ — PART 8 GetBackupDir)
    ├─ Set permissions on EVERY start, recursively except {backup_dir} (only the directory itself): 0700 dirs and 0600 files (user-only access); nothing is group- or world-writable
@@ -13598,8 +13607,8 @@ Use --service --install for Windows Service (it also enables and starts it)
 
 ```
 1. Signal received (SIGTERM/SIGINT/SIGQUIT/SIGRTMIN+3)
-2. Stop accepting new connections
-3. Set shutdown flag (health checks return 503)
+2. Set shutdown flag (health checks return 503)
+3. Stop accepting new connections
 4. Wait for in-flight requests (with timeout)
 5. Stop child processes (Tor, I2P) with SIGTERM, so their exit diagnostics are still logged (Tor first gets its control-port `SIGNAL SHUTDOWN`, PART 32.1); the 10 s child-process deadline of "Shutdown Timeouts" starts here and covers every child together
 6. Wait for children (with timeout)
@@ -14056,7 +14065,7 @@ CREATE TABLE IF NOT EXISTS app_secret_revocations (
 );
 ```
 
-`name` is the secret name used in PART 11 (`installation_secret`, `cookie_signing_key`, `csrf_token_secret`, and the `{name}_previous` and `{name}_previous_until` rotation rows); `value` is base64 text (or a UTC ISO 8601 timestamp for `*_until` and `*_at` rows); `updated_at` is UTC ISO 8601. **Startup initialization:** after the schema step, in ONE transaction, every generated secret whose row is missing is created from `crypto/rand` and inserted with `INSERT ... ON CONFLICT DO NOTHING`, so an existing row is never replaced and two processes starting together end with the same values. The values are never logged, never returned by an API, and are restored with the database from a backup.
+`name` is the secret name used in PART 11 (`installation_secret`, `cookie_signing_key`, `csrf_token_secret`, and the `{name}_previous` and `{name}_previous_until` rotation rows); `value` is base64 text (or a UTC ISO 8601 timestamp for `*_until` and `*_at` rows); In the primary database `value` is stored as written here, not encrypted, except where a row's own rule wraps it (`encryption_key_previous`, `pgp_priv_enc`); only the local mirror wraps every value. A read base64-decodes it, unwrapping first where its rule says so. `updated_at` is UTC ISO 8601. Every timestamp of this table is written by the application as RFC 3339 UTC with a `Z` suffix and read by the one shared timestamp parser of "Scheduled rotation of `cookie_signing_key`", never by a SQL default or a driver-specific time type. **Startup initialization:** after the schema step, in ONE transaction, every generated secret whose row is missing is created from `crypto/rand` and inserted with `INSERT ... ON CONFLICT DO NOTHING`, so an existing row is never replaced and two processes starting together end with the same values. The values are never logged, never returned by an API, and are restored with the database from a backup.
 
 **Why two databases?**
 - `users.db` can be backed up/restored independently
@@ -14430,7 +14439,7 @@ CREATE TABLE IF NOT EXISTS scheduler_history (
     task_id     TEXT NOT NULL,
     started_at  INTEGER NOT NULL,
     finished_at INTEGER,
-    -- running, success, failed
+    -- running, success, failed, skipped, interrupted (a skipped occurrence has finished_at = started_at and duration_ms 0)
     status      TEXT NOT NULL,
     error       TEXT,
     duration_ms INTEGER
@@ -16176,7 +16185,11 @@ var devOnlyTLDs = map[string]bool{
 }
 
 func IsValidHost(host string, devMode bool, projectName string) bool {
-    lower := strings.ToLower(strings.TrimSpace(host))
+    // A bare host name only: whitespace, scheme, port, path, query and userinfo are rejected, never removed
+    if strings.ContainsAny(host, " \t\r\n:/\\?#@") {
+        return false
+    }
+    lower := strings.ToLower(host)
 
     // Reject empty
     if lower == "" {
@@ -16259,7 +16272,7 @@ func IsValidHost(host string, devMode bool, projectName string) bool {
 | `{project_name}` | ✗ | ✓ | Exact project name is permitted only as a development `DOMAIN` value |
 | other single-label | ✗ | ✗ | No dot and not the exact project name |
 
-**Note:** DOMAIN and HOSTNAME environment variables MUST pass host validation for the current mode, and an environment value never carries an overlay TLD (`.onion`, `.i2p`, `.exit`): `IsValidHost` accepts those for internal validation only, so the environment loader rejects them before calling it. The loader cleans every `DOMAIN` entry first ("Normalize on load"); `IsValidHost` itself receives only bare host names. Invalid values are skipped with ONE warning at startup (`DOMAIN` entries and `HOSTNAME` alike) and detection continues to the next source. A development `DOMAIN` entry of `localhost` is a valid entry (it counts for the own-origin set) but is never `{fqdn}`: resolution skips it, without a warning, and continues with the next entry, then the next source. `IsValidHost` validates host NAMES and rejects IP literals always; it is not applied to the two places an IP legitimately appears: the runtime public-IP fallback of `{fqdn}` (priorities 5 and 6, an address the server discovered itself, never input), and an IP literal in `server.public_origin`, which is accepted only when it is loopback, private or one of the node's own addresses ("Setting and changing `server.public_origin`").
+**Note:** DOMAIN and HOSTNAME environment variables MUST pass host validation for the current mode, and an environment value never carries an overlay TLD (`.onion`, `.i2p`, `.exit`): `IsValidHost` accepts those for internal validation only, so the environment loader rejects them before calling it. The loader cleans every `DOMAIN` entry first ("Normalize on load"); `HOSTNAME` and the `os.Hostname()` value are cleaned by the same normalizer before they are validated, and `IsValidHost` itself receives only bare host names: it rejects anything else and never normalizes. Invalid values are skipped with ONE warning at startup (`DOMAIN` entries and `HOSTNAME` alike) and detection continues to the next source. A development `DOMAIN` entry of `localhost` is a valid entry (it counts for the own-origin set) but is never `{fqdn}`: resolution skips it, without a warning, and continues with the next entry, then the next source. `IsValidHost` validates host NAMES and rejects IP literals always; it is not applied to the two places an IP legitimately appears: the runtime public-IP fallback of `{fqdn}` (priorities 5 and 6, an address the server discovered itself, never input), and an IP literal in `server.public_origin`, which is accepted only when it is loopback, private or one of the node's own addresses ("Setting and changing `server.public_origin`").
 
 ### SSL/Let's Encrypt FQDN Requirements
 
@@ -16286,6 +16299,7 @@ func IsValidSSLHost(host string) bool {
 - Overlay hosts (`.onion`, `.i2p`, `.exit`): no certificate is ever issued or self-signed; the overlay layer already encrypts
 - If Let's Encrypt requested with invalid host: Log warning, skip cert request, continue without SSL
 - Self-signed certs: any valid host for the current mode, never an overlay host
+- Input: `IsValidSSLHost` takes a BARE host name, exactly like `IsValidHost`, and never normalizes: a value with a scheme, port, path, query, userinfo or surrounding whitespace is not a host name and returns `false`. A caller holding raw input (a settings form, an API body) cleans it first with the one normalizer of "Normalize on load", validates the cleaned value, and passes that same cleaned value to the ACME client, so what is validated is what is requested
 
 ### Reverse Proxy Header Support (All Headers Supported)
 
@@ -16650,7 +16664,7 @@ func logError(ctx context.Context, err *AppError) {
 | 5 | 8s | 15s |
 | Max | 30s | - |
 
-**Retry scope.** Only idempotent operations are retried automatically (`GET`, `HEAD`, `PUT`, `DELETE`, and any call that carries an idempotency key the receiver honors, such as a webhook delivery id). A non-idempotent `POST` (an email send, a notification delivery without a delivery id) is retried only when the request provably never reached the peer (DNS failure, connection refused, TLS failure before the request is written); a timeout or reset after the request was sent is never retried blindly, because the effect may already have happened. **One retry set everywhere.** A failure is retried only when it is a network error (DNS failure, connection refused or reset before a response, TLS failure, timeout) or the HTTP status `408`, `429`, `502`, `503` or `504`; every other status is final (no other 4xx, no `500`, no `501`). `server.retry` is the number of retries after the first attempt (`3` means at most 4 attempts, which uses rows 1 to 4 of the table above). The wait before retry n is `server.retry_delay` times 2^(n-1), capped at 30 seconds, with jitter (a random wait between half and the full computed value). A `Retry-After` header (seconds or an HTTP date) replaces the computed wait; a wait that would pass the context deadline ends the call at once with the last error. The retry helper never parses error text: the caller returns an error type that carries the status and the parsed `Retry-After` (`HTTPStatusError{Status, RetryAfter}` found with `errors.As` in Go; the `is_retryable` and `retry_after` methods of the `IsRetryable` trait in Rust). The webhook failure rules below keep their own longer schedule over this set plus every `5xx`.
+**Retry scope.** Only idempotent operations are retried automatically (`GET`, `HEAD`, `PUT`, `DELETE`, and any call that carries an idempotency key the receiver honors, such as a webhook delivery id). A non-idempotent `POST` (an email send, a notification delivery without a delivery id) is retried only when the request provably never reached the peer (DNS failure, connection refused, TLS failure before the request is written); a timeout or reset after the request was sent is never retried blindly, because the effect may already have happened. **One retry set everywhere.** A failure is retried only when it is a network error (DNS failure, connection refused or reset before a response, TLS failure, timeout) or the HTTP status `408`, `429`, `502`, `503` or `504`; every other status is final (no other 4xx, no `500`, no `501`). `server.retry` is the number of retries after the first attempt (`3` means at most 4 attempts, which uses rows 1 to 4 of the table above). `server.retry` and `server.retry_delay` are client keys (`cli.yml`, never `server.yml`): the server's own outbound calls use the same values, 3 retries from a 1 second base, as fixed constants. The wait before retry n is `server.retry_delay` times 2^(n-1), capped at 30 seconds, with jitter (a random wait between half and the full computed value). A `Retry-After` header (seconds or an HTTP date) replaces the computed wait; a wait that would pass the context deadline ends the call at once with the last error. The retry helper never parses error text: the caller returns an error type that carries the status and the parsed `Retry-After` (`HTTPStatusError{Status, RetryAfter}` found with `errors.As` in Go; the `is_retryable` and `retry_after` methods of the `IsRetryable` trait in Rust). The webhook failure rules below keep their own longer schedule over this set plus every `5xx`.
 
 ```go
 // HTTPStatusError is returned by an HTTP caller so the helper sees the status and Retry-After
@@ -16675,7 +16689,7 @@ func isRetryable(err error) (bool, time.Duration) {
     return errors.As(err, &ne) || errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ECONNRESET), 0
 }
 
-// withRetry makes one attempt plus up to retries more (server.retry); delay is server.retry_delay
+// withRetry makes one attempt plus up to retries more; a client passes server.retry and server.retry_delay, the server passes 3 and 1s
 func withRetry(ctx context.Context, retries int, delay time.Duration, fn func() error) error {
     const maxBackoff = 30 * time.Second
     var err error
@@ -17286,7 +17300,7 @@ If now - last_heartbeat > cluster.prune_after (default 1 hour):
 | Side | Action |
 |------|--------|
 | **Server-side** (from the removing node; for a self-removal in the order of "Removing a Node", after the verified export and the primary hand-over) | Delete the row from `nodes` table. Record the `app_secrets` versions the node held as rows `(name, version, node_id)` in `app_secret_revocations` so audit can see the removal happened mid-rotation if applicable. "Held" means, for each name the heartbeat reports (`installation_secret`, `cookie_signing_key`, `csrf_token_secret`): the version the node last reported, and, when the cluster's current version is higher (a rotation happened while the node was offline, so it may have read the newer row afterwards), that current version too; the `{name}_previous` rows are not a separate version, they are the earlier version already counted. A node that never sent a heartbeat records the cluster's current version. Emit `cluster.node_removed` audit event. |
-| **Removed-node-side** (immediately, in the same self-removal flow; or, when its row turns out to be gone, at its next heartbeat: PART 34 heartbeats are direct database updates, so there is no HTTP status, and an `UPDATE` of its own `nodes` row that affects 0 rows means the row is gone) | The binary on the removed node MUST: (1) wipe `{config_dir}/security/pgp.priv.asc.enc` if present (PGP keys are cluster-shared and the removed node has lost permission to participate); (2) wipe the cluster-held copy of the secrets, that is the cache of the cluster `app_secrets` values (memory and disk) and the cluster-shared keys in `secrets.yml` (the cluster encryption key with its version, and the node-local connection credentials `db.password`, `db.token` and `cache.password` and the credentials inside `db.url` and `cache.url`, which are removed together with the remote `db.*` keys when the driver is switched to SQLite, so the standalone configuration holds only the SQLite settings and no remote credential (a `cache.*` connection that still serves the standalone node keeps its own credential); in a self-removal only after the standalone export of "Removing a Node" has been verified, and a pruned node has no export to wait for); in a self-removal the `app_secrets` rows that the export imported into the node's own `server.db` are its standalone copy, re-encrypted under its new `security.encryption_key`, and are kept, so the leave never loses data, while a pruned node imported nothing and keeps no `app_secrets` row; (3) leave `server.yml` minus the cluster section; (4) log `cluster.removed_self_cleanup` to local `audit.log`; (5) only when the node was PRUNED (it never ran the standalone export, and it still points at the shared database it was removed from): refuse to serve requests until it is re-joined or reverted to standalone by an operator with the "Remote → SQLite (Downgrade to Local)" procedure. A node that removed ITSELF has already reverted to standalone SQLite with its own copy of the data, so it keeps serving as a standalone server and skips (5). The binary does NOT delete logs, data files, or user content — those stay on the removed host for forensic / audit purposes. |
+| **Removed-node-side** (immediately, in the same self-removal flow; or, when its row turns out to be gone, at its next heartbeat: PART 34 heartbeats are direct database updates, so there is no HTTP status, and an `UPDATE` of its own `nodes` row that affects 0 rows means the row is gone) | The binary on the removed node MUST: (1) wipe `{config_dir}/security/pgp.priv.asc.enc` if present (PGP keys are cluster-shared and the removed node has lost permission to participate); (2) wipe the cluster-held copy of the secrets, that is the cache of the cluster `app_secrets` values (memory and disk) and the cluster-shared keys in `secrets.yml` (the cluster encryption key with its version, and the node-local connection credentials `db.password`, `db.token` and `cache.password` and the credentials inside `db.url` and `cache.url`, which are removed together with the remote `db.*` keys when the driver is switched to SQLite, so the standalone configuration holds only the SQLite settings and no remote credential (a `cache.*` connection that still serves the standalone node keeps its own credential); in a self-removal only after the standalone export of "Removing a Node" has been verified, and a pruned node has no export to wait for); in a self-removal the `app_secrets` rows that the export imported into the node's own `server.db` are its standalone copy, imported unchanged except a value wrapped under the cluster encryption key (`encryption_key_previous`), which is re-wrapped under the node's new `security.encryption_key`, and are kept, so the leave never loses data, while a pruned node imported nothing and keeps no `app_secrets` row; (3) leave `server.yml` minus the cluster section; (4) log `cluster.removed_self_cleanup` to local `audit.log`; (5) only when the node was PRUNED (it never ran the standalone export, and it still points at the shared database it was removed from): refuse to serve requests until it is re-joined or reverted to standalone by an operator with the "Remote → SQLite (Downgrade to Local)" procedure. A node that removed ITSELF has already reverted to standalone SQLite with its own copy of the data, so it keeps serving as a standalone server and skips (5). The binary does NOT delete logs, data files, or user content — those stay on the removed host for forensic / audit purposes. |
 | **If the removed node is offline at removal time** | The cleanup happens whenever the removed node next attempts to communicate. Until then, it's running with stale secrets — but per the secret-version-mismatch flow above, its requests would already fail because `installation_secret` may have rotated. Manual removal is self-only (PART 34), so an operator removes a running node from ITS OWN page and stops it afterwards. A node that is already dead ages to `offline` and is removed by the primary after `cluster.prune_after` ("Automatic Node Removal"), and the Caveat below applies (rotate the secrets it held). The admin panel surfaces this guidance. |
 
 **Caveat:** removed-node cleanup is best-effort. A truly compromised host that's been removed cannot be trusted to wipe its own secrets — assume the secrets it had ARE in attacker hands. Always rotate `installation_secret` and `security.encryption_key` (the two manual rotations, run from any live node with `--maintenance secret rotate {name}`) after removing a compromised node, and change the admin password (that also rotates `csrf_token_secret`; `cookie_signing_key` follows its 90-day schedule); rotate the project PGP keypair as PART 11 defines. Rotation is a separate operator action on a live node, never part of the removal, because the removed or compromised node cannot trigger it: the Remove Node dialog lists these steps and has no rotate button.
@@ -17322,7 +17336,7 @@ If now - last_heartbeat > cluster.prune_after (default 1 hour):
 
 **Extended functions are defined in the project's AI.md under "Node Functions".**
 
-**Node state beyond health.** `srv_nodes.status` is heartbeat health only (`healthy`, `degraded`, `offline`) and every heartbeat rewrites it. Operator state that a project adds (draining a node from new work, a maintenance flag, a role) is never a value of `status`: it is its own column of `srv_nodes`, added by the idempotent schema step, or a row of `srv_cluster_state` with that node's `node_id`, and the heartbeat never writes it, so a heartbeat cannot undo it. A project whose IDEA.md names such an action also names its target: a cluster node (a row of `srv_nodes`) or the project's own worker (a record of the project's agent or worker table, PART 33). A worker is never a `srv_nodes` row, and the template defines no worker registry.
+**Node state beyond health.** `srv_nodes.status` is heartbeat health only (`healthy`, `degraded`, `offline`) and every heartbeat rewrites it. Operator state that a project adds (draining a node from new work, a maintenance flag, a role) is never a value of `status`: it is its own column of `srv_nodes`, added by the idempotent schema step, or a row of `srv_cluster_state` with that node's `node_id`, and the heartbeat never writes it, so a heartbeat cannot undo it. A project whose IDEA.md names such an action also names its target: a cluster node (a row of `srv_nodes`) or the project's own worker (a record of the project's agent or worker table, PART 33). A worker is never a `srv_nodes` row, and the template defines no worker registry. The route names the target kind: in `.../nodes/{node_id}/...` the `{node_id}` is ALWAYS a cluster node (`srv_nodes.id`), and an action on a project worker uses `.../workers/{worker_id}/...` with `{worker_id}` the `id` of the project worker record (`agents.id` when the worker is a PART 33 agent); a route never accepts either kind under the other's segment, and an unknown id answers `404 NOT_FOUND`.
 
 ### High Availability (Specialized Apps Only)
 
@@ -17422,7 +17436,7 @@ SQLite allows ONE writer at a time. Without the rules below, concurrent requests
 | Rows are closed first | Rows from a query are fully read and closed before a write in the same flow: collect the ids, close, then write. A cursor held open across a write is a defect |
 | Batches | Cleanup, retention, audit purge and import work in batches of at most 500 rows per transaction, with a short yield between batches (the scheduler tasks of PART 19). `VACUUM` runs only from a maintenance task on the write handle, never inside a transaction and never during a request |
 | Hot counters | Rate-limit counters, request metrics, session `last_used` and other per-request bookkeeping are NOT written per request. They live in memory and one goroutine flushes them every 30 s and on shutdown, in one transaction per database file (a single transaction cannot span `server.db` and `users.db`): a failed flush of one file leaves its counters in memory for the next flush and never blocks or rolls back the other. `last_used` (a token's `last_used_at`, and a session's where the template has sessions) is updated only when the stored value is older than 60 seconds and then reaches the database with the next flush, so a token or session is written at most once a minute |
-| Retry | `Write` retries a busy or locked error (`SQLITE_BUSY`, `SQLITE_LOCKED` and their extended codes) up to 5 times with exponential backoff (25 ms base, doubled each time) plus jitter, always inside the context deadline. A callback is never retried after its commit succeeded |
+| Retry | `Write` makes at most 5 attempts (the first one and 4 retries) on a busy or locked error (`SQLITE_BUSY`, `SQLITE_LOCKED` and their extended codes) with exponential backoff (25 ms base, doubled each time) plus jitter, always inside the context deadline. A callback is never retried after its commit succeeded |
 | One process | Only the server process writes the file. A CLI or `--maintenance` command that runs while the server is up uses the same store helper (same pragmas, same busy timeout, short transactions). A second server instance is refused by the PID check; `--maintenance restore` requires the server to be stopped (the WebUI and API restore run the same flow inside the running server, see "Restore Behavior"). A CLI or `--maintenance` command started as root drops to `{internal_name}:{internal_name}` (after creating any missing directory and repairing ownership as start steps 8b-8d do) BEFORE it opens the database or writes any app file, so no `-wal`, `-shm`, database, backup, key or `secrets.yml` file is ever left owned by root (the ONE exception is the step that replaces the installed binary, `--update yes` and the install step of `--maintenance update`: it stays root because replacing the binary needs it, and it touches only the binary path and its temporary sibling; every other update command, `--update check` and `--update branch` included, drops to the service user like any other command before it writes update state or `server.yml`): such a file makes every write of the server fail with `attempt to write a readonly database` (or a permission error) until the next start repairs it |
 | Location | A local disk only, never NFS, SMB or a FUSE mount. The `-wal` and `-shm` files stay next to the database. In Docker the data volume is a local volume or bind mount |
 | Backups | The SQLite online backup API or `VACUUM INTO` through the write handle, never `cp` of a live file |
@@ -17675,9 +17689,11 @@ func ReserveTicket(ctx context.Context, db *sql.DB, eventID, userID int) error {
 
 ### Retry on Serialization Failure
 
+`maxAttempts` counts every attempt, the first one included.
+
 ```go
-func WithSerializableRetry(ctx context.Context, db *sql.DB, maxRetries int, fn func(*sql.Tx) error) error {
-    for attempt := 0; attempt < maxRetries; attempt++ {
+func WithSerializableRetry(ctx context.Context, db *sql.DB, maxAttempts int, fn func(*sql.Tx) error) error {
+    for attempt := 0; attempt < maxAttempts; attempt++ {
         tx, err := db.BeginTx(ctx, &sql.TxOptions{
             Isolation: sql.LevelSerializable
         })
@@ -17689,7 +17705,7 @@ func WithSerializableRetry(ctx context.Context, db *sql.DB, maxRetries int, fn f
         if err != nil {
             tx.Rollback()
             // Check if serialization failure (retry)
-            if isSerializationError(err) && attempt < maxRetries-1 {
+            if isSerializationError(err) && attempt < maxAttempts-1 {
                 time.Sleep(time.Duration(attempt*10) * time.Millisecond)
                 continue
             }
@@ -17697,7 +17713,7 @@ func WithSerializableRetry(ctx context.Context, db *sql.DB, maxRetries int, fn f
         }
 
         if err := tx.Commit(); err != nil {
-            if isSerializationError(err) && attempt < maxRetries-1 {
+            if isSerializationError(err) && attempt < maxAttempts-1 {
                 continue
             }
             return err
@@ -17966,7 +17982,7 @@ The root secret all other derived material hangs off. Without it, in-flight HMAC
 |----------|--------|
 | Length | 32 bytes (256 bits) of `crypto/rand` |
 | Generated | First start, before the setup token is shown. Stored in the primary database (`server.db` for a SQLite primary, the remote database otherwise) as the row `app_secrets.installation_secret`, base64-encoded. |
-| Scope | Cluster-wide. The first node generates it; subsequent nodes joining the cluster read it from the shared database (`app_secrets.installation_secret`, encrypted at rest, PART 34 → "Join Cluster Flow (Technical)" step 7). It NEVER appears in plaintext in a request, response, log, or admin UI. |
+| Scope | Cluster-wide. The first node generates it; subsequent nodes joining the cluster read it from the shared database (`app_secrets.installation_secret`, "`app_secrets` schema"). It NEVER appears in plaintext in a request, response, log, or admin UI. |
 | Used by | `{security_id}` HMAC (PART 11 → "Security Reports"); PGP private-key KDF (PART 11 → "GPG Keypair Management"); future derived material (cluster-internal request signing, cookie signing salts). |
 | Rotation | Manual via admin panel (`/server/{admin_path}/security/keypair` → "Rotate Installation Secret"). Sensitive-operation flow (PART 5 → "Sensitive Operations"): re-prompt the admin password, require typed confirmation and a reason, log to `audit.log` as `security.installation_secret_rotated`. Rotation re-encrypts the PGP private key and switches every new HMAC to the new secret (security ids are stateless HMACs: nothing stored is re-keyed, and ids issued under the previous secret keep validating during the grace). The previous secret is kept for 7 days to validate any in-flight `{security_id}` URLs that referenced it. |
 | Backup | Always — see PART 22 → "Backup Contents". Required for any restore: without it, the PGP private key in the backup is undecryptable. |
@@ -17997,7 +18013,7 @@ The root secret all other derived material hangs off. Without it, in-flight HMAC
 | Degraded | Refused while the remote database is unreachable (PART 8 → "Local SQLite Mirror"), and in Cluster Mode while any node reports `degraded`: the admin panel and `--maintenance secret rotate` answer an error naming the cause and automatic rotation waits for its next run, so every server keeps the same secret versions |
 | Retirement | The daily cleanup task deletes `{name}_previous` and `{name}_previous_until` once `_until` has passed. A row that still needs the retired value fails closed and logs `security.decrypt_failed` with the table and row id, never any content |
 
-**Scheduled rotation of `cookie_signing_key`.** The built-in task `cookie_key_rotation` runs daily and rotates the key through the same rotation service as a manual rotation (same order, grace period, audit intent and recovery) when the age of the key, `now` minus `updated_at` of the `app_secrets` row `cookie_signing_key`, is 90 days or more. The row's own `updated_at` is the only schedule state: a rotation rewrites it, so the next one is due 90 days later, and a server that was off for weeks rotates at its next run. The task does nothing while a previous value still exists, and while the rotation is refused as `Degraded`; it writes no state in either case and tries again at its next daily run. A failed rotation logs one WARN with the cause and changes nothing the visitor sees (the old key keeps signing and verifying), and the next daily run retries it from the start; the recovery rules above finish a half-done rotation at the next start. The actor is `scheduler` and the reason is `scheduled 90-day rotation`; the audit event is `security.cookie_signing_key_rotated`. During the 7-day overlap the previous key still verifies, as the key row above says. In Cluster Mode the task is a Global Task: one node runs it, because the key row is shared and the rotation service refuses a second rotation while a previous value exists.
+**Scheduled rotation of `cookie_signing_key`.** The built-in task `cookie_key_rotation` runs daily and rotates the key through the same rotation service as a manual rotation (same order, grace period, audit intent and recovery) when the age of the key, `now` minus `updated_at` of the `app_secrets` row `cookie_signing_key`, is 90 days or more. `updated_at` is written by the application as RFC 3339 UTC with a `Z` suffix (`2026-12-24T03:20:00Z`, never by a SQL default) and is read by the one shared timestamp parser, which accepts that form with or without fractional seconds, the `YYYY-MM-DD HH:MM:SS` form that SQLite `CURRENT_TIMESTAMP` writes (UTC), and the value a driver returns as a native time; a value that none of these parses is treated as an age that cannot be proven: the key is due, the task rotates it (the rotation rewrites `updated_at` in the canonical form) and logs ONE WARN that names the row and the value, so an unparseable timestamp can never make the task fail every day. The row's own `updated_at` is the only schedule state: a rotation rewrites it, so the next one is due 90 days later, and a server that was off for weeks rotates at its next run. The task does nothing while a previous value still exists, and while the rotation is refused as `Degraded`; it writes no state in either case and tries again at its next daily run. A failed rotation logs one WARN with the cause and changes nothing the visitor sees (the old key keeps signing and verifying), and the next daily run retries it from the start; the recovery rules above finish a half-done rotation at the next start. The actor is `scheduler` and the reason is `scheduled 90-day rotation`; the audit event is `security.cookie_signing_key_rotated`. During the 7-day overlap the previous key still verifies, as the key row above says. In Cluster Mode the task is a Global Task: one node runs it, because the key row is shared and the rotation service refuses a second rotation while a previous value exists.
 
 **Encryption key rotation order and recovery.** The audit intent `app_secrets.encryption_key_rotation_audit` (actor, reason, source IP or `local`, start time; no key material) is written first, in a transaction of its own, so the actor and the reason are durable before any key exists on disk. The new key is then generated in memory and written to the staged file `secrets.yml.new` (`0600`, fsynced) together with the new `security.encryption_key_version` and `security.encryption_key_rotated_at`; the previous key is then wrapped under the new key into the `encryption_key_previous` rows in ONE `Write` transaction; last, `secrets.yml.new` is atomically renamed over `secrets.yml`. A crash is recovered at the next start: a leftover `secrets.yml.new` with missing or unwrapped previous rows resumes the sequence from the first incomplete step using the staged key, and previous rows without any staged or persisted new key are discarded (the operator repeats the rotation). An intent with no staged `secrets.yml.new` and no previous rows is deleted with no event, because no key changed. Once the staged file or the previous rows exist, the recovery writes the rotation's audit event from that intent like any other rotation ("Failure" above).
 
@@ -18286,7 +18302,7 @@ Server-Timing: db;dur=12.4, render;dur=3.1, total;dur=18.7
 | **Disclosed** | Every enabled service is listed in `privacy.third_party.services` automatically (name, purpose, `data_sent`, `policy_url`) and therefore on `/server/privacy`; the admin list cannot remove an entry for a service that is enabled. A service the visitor's browser contacts (the analytics script, the CAPTCHA widget, an embed) necessarily receives the visitor's IP address and says so in `data_sent`; analytics is never proxied or anonymized by the server to hide it, which is why it needs consent and never loads over Tor or I2P |
 | **Narrow CSP** | An enabled service that the browser contacts adds its host, by name, to the one directive it needs (`img-src` for tiles, `frame-src` for an embed) and only on the pages that use it (the default `img-src` already allows `https:`; an operator who tightens it keeps the named hosts): never `script-src` or `connect-src`, except the three defined exceptions above |
 | **Failure is quiet** | When a service is down, slow or refused, the feature degrades to a text fallback (coordinates and a link, the address as text) and the page still renders; a service never blocks the page and never fails a request that did not need it |
-| **Source URLs are verified** | Every remote URL the project puts in its code or defaults (a data set, a block or threat list, a feed, an API endpoint) is checked before it ships: a test in `make test` requests each one (`HEAD`, falling back to a ranged `GET` of the first bytes) and fails on `404` or `410`, naming the source and URL; with no network the test is skipped and says so, it never passes silently. At runtime a `404` or `410` is permanent, not transient: the source's health check reports `error` with the source id (a blocklist source keeps its fail-open `degraded` state), the last good copy stays in use, and ONE `WARN` is logged per source per day through the logger (`Data source {id} is gone: HTTP {status} for {url}`), never once per attempt and never as an ad-hoc `{app}: {package}: warning:` line. Any other failure (timeout, `5xx`, `429`) is transient and retried on the normal schedule |
+| **Source URLs are verified** | Every remote URL the project puts in its code or defaults (a data set, a block or threat list, a feed, an API endpoint) is checked before it ships: a test in `make test` requests each one (`HEAD`, falling back to a ranged `GET` of the first bytes) and fails on `404` or `410`, naming the source and URL; a source whose endpoint is authenticated or answers only a method other than `GET` (a `POST` query API) declares that in its source entry and is not probed anonymously: its probe uses the credential and method of the real call, and when the credential is not available the test skips that source and says so; a probe answer of `401`, `403`, `405` or `501` means a missing credential or an unsupported method, never a retired source, and only `404` or `410` from the method and credential the real call uses counts as gone; a probe never changes state, so an endpoint whose real call creates, submits, sends or deletes something (the keyserver uploads `/vks/v1/upload` and `/pks/add`, a webhook, an e-mail or SMS send API) is never called by the test, with a real or a sample payload: the test skips that source and says so, and the answer of its real calls at runtime is its only verification; with no network the test is skipped and says so, it never passes silently. At runtime a `404` or `410` of the real call is permanent, not transient, while `401`, `403` and `405` are configuration failures and never a gone source. In both cases the reason goes to the log and to the component's detail endpoint, never into a health response ("Health Output Invariants"): the source's health check carries only its source id as the check key and the status word `error` (a blocklist source keeps its fail-open `degraded` state), the last good copy stays in use, and ONE `WARN` is logged per source per day through the logger (`Data source {id} is gone: HTTP {status} for {url}`), never once per attempt and never as an ad-hoc `{app}: {package}: warning:` line. Any other failure (timeout, `5xx`, `429`) is transient and retried on the normal schedule |
 | **Tor and I2P** | A request that arrives over Tor or I2P never makes the browser contact a clearnet host ("Third-party clearnet embeds"): a map is shown only through the tile proxy below, otherwise the map is replaced by its text fallback |
 | **Terms of use** | The provider's usage policy is part of the contract: the attribution the license requires is always visible, bulk download and prefetching are never done, an identifying `User-Agent` and a `Referer` are sent where the policy asks for them, and a provider that forbids the use is not used. The public OpenStreetMap servers are for modest use; an application with real map traffic points `tile_url` at its own or a commercial tile server |
 
@@ -19789,12 +19805,18 @@ metrics:
 | `admin.created` | New admin account created | New admin username, created by (the admin's username, or `system` plus the identity provider name for a group-provisioned admin) |
 | `admin.deleted` | Admin account removed | Deleted admin username, deleted by (admin username) |
 | `admin.restore_verified` | The primary admin entered the restore token (the recovery-pending state ended) | Admin username, IP |
+| `admin.credentials_recovered` | The primary admin completed credentials recovery (new password and `profile` token) | Admin username, IP (NEVER the password or token) |
 | `admin.password_changed` | Admin changed password | Admin username, IP (NEVER log password) |
 | `admin.mfa_enabled` | Admin enabled 2FA | Admin username, method (TOTP, WebAuthn) |
 | `admin.mfa_disabled` | Admin disabled 2FA | Admin username, method |
 | `admin.token_regenerated` | Admin API token regenerated | Admin username, IP |
 | `agent.signing_key_rotated` | An operator rotated the agent signing key (`key_rollover` queued for every agent) | Admin username, new `kid`, previous `kid`, agents queued |
 | `agent.signing_key_revoked` | An operator revoked an old agent signing key (`key_revoke` queued for every agent) | Admin username, revoked `kid`, agents queued |
+| `agent.task_created` | A task was queued (`tasks` capability) | Actor, agent, task id, type |
+| `agent.task_cancelled` | A task was cancelled | Actor, agent, task id |
+| `agent.task_finished` | A task ended `succeeded`, `failed` or `expired` | Agent, task id, type, state |
+| `agent.shell_opened` | A remote session started (`shell` capability) | Actor, agent, session id, mode, account |
+| `agent.shell_closed` | A remote session ended | Actor, agent, session id, duration |
 | `admin.session_expired` | Admin session timed out (logged once per session: when a request first presents the timed-out session, or when the purge removes it, whichever comes first) | Admin username, session ID |
 | `admin.session_revoked` | Admin session manually ended | Admin username, revoked by |
 | `admin.passkey_renamed` | Admin renamed one of their own passkeys | Admin username, passkey id, old name, new name |
@@ -19994,7 +20016,7 @@ metrics:
 | Event | Description | Logged Data |
 |-------|-------------|-------------|
 | `backup.created` | Backup created and verified | Filename, size, encrypted, verification status, created by |
-| `backup.restored` | Backup restored | Filename, restored by |
+| `backup.restored` | Backup restored | Filename, restored by, `same` or `new` server |
 | `backup.deleted` | Backup deleted | Filename, deleted by |
 | `backup.delete_rejected` | Protected backup deletion rejected because retained incrementals depend on it | Backup ID, dependent incremental IDs, actor, reason |
 | `backup.failed` | Backup failed | Error message |
@@ -23252,7 +23274,7 @@ type StatsInfo struct {
 | **GeoIP** | `geoip_{database}` (e.g. `geoip_country`, `geoip_city_ipv4`, `geoip_city_ipv6`, `geoip_asn`); City IPv4 and IPv6 are separate checks | One check per GeoIP database file the app loads |
 | **Blocklists** | `blocklist_{id}` | One check per blocklist (IP, domain, user-agent, ...) the app loads or fetches |
 | **Data files** | `data_{id}` | One check per JSON (or other structured) data file — both embedded files (`src/data`, loaded via `embed`) and external files (downloaded, updated, or operator-supplied) |
-| **Other dependencies** | `{kind}_{id}` | Anything else the app loads and cannot run correctly without (certificates, lookup tables, rule sets, templates fetched at runtime) |
+| **Other dependencies** | `{kind}_{id}` | Anything else the app loads and cannot run correctly without (certificates, lookup tables, rule sets, templates fetched at runtime). The vulnerability databases are this kind: `cve_nvd` and `trivy_db`, never `data_{id}` |
 
 | Rule | Detail |
 |------|--------|
@@ -24061,7 +24083,7 @@ Go: {go_version}
 OS/Arch: {GOOS}/{GOARCH}
 ```
 
-Plain text, no color. The first line is always `{project_name} {project_version} ({short_commit})` so scripts can parse it; the build metadata lines follow it.
+Plain text, no color. The first line is always `{binary_name} {project_version} ({short_commit})` (`{binary_name}` is `{project_name}` unless the user renamed the binary) so scripts can parse it; the build metadata lines follow it.
 
 ---
 
@@ -24116,7 +24138,7 @@ Plain text, no color. The first line is always `{project_name} {project_version}
 
 ### Mandatory Route Rules
 
-**GET and HEAD (RFC 9110):** Every route that accepts `GET` also accepts `HEAD` implicitly; route tables need not duplicate the `GET` row. `HEAD` uses the same route resolution, authentication, redirect, status and representation headers as `GET`, but sends no response body. It must not create or mutate product state, issue/rotate/reveal tokens, set or refresh cookies, or trigger build-stamp/cache-purge behavior. Request logging and security rate accounting may still apply. Add `HEAD` to `Allow` and CORS method lists wherever `GET` is allowed. Only a route that does not accept `GET` may reject `HEAD` with `405`, and the one other exception is a WebSocket route (a `GET` whose contract is the upgrade handshake, named "WebSocket upgrade" in its row): a handshake cannot be answered without upgrading, so `HEAD` on it answers `405` with `Allow: GET`, and its row stays a plain `GET` row. Route tests expand each `GET` row to `HEAD` (skipping WebSocket rows) and verify matching status/metadata, an empty body, and no state change. A compatibility route whose target documents a state-changing `GET` ("What a Compatibility Layer Is") is the one route where `GET` changes product state; its `HEAD` still changes nothing: it authenticates and answers the status and headers the `GET` would, without performing the action.
+**GET and HEAD (RFC 9110):** Every route that accepts `GET` also accepts `HEAD` implicitly; route tables need not duplicate the `GET` row. `HEAD` uses the same route resolution, authentication, redirect, status and representation headers as `GET`, but sends no response body. It must not create or mutate product state, issue/rotate/reveal tokens, set or refresh cookies, or trigger build-stamp/cache-purge behavior. Request logging and security rate accounting may still apply. Add `HEAD` to `Allow` and CORS method lists wherever `GET` is allowed. Only a route that does not accept `GET` may reject `HEAD` with `405`, and the one other exception is a WebSocket route (a `GET` whose contract is the upgrade handshake, named "WebSocket upgrade" in its row): a handshake cannot be answered without upgrading, so `HEAD` on it answers `405` with `Allow: GET`, and its row stays a plain `GET` row. Route tests expand each `GET` row to `HEAD` (skipping WebSocket rows) and verify matching status/metadata, an empty body, and no state change. `GET` changes state in exactly three cases and nowhere else: (1) a compatibility route whose target documents a state-changing `GET` ("What a Compatibility Layer Is"), which changes product state; (2) the preference import `GET /server/preferences/sync/import` and its API mirror, which apply the imported preferences and write the preference cookies; (3) a `?lang=` link, which writes the language cookie when the Preferences consent category is accepted. Cases 2 and 3 change the visitor's own preference cookies and never product state. `HEAD` on any of them still changes nothing: it authenticates and answers the status and headers the `GET` would, without performing the action.
 
 | Rule | Requirement | Wrong | Correct |
 |------|-------------|-------|---------|
@@ -25242,7 +25264,7 @@ func renderNoJSHTML(w http.ResponseWriter, data interface{}) {
 | **Optional routes** | The embedded build-time spec is the full SUPERSET of routes, and every route that depends on a flag or a setting (the root aliases, optional well-known files, optional features) carries `x-mounted-when` naming its condition (for example the setting that enables the feature); a PAGE-class root alias (`/healthz`) is in no OpenAPI document, so it declares its condition through the route inventory instead, exactly as "Template route inventory" defines: it takes the `x-mounted-when` of the versioned API route it aliases, or the condition its own inventory row names; INTERNAL routes (metrics, `/debug/*`, the local-CLI control routes) are never in the OpenAPI document, embedded or served. At startup, and again whenever a setting that a condition names changes without a restart (the `auth.{oidc,ldap,saml}` toggles and the provider settings are such settings), the server derives the SERVED spec from the embedded one by removing every operation whose condition is false at that moment and every operation marked `x-listed: false` (an operator-only or `service` API route: the embedded superset keeps it so the drift test compares every API route, and no public document or Swagger UI lists it), so the spec a client reads always matches the routes that are actually mounted. The drift test compares the superset with the route table |
 | **JSON only** | OpenAPI spec uses JSON format only (NO YAML) |
 | **Source of truth** | AI.md defines the TEMPLATE routes and the `### API routes` inventory in IDEA.md defines EVERY project-defined route, including any native or compatibility API of the project; together they are the API CONTRACT: routes, methods, auth and shapes. AI.md never enumerates project routes. The code and its annotations implement that contract, and the specs are GENERATED from the code, so they are artifacts, never edited by hand. Drift is detected by a test with three legs: the generated OpenAPI route and method list, the router's registered routes, and the union of the AI.md template routes and the IDEA.md `### API routes` inventory. A route present in one leg and missing from another fails the build, naming the route and the missing place; a project whose IDEA.md has no `### API routes` subsection fails with that message instead of passing vacuously. A deliberate change is made in AI.md or IDEA.md first, then the code, then the specs are regenerated **Pages and form actions** are inventoried the same way: the project's own server-rendered pages and actions (unversioned paths such as `/devices` or `/shares/{code}`, and the admin pages and actions of a project-defined feature under `/server/{admin_path}/`, such as billing plans or federation) are listed in the IDEA.md `### Page routes` subsection, a Markdown table whose header has the `Path` and `Method` columns (the two the drift test reads) plus `Page or action`, `Auth`, `Purpose`, `Form fields` and `Paired API route` columns (`N/A` on a page row), and that follows the parse rules of the template route inventory (an explicit method on every row; a page row is `GET`, each form action is its own `POST` row with its paired API route). The PAGE leg of the drift test compares the router's registered page and action routes with the union of the AI.md template page and action tables and that subsection, and a project that has pages but no `### Page routes` subsection fails with that message. **User and project credential pages** (an API feature that manages credentials) follow the `/users/tokens` pattern: a list showing metadata only (`id`, `name`, `prefix`, `scopes`, `created_at`, `last_used_at`, `expires_at`), a create form that shows the secret ONCE, and a revoke form per row; the secret is never shown again and never listed. Every template and project inventory row carries an explicit method, and a route that a feature section describes is inventoried by that section's own table, which the drift test reads like any other. |
-| **Template route inventory** | The template leg of the drift test is read from the project's own `AI.md` at test time, deterministically: a template route is a row of a Markdown table whose header row has a path column (`Endpoint`, `Path`, `Route` or `API Route`) and a method column (`Method` or `Methods`), in any order and with any other columns (rows are read by those headers, never by column position): the path cell is exactly one backticked path starting with `/` (or with the leading `{base}` token of the Scoped Agents API table, which is expanded first) and the method cell lists one or more of the registrable HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`: the `Route` method set; `HEAD` is implied by every `GET` and `OPTIONS` is answered by the CORS middleware, so neither is ever a row and a row naming one is malformed) separated by `/` or `,` and nothing else (each method of the path is its own route; a restriction such as "GET for queries only" belongs in the description cell, never in the method cell), and the method is always explicit. A row of such a table (in AI.md or in an IDEA.md inventory) whose path cell is not exactly one backticked path, or whose method cell is empty or holds anything but that method list, is MALFORMED: the drift test fails on it, naming the file, the line and the cell, and never skips it silently. A table with a path column but no method column, such as the Unversioned API Exceptions table or a monitoring-endpoint summary, is descriptive and declares no route, even when a cell names several paths; every route such a table mentions has its own one-path, methoded row in a route table (the aliases, `/mcp`, every metrics path and the preferences and sync routes with their API mirrors do), and that row is what the drift test reads. The same holds for prose, response-shape tables, web-to-API pairing tables and page lists outside `## Web Routes`: they are descriptive, and the page-registry leg reads the methoded `GET` rows of PAGE-class routes and the `## Web Routes` page-list rows (below), never another page list. A methodless row outside the `## Web Routes` page lists (an access table, an overview) never implies `GET` or any other method: the methods are those of the route's methoded row. The admin Metrics dashboard `GET /server/{admin_path}/metrics` is a PAGE of the admin panel, and its settings routes (`POST /server/{admin_path}/metrics`, `GET` and `PATCH /api/{api_version}/server/{admin_path}/metrics`) are ordinary admin routes, not INTERNAL metrics routes: INTERNAL covers only the scrape routes (`/server/metrics[/{service}]`, `/metrics[/{service}]` and their API forms). A row whose method cell is `ALL` and whose path ends in `/*` declares a PREFIX, not routes (the admin panel and admin API rows): the drift test does not expand it, the concrete routes under the prefix are the rows of the tables that define them (each with explicit methods), and the test requires at least one registered route under the prefix and every registered route under it to be such a row; `ALL` is valid only on a prefix row. Route classes: a row whose path starts with `/api/`, or is a root alias of an API route (`/mcp`), is an API route and is compared with all three legs (an INTERNAL path, below, is compared with the router and the inventory only, never with the OpenAPI leg); a non-`/api` path that the project lists under `### API routes` (a native or compatibility endpoint such as a short-link redirect `GET /{slug}`) is an API-class route by that listing, compared with the router and the inventory, and with the OpenAPI leg only when it has an OpenAPI operation, while a project path listed under `### Page routes` is PAGE-class and a project path listed in neither fails the drift test; every other row (`/`, `/server/healthz` and its root alias `/healthz` (the alias of the frontend handler, never of the API one), the Swagger and GraphiQL pages, the admin pages, the preferences forms) is a PAGE-class route, compared with the router's registered routes and, when it renders a page, with the page registry (an action route that only changes state, such as `GET /server/preferences/sync/import`, is a route but not a page and is never in the page registry), and expected in NONE of the OpenAPI document. INTERNAL is a class of path, not a marker on each row: every path of the INTERNAL services (metrics with its `/metrics`, `/api/metrics` and versioned aliases, the `/debug/*` routes and the local-CLI control routes; the admin Tor and I2P routes (`…/network/tor`, `…/network/i2p`) are NOT internal, they are ordinary `api` routes with operator authentication; the INTERNAL rows of the PART 1 endpoint-pattern table) counts as a template route when it has a row, and the drift test expects it in the route table and in NONE of the OpenAPI document, llms.txt, GraphQL and MCP; an alias is its own row (a path cell never holds two paths); optional-segment brackets such as `/metrics[/{service}]` expand to two routes, the path without and the path with the bracketed segment. A `Web action` table of any feature contract (the Admin web actions, the user token actions, the organization actions, the moderation actions) is an inventory in this sense, while a pairing table headed `Backend API`/`Frontend` (the "Example - User Features" table) is descriptive and declares no route. A row in a fenced code block or in a table introduced as an illustrative example (for example the generic REST row `/api/{api_version}/{resource}`) is not a template route. `{api_version}` is the API version in use, `{admin_path}` the configured admin path, a representation suffix (`.txt`) of an inventoried route is the same handler and is not inventoried by itself, with ONE exception: `/api/{api_version}/server/healthz.txt` has its own methoded `GET` row (probes, the Makefile and the E2E suite call that exact path), so it is an API route like any other row, a leading `{base}` (the Scoped Agents API table only) is replaced by the Base Route of each enabled scope (admin always, user with PART 34, org with PART 35), any other `{name}` segment matches a path parameter. A row under a section marked OPTIONAL counts only when the project enables that feature (its `x-mounted-when` condition); root aliases are classified by the handler they invoke: `/healthz` is PAGE-class, while `/metrics` is INTERNAL; both are excluded from OpenAPI, and their mount condition is the `x-mounted-when` of the versioned API route they alias; a row whose description names its own condition (an alias that exists `when healthz.root.enabled is true`) is optional in the same way and carries that condition as its `x-mounted-when`. A row whose condition is IDEA.md (`only when IDEA.md defines organization billing`) is decided by the project's IDEA.md `### API routes` inventory: the route counts and must be mounted when that inventory lists it, and must not be mounted when it does not. The page lists of the `## Web Routes` inventory (its `Path`/`Route` tables without a method column) and the static-file lists are the one methodless exception, read exactly this way: a row whose description restricts its methods (logout's "POST only") or says it is not a page (the SAML ACS and SLO protocol endpoints) has exactly the methods it names and is not a page; every other row is a page implying `GET` and `HEAD`, any other method its description mentions (a form's `POST`) needs its own explicit-method row, and the drift check requires its path in RouteRegistry and its rendered-page metadata in PageRegistry. Position in the document never makes these rows optional: the `## Web Routes` and `## API Routes` inventories are the shared inventory of every project even where they sit inside an OPTIONAL PART, and only these subsections are conditional: `Users`, `Admin - User Invites` and `Admin - Moderation` / `Admin - Moderation Users` (only with multi-user, PART 34), `Orgs` and `Admin - Moderation Orgs` (only with organizations, PART 35), plus any row whose description names its own condition; the well-known support matrix follows the fixed method rule above. A methodless table is read only when it is a route table: a table of filesystem locations (a directory layout, the per-platform path tables, install and mount points; recognizable by a `Platform`, `OS`, `Placeholder`, `Gitignored`, `Present` or `Allowed` column, or by cells that begin with a directory placeholder such as `{config_dir}` or `{data_dir}`, with `~/` or `%`, or with an operating-system root such as `/etc`, `/var`, `/usr`, `/opt`, `/Library`, `/home`, `/srv`, `/run`, `/tmp` or `/data`) is not an inventory and is never compared with the RouteRegistry. A state-changing route never sits in a methodless table: it is an explicit-method row. Any additional method, including `POST`, is declared in an explicit-method inventory row. A table that writes the method inside the route cell (`GET /path`) instead of a method column illustrates the page/API pairing and is not an inventory: its routes are inventoried by the section tables that define them. The one exception is the `Web action` table of the HTML action registry (the "Admin web actions" table and the feature contracts' web-action tables), whose first cell is `POST /path` by design: it is read by its `Web action` header, each row is an explicit-method PAGE-class action route (a `POST`, never in the page registry and never in OpenAPI), and its paired-API cell is compared with the API inventory. A route table in any other form is not a route inventory: a new template route is added to AI.md in this form, and nothing is copied into a project |
+| **Template route inventory** | The template leg of the drift test is read from the project's own `AI.md` at test time, deterministically: a template route is a row of a Markdown table whose header row has a path column (`Endpoint`, `Path`, `Route` or `API Route`) and a method column (`Method` or `Methods`), in any order and with any other columns (rows are read by those headers, never by column position): the path cell is exactly one backticked path starting with `/` (or with the leading `{base}` token of the Scoped Agents API table, which is expanded first) and the method cell lists one or more of the registrable HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`: the `Route` method set; `HEAD` is implied by every `GET` and `OPTIONS` is answered by the CORS middleware, so neither is ever a row of a template table, and a template row naming one is malformed; an IDEA.md `### API routes` row for a standards PROTOCOL route (WebDAV, CalDAV and the like) may also name `HEAD`, `OPTIONS` and the protocol's own methods (`PROPFIND`, `PROPPATCH`, `MKCOL`, `COPY`, `MOVE`, `LOCK`, `UNLOCK`, `REPORT`, `SEARCH`, or any other token of capital ASCII letters the protocol defines), and the router leg then counts every such method the router registers EXPLICITLY on that path, while an implicit `HEAD` of a `GET` row and the CORS `OPTIONS` answer stay unlisted and uncounted) separated by `/` or `,` and nothing else (each method of the path is its own route; a restriction such as "GET for queries only" belongs in the description cell, never in the method cell), and the method is always explicit. A row of such a table (in AI.md or in an IDEA.md inventory) whose path cell is not exactly one backticked path, or whose method cell is empty or holds anything but that method list, is MALFORMED: the drift test fails on it, naming the file, the line and the cell, and never skips it silently. A table with a path column but no method column, such as the Unversioned API Exceptions table or a monitoring-endpoint summary, is descriptive and declares no route, even when a cell names several paths; every route such a table mentions has its own one-path, methoded row in a route table (the aliases, `/mcp`, every metrics path and the preferences and sync routes with their API mirrors do), and that row is what the drift test reads. The same holds for prose, response-shape tables, web-to-API pairing tables and page lists outside `## Web Routes`: they are descriptive, and the page-registry leg reads the methoded `GET` rows of PAGE-class routes and the `## Web Routes` page-list rows (below), never another page list. A methodless row outside the `## Web Routes` page lists (an access table, an overview) never implies `GET` or any other method: the methods are those of the route's methoded row. The admin Metrics dashboard `GET /server/{admin_path}/metrics` is a PAGE of the admin panel, and its settings routes (`POST /server/{admin_path}/metrics`, `GET` and `PATCH /api/{api_version}/server/{admin_path}/metrics`) are ordinary admin routes, not INTERNAL metrics routes: INTERNAL covers only the scrape routes (`/server/metrics[/{service}]`, `/metrics[/{service}]` and their API forms). A row whose method cell is `ALL` and whose path ends in `/*` declares a PREFIX, not routes (the admin panel and admin API rows): the drift test does not expand it, the concrete routes under the prefix are the rows of the tables that define them (each with explicit methods), and the test requires at least one registered route under the prefix and every registered route under it to be such a row; `ALL` is valid only on a prefix row. Route classes: a row whose path starts with `/api/`, or is a root alias of an API route (`/mcp`), is an API route and is compared with all three legs (an INTERNAL path, below, is compared with the router and the inventory only, never with the OpenAPI leg); a non-`/api` path that the project lists under `### API routes` (a native or compatibility endpoint such as a short-link redirect `GET /{slug}`) is an API-class route by that listing, compared with the router and the inventory, and with the OpenAPI leg only when it has an OpenAPI operation, while a project path listed under `### Page routes` is PAGE-class and a project path listed in neither fails the drift test; every other row (`/`, `/server/healthz` and its root alias `/healthz` (the alias of the frontend handler, never of the API one), the Swagger and GraphiQL pages, the admin pages, the preferences forms) is a PAGE-class route, compared with the router's registered routes and, when it renders a page, with the page registry (an action route that only changes state, such as `GET /server/preferences/sync/import`, is a route but not a page and is never in the page registry), and expected in NONE of the OpenAPI document. INTERNAL is a class of path, not a marker on each row: every path of the INTERNAL services (metrics with its `/metrics`, `/api/metrics` and versioned aliases, the `/debug/*` routes and the local-CLI control routes; the admin Tor and I2P routes (`…/network/tor`, `…/network/i2p`) are NOT internal, they are ordinary `api` routes with operator authentication; the INTERNAL rows of the PART 1 endpoint-pattern table) counts as a template route when it has a row, and the drift test expects it in the route table and in NONE of the OpenAPI document, llms.txt, GraphQL and MCP; an alias is its own row (a path cell never holds two paths); optional-segment brackets such as `/metrics[/{service}]` expand to two routes, the path without and the path with the bracketed segment. A `Web action` table of any feature contract (the Admin web actions, the user token actions, the organization actions, the moderation actions) is an inventory in this sense, while a pairing table headed `Backend API`/`Frontend` (the "Example - User Features" table) is descriptive and declares no route. A row in a fenced code block or in a table introduced as an illustrative example (for example the generic REST row `/api/{api_version}/{resource}`) is not a template route. `{api_version}` is the API version in use, `{admin_path}` the configured admin path, a representation suffix (`.txt`) of an inventoried route is the same handler and is not inventoried by itself, with ONE exception: `/api/{api_version}/server/healthz.txt` has its own methoded `GET` row (probes, the Makefile and the E2E suite call that exact path), so it is an API route like any other row, a leading `{base}` (the Scoped Agents API table only) is replaced by the Base Route of each enabled scope (admin always, user with PART 34, org with PART 35), any other `{name}` segment matches a path parameter. A row under a section marked OPTIONAL counts only when the project enables that feature (its `x-mounted-when` condition); root aliases are classified by the handler they invoke: `/healthz` is PAGE-class, while `/metrics` is INTERNAL; both are excluded from OpenAPI, and their mount condition is the `x-mounted-when` of the versioned API route they alias; a row whose description names its own condition (an alias that exists `when healthz.root.enabled is true`) is optional in the same way and carries that condition as its `x-mounted-when`. A row whose condition is IDEA.md (`only when IDEA.md defines organization billing`) is decided by the project's IDEA.md `### API routes` inventory: the route counts and must be mounted when that inventory lists it, and must not be mounted when it does not. The page lists of the `## Web Routes` inventory (its `Path`/`Route` tables without a method column) and the static-file lists are the one methodless exception, read exactly this way: a row whose description restricts its methods (logout's "POST only") or says it is not a page (the SAML ACS and SLO protocol endpoints) has exactly the methods it names and is not a page; every other row is a page implying `GET` and `HEAD`, any other method its description mentions (a form's `POST`) needs its own explicit-method row, and the drift check requires its path in RouteRegistry and its rendered-page metadata in PageRegistry. Position in the document never makes these rows optional: the `## Web Routes` and `## API Routes` inventories are the shared inventory of every project even where they sit inside an OPTIONAL PART, and only these subsections are conditional: `Users`, `Admin - User Invites` and `Admin - Moderation` / `Admin - Moderation Users` (only with multi-user, PART 34), `Orgs` and `Admin - Moderation Orgs` (only with organizations, PART 35), plus any row whose description names its own condition; the well-known support matrix follows the fixed method rule above. A methodless table is read only when it is a route table: a table of filesystem locations (a directory layout, the per-platform path tables, install and mount points; recognizable by a `Platform`, `OS`, `Placeholder`, `Gitignored`, `Present` or `Allowed` column, or by cells that begin with a directory placeholder such as `{config_dir}` or `{data_dir}`, with `~/` or `%`, or with an operating-system root such as `/etc`, `/var`, `/usr`, `/opt`, `/Library`, `/home`, `/srv`, `/run`, `/tmp` or `/data`) is not an inventory and is never compared with the RouteRegistry. A state-changing route never sits in a methodless table: it is an explicit-method row. Any additional method, including `POST`, is declared in an explicit-method inventory row. A table that writes the method inside the route cell (`GET /path`) instead of a method column illustrates the page/API pairing and is not an inventory: its routes are inventoried by the section tables that define them. The one exception is the `Web action` table of the HTML action registry (the "Admin web actions" table and the feature contracts' web-action tables), whose first cell is `POST /path` by design: it is read by its `Web action` header, each row is an explicit-method PAGE-class action route (a `POST`, never in the page registry and never in OpenAPI), and its paired-API cell is compared with the API inventory. A route table in any other form is not a route inventory: a new template route is added to AI.md in this form, and nothing is copied into a project |
 | **Match site theme** | Both UIs styled to match site theme (light/dark/auto) |
 | **Standardized locations** | ALWAYS `src/swagger/` and `src/graphql/` (NEVER in root `.`) |
 
@@ -26637,7 +26659,7 @@ func isDevTLD(host, projectName string) bool {
 | 9 | `token: {admin_token} (shown once)` | Only when THIS start generated `server.token` ("First-start disclosure"); in the small layout the value alone, without the `token: ` label and the note; inside the box, which is sized to its widest line, so the token is never wrapped or truncated; in the layouts without a box the renderer still never inserts a line break inside the token value (a terminal narrower than the line applies its own soft wrap, which does not change the copied text) |
 | 10 | `started on {startup_datetime}` | Always, in the one user-facing timestamp format (`%B %d, %Y at %H:%M:%S %Z`, `December 04, 2026 at 18:19:15 EST`), never another layout |
 
-The banner is the LAST startup output: it prints after every initialization step (directories, files, permissions, the privilege drop, listeners, overlays), as one write. It is one box with no inner dividers; with color enabled each line carries its emoji and the box is colored, and under a non-empty `NO_COLOR` (or any Plain condition below) it is raw text, the same lines without emoji, color or box.
+The banner prints after every initialization step (directories, files, permissions, the privilege drop, listeners, overlays), as one write; on the console only the step 21 lines and work that finishes later follow it ("Banner order"). It is one box with no inner dividers; with color enabled each line carries its emoji and the box is colored, and under a non-empty `NO_COLOR` (or any Plain condition below) it is raw text, the same lines without emoji, color or box.
 
 After the banner, in the same single write, on first run only: ONE line `Setup URL: {url}/server/{admin_path}/setup` (`cli.banner_setup_url_label`; `{url}` is the first resolved listening URL, so it carries `:{port}` whenever the port is not the protocol default and the link always reaches the server); the setup token itself is never part of this output and is disclosed only on an interactive operator TTY ("Setup-token delivery is separate from the startup banner"). Labels come from the i18n keys `cli.running_in_mode_label`, `cli.banner_running_as_label`, `cli.banner_listening_label`, `cli.banner_smtp_label`, `cli.banner_admin_token_label`, `cli.banner_shown_once`, `cli.banner_started_label`, `cli.banner_setup_url_label`; the strings above are the `en` values, lowercase, each followed by `: ` where the table shows a colon.
 
@@ -29073,7 +29095,14 @@ No other stylesheet is written by hand: a project never adds a file per page. Th
 .filter-bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
 .filter-bar-field { display: grid; gap: var(--space-1); }
 .result-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.result-list--grid { grid-template-columns: repeat(auto-fit, minmax(min(var(--grid-min, 16rem), 100%), 1fr)); }
+/* The column counts of the "List or results" row of "Page kinds and what each does at each size" are authoritative: one column at base and sm, then 2, 3 and 4; auto-fit would give two columns at sm */
+.result-list--grid { grid-template-columns: minmax(0, 1fr); }
+/* md */
+@media (min-width: 768px) { .result-list--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* lg */
+@media (min-width: 1024px) { .result-list--grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* xl */
+@media (min-width: 1280px) { .result-list--grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .result-item { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-4); background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .result-item:hover { border-color: var(--color-border-hover); }
 .result-title { font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
@@ -33220,7 +33249,7 @@ body {
 
 **Footer contains (informational links):**
 - Standard pages: About, Privacy, Help (the report form exists but no page links to it; PART 16 → "Who can reach the form")
-- External links: GitHub
+- External links: GitHub, and Docs to the canonical docs URL (the documentation PART, "Canonical docs URL"; omitted only when none of them answers). A project with no admin UI carries its Docs link here
 - Branding: the platform attribution link and the project version, exactly as "Default Application Footer" shows them (the project name is the header brand link and the copyright notice is the one in `LICENSE.md`; neither is repeated in the footer)
 
 **Rule:** Every page template MUST include header, nav, and footer partials. No page may define its own.
@@ -34337,6 +34366,8 @@ if err != nil {
 
 **Admin messages shown in UI for downtime notices, updates, etc.**
 
+Every message has an `id`, required and unique in the list: 1 to 64 characters of `a-z`, `0-9` and `-` (the dismissal cookie is a comma-separated list of ids). The admin form and the announcements `PATCH` reject a missing, malformed or duplicate id with `422 VALIDATION_FAILED` naming it and change nothing; a hand-edited configuration message with such an id is not shown, with ONE warning naming its position.
+
 ### Configuration
 
 ```yaml
@@ -34424,7 +34455,7 @@ web:
 | `web.cors: ""` | No CORS headers (same-origin only) |
 | Preflight (OPTIONS) | For a path that matches a route and an allowed origin: the CORS headers, `204 No Content`. For a path that matches no route: `404` with no CORS headers ("CORS Headers") |
 
-**One policy for every route:** API routes follow this same policy (there is no separate API policy). There is no separate credentials switch: `Access-Control-Allow-Credentials: true` is sent only for a request whose `Origin` matches an explicitly listed origin, and never with `*`. A browser client that needs cookies or credentialed requests therefore needs its origin listed in `web.cors`.
+**One policy for every route:** API routes follow this same policy (there is no separate API policy). There is no separate credentials switch: `Access-Control-Allow-Credentials: true` is sent only for a request whose `Origin` matches an origin of the allow-list (explicit entries, `fqdn`, `remote`, `DOMAIN` entries and learned origins, "CORS Allow-list Resolution Order"), and never with `*`. A browser client that needs cookies or credentialed requests therefore needs `web.cors` set to a list that covers its origin.
 
 ### CORS Allow-list Resolution Order
 
@@ -34850,7 +34881,7 @@ When an admin edits `branding.content.footer` (or any other page content), show:
 | Element | Description |
 |---------|-------------|
 | Version | Links to `/server/{admin_path}/info` - shows project name and version |
-| Docs | External link to the canonical documentation host (Read the Docs or GitHub Pages, PART 30); omitted while no docs host is configured or its URL does not answer |
+| Docs | External link to the canonical docs URL (Read the Docs, else GitHub Pages, else the repository's `docs/`, PART 30); omitted only when none of them answers |
 | Status | Server health indicator (green/yellow/red) with status text |
 
 **Admin Footer Rules:**
@@ -34876,7 +34907,7 @@ When an admin edits `branding.content.footer` (or any other page content), show:
 
 ## Cookie Consent Banner
 
-**Fixed bottom banner for GDPR/privacy compliance. ALWAYS enabled - we use cookies.**
+**Cookie consent banner for GDPR/privacy compliance. ALWAYS enabled - we use cookies.** It is shown at the bottom of the viewport inside the fixed `.banner-dock`; the banner itself is an in-flow child of the dock and is never fixed.
 
 **Configuration:** `privacy.consent` (see PART 12: Privacy & Consent)
 
@@ -34911,7 +34942,7 @@ When an admin edits `branding.content.footer` (or any other page content), show:
 
 | Rule | Requirement |
 |------|-------------|
-| **Position** | Fixed bottom of viewport, full width |
+| **Position** | Bottom of the viewport, full width: in flow inside the fixed `.banner-dock`, never `position: fixed` itself |
 | **Background** | `var(--color-bg-card)` with a top border `var(--color-border)`: theme tokens only, never a literal color (the CSS lint rules), so light and dark themes both meet the contrast rule |
 | **Text color** | `var(--color-text)` |
 | **Height** | Single row on desktop (~50px), expands on mobile |
@@ -37611,6 +37642,7 @@ Pages that live under a page of the table above. Every row is an HTML `GET` page
 
 | Route | Method | Page | Description |
 |-------|--------|------|-------------|
+| `/server/{admin_path}/logs/settings` | GET | Log Settings | The form of the `log.*` format keys and `log.syslog.*` ("Log settings, export, Fail2ban rules and format test"): a type dropdown per log kind limited to the kind's allowed types, the access-log `custom` field, the `compress` toggle, the syslog group and a test-format control; it posts to `POST /server/{admin_path}/logs/settings` and reads and writes through the `logs/settings` API |
 | `/server/{admin_path}/logs/security/fail2ban` | GET | Fail2ban Rules | A rendered page (never a file): the generated filter and jail files with Copy controls and links to the two downloads, and the line that the operator installs and enables them (the page changes nothing); `409` with the explanation when `log.security.type` is not `fail2ban` |
 | `/server/{admin_path}/logs/{type}` | GET | Log View | Newest-first entries of one log type, with the filters of the API route |
 | `/server/{admin_path}/security/reports/{tracking_id}` | GET | Report Detail | One security report (triage controls) |
@@ -38696,8 +38728,8 @@ Setup writes every choice to the file that supplies that key, which on a fresh i
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/{api_version}/server/{admin_path}/settings` | GET | Get server settings |
-| `/api/{api_version}/server/{admin_path}/settings` | PATCH | Update server settings |
+| `/api/{api_version}/server/{admin_path}/settings` | GET | Get server settings: `data` is `{ "settings": { ... }, "restart_required": [ ... ] }`. `settings` is the YAML nesting of the full keys of the General and Process tables of "Server Settings Field Definitions" and of no other key (`server.port` is `settings.server.port`, `server.mode` is `settings.server.mode`); each value has the type of its key in the "Configuration Key Reference" (`port` is the one-port or `"http,https"` string exactly as saved, the toggles are booleans). `restart_required` lists the full keys saved with a value the running process has not yet applied, the same list as `restart_reason` of the health response (empty when there is none) |
+| `/api/{api_version}/server/{admin_path}/settings` | PATCH | Update server settings: a partial body of the same nesting (`{ "server": { "mode": "debug" } }`); an omitted key is unchanged, an unknown or read-only key (`server.fqdn` is read-only) answers `422 VALIDATION_FAILED` naming it, an invalid value answers `422` naming the key, a body that is not valid JSON answers `400`, and a rejected body changes nothing. A valid write is saved atomically to the configuration and writes the audit event `config.updated` (the changed keys, never a secret). The `200` response is the same `data` as the GET after the change: a key that applies without a restart is live at once, and a changed key of the "What requires restart" list is saved but not yet applied, so it is listed in `restart_required` (the web form shows the restart warning for exactly those keys; the process keeps running with the old value until `POST .../restart` or the next start). The page form is `POST /server/{admin_path}/settings` |
 | `/api/{api_version}/server/{admin_path}/status` | GET | Server status (detailed) |
 | `/api/{api_version}/server/{admin_path}/stats` | GET | Statistics |
 | `/api/{api_version}/server/{admin_path}/restart` | POST | Restart server: body `{ "confirm": "RESTART" }` (the same typed word as the web form; anything else is `422`); answers `202` with the standard envelope `{ "ok": true, "data": { "restarting": true } }` and then exits for the service manager to restart it (exit `75`, "Restart support"); without a supervising service manager it answers `409 NO_SUPERVISOR` and does not exit; audit `server.restart_requested` |
@@ -39203,7 +39235,7 @@ func getDefaultAgentName() string {
 
 ### Scoped Agents API
 
-**OPTIONAL — This route set is included only when PART 33's Agent feature is declared in IDEA.md (`Component: agent`, see "Agent management") for external-node monitoring or remote management. Record `x-mounted-when: PART 33 Agent enabled`; when disabled, omit these routes and do not register them. The admin scope is always available when Agent is enabled; user scope additionally requires PART 34, and org scope requires PART 35.**
+**OPTIONAL — This route set is included only when PART 33's Agent feature is declared in IDEA.md (`Component: agent`, see "Agent management") for machines where a full server is not needed. Record `x-mounted-when: PART 33 Agent enabled`; when disabled, omit these routes and do not register them. The admin scope is always available when Agent is enabled; user scope additionally requires PART 34, and org scope requires PART 35.**
 
 Agents can belong to admin, user, or org scope. Same API pattern, different routes.
 
@@ -39227,8 +39259,16 @@ Agents can belong to admin, user, or org scope. Same API pattern, different rout
 | `{base}/register` | POST | Agent | Agent self-registration (one-time) |
 | `{base}/heartbeat` | POST | Agent | Agent health check / keepalive |
 | `{base}/report` | POST | Agent | Submit collected data (project-specific) |
+| `{base}/{name}/tasks` | GET, POST | Account | List and queue tasks (`tasks` capability only, "Task Queue") |
+| `{base}/{name}/tasks/{id}` | DELETE | Account | Cancel a task (`tasks` capability only) |
+| `{base}/tasks/claim` | POST | Agent | Claim tasks (`tasks` capability only) |
+| `{base}/tasks/{id}` | PATCH | Agent | Update a task (`tasks` capability only) |
+| `{base}/tasks/{id}/logs` | POST | Agent | Append task log data (`tasks` capability only) |
+| `{base}/channel` | GET | Agent | WebSocket upgrade (`stream` capability only) |
 | `{base}/policy` | GET | Agent | The signed instructions for this agent after `after_seq`, oldest first ("Server-to-Agent Instructions"); for every agent (a `send`-only agent has no instruction types and always gets an empty list) |
 | `{base}/agent/binaries/{project_name}-agent-{os}-{arch}` | GET | Agent | Download the agent binary for self-update ("Agent Auto-Update") |
+
+**Reserved agent names:** `register`, `heartbeat`, `report`, `policy`, `tasks`, `channel` and `agent` are route segments under `{base}`, so no agent is named them (a clash takes the `-2` suffix).
 
 **Token Access:**
 - Account tokens (`adm_`, `usr_`, `org_` with a scope other than `agent`): Full agent management (CRUD, view metrics)
@@ -39244,7 +39284,7 @@ Agents can belong to admin, user, or org scope. Same API pattern, different rout
 | **Report** | `POST {base}/report`, body `{"samples": [ ... ]}` with at most `collection.batch_size` samples, oldest first. That agent setting only chooses how many to send (default 100); the limit the server enforces is its own fixed maximum of 1,000 samples per report, never a value the agent controls: a larger batch answers `400 VALIDATION_FAILED` and stores nothing, and `limit.max_body_size` applies as to every request. One sample is one collection cycle: `recorded_at` (RFC 3339 UTC), the metric fields of `agent_metrics` and an optional `custom_metrics` JSON object. The server stores one `agent_metrics` row per sample, `custom_metrics` as JSON text. `collection.buffer_size` is how many samples the agent keeps while offline; the oldest are dropped first |
 | **Liveness** | An agent is `online` while a heartbeat or report arrived within the last 90 seconds (three missed 30-second heartbeats), `offline` after that, and `pending` until its first registration completes. The server derives `status` from `last_seen_at`; it is not agent-reported |
 | **Health** | `Error` when the agent is offline, or any of `cpu_percent`, `memory_percent`, `disk_percent` is 95 or higher; `Warn` when any is 80 or higher, or the newest sample is older than three times the agent's `interval_seconds` (stored from registration and every heartbeat), or its `policy_state` is `key_unknown`; otherwise `Good`. An agent with no samples yet is `Warn`. These are fixed constants, not settings |
-| **Tasks** | There is no task queue and no task API: an agent collects and reports. A project that needs server-assigned tasks defines that API itself in `IDEA.md` and `SPEC.md`; this template does not |
+| **Tasks** | Only an agent with the `tasks` capability has a queue ("Task Queue"); without it there is no task API |
 | **Split SQLite** | `agents` and `agent_metrics` live in `server.db` and `tokens` in `users.db`, so `agents.token_id` is a LOGICAL reference: a real foreign key only in a single remote database. The application enforces it: deleting an agent deletes its token row, revoking the token sets the agent `offline` and the daily cleanup removes an agent whose token row is gone |
 
 **Examples:**
@@ -40488,7 +40528,7 @@ Sent when an administrator creates an account: the account stays `pending_activa
 
 **Suppression:** `scheduler_error` fires only for tasks that have no dedicated failure event of their own. It is suppressed when a subsystem emits a more specific failure notification for the same execution: `backup_failed` suppresses it for backup tasks; `ssl_renewal_failed` suppresses it for SSL renewal tasks. Tasks with no dedicated failure event (`session_cleanup`, `token_cleanup`, `log_rotation`, `update_check`) still fire `scheduler_error` normally.
 
-**Repeat limit for scheduled task failures.** A task that keeps failing sends one email when it starts failing, then at most one every 24 hours while it keeps failing (a fixed interval, not a config key). This covers `scheduler_error` and the `backup_failed` and `ssl_renewal_failed` messages of scheduled runs, each counted per task. A successful run resets it, so the next failure emails at once. Retries never send their own email. Every run is still recorded in `scheduler_history`, the audit log and the server log. The state is held in memory, so a restart, or a cluster task moving to another node, may send one more.
+**Repeat limit for scheduled task failures.** A task that keeps failing sends one email when a run ENDS failed, then at most one every 24 hours while it keeps failing (a fixed interval, not a config key). A run ends failed after its last retry, or at once when `retry_on_fail` is false: a retry, a transient answer of an external source inside the run and a page-level wait never send an email, so one failing day is one email, never one per attempt. This covers `scheduler_error` and the `backup_failed` and `ssl_renewal_failed` messages of scheduled runs, each counted per task NAME (the name, never the `<task_name>@<node_id>` row key). A successful run resets it, so the next failure emails at once. The dataset tasks (`geoip_update`, `blocklist_update`, `cve_update`) fail on an outage of a third-party source that the node cannot fix and that keeps the last good copy in use, so their first two consecutive failed scheduled runs only log WARN, and the email starts with the third consecutive failed run (the health state is not set by this rule: each data set's own health rule sets it). In Cluster Mode the count is cluster-wide: before sending, a node claims the global state key `scheduler.notified.{task}` of `srv_cluster_state` (the time of the last email) with a compare-and-set that succeeds only when the value is empty or older than 24 hours, so a local task that fails on every node sends ONE email, not one per node; a node that loses the claim sends nothing. In Single Instance the state is held in memory, so a restart may send one more. Every run is still recorded in `scheduler_history`, the audit log and the server log.
 
 ### breach_notification
 
@@ -41160,13 +41200,13 @@ Every project MUST include these scheduled tasks:
 | Task | Default Schedule | Purpose | Skippable |
 |------|-----------------|---------|-----------|
 | `ssl_renewal` | Daily at 03:00 | Renew `{config_dir}/ssl/letsencrypt/{fqdn}/` certs when 30 days or fewer remain (the 30-day window is fixed; the run time is `scheduler.ssl_renewal.schedule`) | No |
-| `geoip_update` | Weekly (Sunday 03:00) | Download/update ip-location-db GeoIP databases | Yes |
-| `blocklist_update` | Daily at 04:00 | Download/update IP/domain blocklists | Yes |
+| `geoip_update` | Weekly (Sunday, random 03:00-05:59) | Download/update ip-location-db GeoIP databases | Yes |
+| `blocklist_update` | Daily, random 03:00-05:59 | Download/update IP/domain blocklists | Yes |
 | `security_cleanup` | Daily at 03:30 | Delete closed security reports per `security.reports.retention_days` (default `365`), remove released/expired IP-block history older than `security.ip_block.history_retention_days` (default `90`), delete the retired PGP private key (`pgp.priv.old.asc.enc`) 30 days after rotation, delete pre-migration database snapshots older than 7 days, delete `audit_log` mirror rows older than the mirror-retention horizon ("Audit Logging" → Mirror retention), and delete `user_activity` login rows older than 90 days | No |
 | `keyserver_retry` | Every 15 minutes | Retry only persisted pending submissions whose `next_attempt` has passed (PGP publishing, PART 11); skip without a public key or pending publish state, and do nothing when no attempt is due | No |
-| `cve_update` | Daily at 05:00 | Download/update CVE (NVD) and Trivy vulnerability databases — trivy has no separate scheduled task despite its own directory/config; this task owns it too | Yes |
+| `cve_update` | Daily, random 03:00-05:59 | Download/update CVE (NVD) and Trivy vulnerability databases — trivy has no separate scheduled task despite its own directory/config; this task owns it too | Yes |
 | `cookie_key_rotation` | Daily at 03:20 (`scheduler.cookie_key_rotation.schedule`) | Rotate `cookie_signing_key` once it is 90 days old ("Scheduled rotation of `cookie_signing_key`") | No |
-| `update_check` | Daily at 06:00 | Check release channel for a newer version — notify-only unless `update.auto_install: true` (default false); honors `update.defer_days` | Yes |
+| `update_check` | Daily, random 03:00-05:59 | Check release channel for a newer version — notify-only unless `update.auto_install: true` (default false); honors `update.defer_days` | Yes |
 | `session_cleanup` | Every 15 minutes | Remove expired sessions | No |
 | `privacy_request_worker` | Every minute | Claim and process queued export/deletion jobs; one global lease across the cluster, retry transient failures with bounded exponential backoff up to 24 hours | No |
 | `privacy_request_cleanup` | Daily at 03:45 | Expire ready export files after seven days and remove terminal request metadata after 30 days | No |
@@ -41196,6 +41236,10 @@ Task activity is logged to log files only — the scheduler NEVER prints to the 
 | **Run logging** | A successful run is logged at DEBUG; a failed run at WARN (ERROR when its retries are exhausted). A task that runs more often than every 5 minutes (`cluster_heartbeat`, `notification_queue`, project pollers) never logs success above DEBUG. Startup logs ONE INFO line listing the registered tasks |
 | **Timezone** | `scheduler.timezone` is an IANA name. The binary embeds the zone database (Go: `import _ "time/tzdata"` or the `timetzdata` build tag; Rust: `chrono-tz`), so a scratch or minimal image works without tzdata files. An unknown name logs ONE warning that names the key and the default, and the default is used; if the default itself cannot load, the scheduler uses `UTC` and the warning says so. A message such as `invalid scheduler.timezone "X", using default "X"` is a bug |
 | **DST** | Cron expressions are evaluated in that timezone. A local time that does not exist (the spring-forward gap) runs once at the first valid instant after the gap; a local time that occurs twice (the autumn overlap) runs once, at its first occurrence. `@every` and UTC schedules are unaffected |
+| **Task deadline** | Every run has a deadline, `scheduler.{id}.timeout`, and the default is the SMALLER of `1h` and half the gap between the task's runs (never below 10 seconds): `tor_health` and `i2p_health` (every 10 minutes) get 5 minutes, `health_probe` (every 30 seconds) 15 seconds, `token_cleanup` (every 15 minutes) 7 minutes 30 seconds; a daily or weekly task such as a backup or a dataset refresh keeps `1h`, and a project task that needs longer sets the key. When the deadline passes, the run's context is cancelled, the run is recorded `failed` with the error `task exceeded its {timeout} deadline` (the configured value), and the lock is released at once (the lease only covers a node that died). A task never waits longer than its own interval, so a task that hangs cannot hide for an hour |
+| **Calls inside a task** | Every network, process and database call a task makes takes the run's context AND has its own timeout shorter than the deadline (a dial, a probe and a health request at most 30 seconds each; a restart waits for its readiness check for at most the bootstrap time of its service; `tor_health` and `i2p_health` ask the service manager for the restart and return, and never wait for the manager's own restart backoff). A task that ends only because its deadline passed has a missing call timeout: that is a defect of the task, not of the deadline |
+| **Directories** | A task uses only directories that startup created (step 8b, or step 9 in user mode: the config, data, cache, `{cache_dir}/tmp/`, log and backup directories and the dataset directories under `{data_dir}/security/`), so a task never needs `$HOME`, `$TMPDIR` or the working directory. A task creates only the per-item children of such a directory (a certificate directory per host, a dated archive) and removes only what it created; when a directory startup created is missing, the run fails naming the path and the next start recreates it, and the run never falls back to another location |
+| **Overlap** | A task that is still running when its next run is due is not started again: that occurrence is recorded `skipped` (DEBUG, no email) and the next occurrence after the running one finishes fires on its normal time. A global task is also single-flight across the cluster by its lock |
 
 **Self health check (`healthcheck_self`):** one `GET` of `{baseurl}/api/{api_version}/server/healthz` over loopback to the port the server has actually bound (the HTTPS listener when there is one, without certificate verification; `127.0.0.1` or `::1` for a wildcard bind, matching its address family), with no proxy and a fixed 10-second timeout. `200` succeeds, as does the `503` of maintenance mode (maintenance sends its own notification). Anything else fails the run. The handler reads only cached results ("Health Checks"), including before the first `health_probe` run, so this request never waits on a probe.
 
@@ -41218,28 +41262,28 @@ scheduler:
     schedule: "0 3 * * *"
     enabled: true
 
-  # Weekly Sunday at 03:00
+  # Weekly on Sunday; the time is a random minute from 03:00 to 05:59 picked at first run (the value here is an example)
   geoip_update:
-    schedule: "0 3 * * 0"
+    schedule: "17 4 * * 0"
     enabled: true
 
-  # Daily at 04:00
+  # Daily at a random minute from 03:00 to 05:59 (example)
   blocklist_update:
-    schedule: "0 4 * * *"
+    schedule: "42 3 * * *"
     enabled: true
     retry_on_fail: true
     retry_delay: 1h
 
-  # Daily at 05:00
+  # Daily at a random minute from 03:00 to 05:59 (example)
   cve_update:
-    schedule: "0 5 * * *"
+    schedule: "8 5 * * *"
     enabled: true
     retry_on_fail: true
     retry_delay: 5m
 
-  # Daily at 06:00 (after cve_update at 05:00) - check-only unless update.auto_install is true
+  # Daily at a random minute from 03:00 to 05:59 (example) - check-only unless update.auto_install is true
   update_check:
-    schedule: "0 6 * * *"
+    schedule: "31 3 * * *"
     enabled: true
 
   # Every 15 minutes
@@ -41296,6 +41340,8 @@ scheduler:
     enabled: true
         # The task restarts Tor itself when it is unhealthy (not configurable)
 ```
+
+**Randomized start time.** The built-in tasks that download from a third party (`geoip_update`, `blocklist_update`, `cve_update`, `update_check`) have no fixed default time: on many applications of one server, one address, a fixed time sends every request at once. At first run (and whenever its `schedule` key is missing) the server picks for EACH of them its own random minute from 03:00 to 05:59 with a cryptographic random source and saves it as that task's `schedule` in `server.yml`, as the random port is saved (`geoip_update` stays weekly on Sunday, the others daily), so it survives restarts and the admin can see and change it. The one-time configuration migration replaces a former fixed default (`0 3 * * 0`, `0 4 * * *`, `0 5 * * *`, `0 6 * * *` on its own task) with a random one; any other value is the operator's and stays.
 
 ### Schedule Format
 
@@ -41390,7 +41436,7 @@ In cluster mode, tasks are distributed to prevent duplicate execution:
 - `database_check` (each node probes its own connection to the database)
 - `disk_check` (each node measures its own volumes; "Disk Space Low")
 
-**Dataset refresh in a cluster.** The three dataset tasks run on every node, each at the scheduled time plus a stagger of `sha256(node_id) mod 1800` seconds, and a node with no copy of a dataset also fetches it at its start with the same stagger, so the sources are not hit by every node at once. The NVD limit applies to the cluster as a whole: before each NVD request a node reads and advances the global state key `cve.nvd_next_request_at` of `srv_cluster_state` by the per-request interval (6 seconds without `data.cve.api_key`, 0.6 seconds with one), so the nodes together never exceed it; in Single Instance the same interval is kept in memory. A failed refresh keeps that node's last good copy, exactly as on a single node.
+**Dataset refresh in a cluster.** The three dataset tasks run on every node, each at the scheduled time plus a stagger of `sha256(node_id) mod 1800` seconds, and a node with no copy of a dataset also fetches it at its start with the same stagger, so the sources are not hit by every node at once. A failed refresh keeps that node's last good copy, exactly as on a single node.
 
 ### Task Locking (Cluster Mode)
 
@@ -41414,7 +41460,7 @@ Attempt to acquire lock in database
            Skip execution (other node handling it)
 ```
 
-**Lock lease:** twice the configured task timeout, with a 10-minute minimum (2 hours for the default 1-hour task timeout); a node failure releases the lock after that lease expires, as defined by the scheduler lock protocol
+**Lock lease:** twice the configured task timeout, with a 10-minute minimum (2 hours for a 1-hour task timeout); a node failure releases the lock after that lease expires, as defined by the scheduler lock protocol
 
 ### Task Execution Flow
 
@@ -43246,7 +43292,7 @@ groups:
       # Scheduler task failing
       - alert: SchedulerTaskFailing
         expr: |
-          increase({project_name}_scheduler_tasks_total{status="error"}[1h]) > 3
+          increase({project_name}_scheduler_tasks_total{status="failed"}[1h]) > 3
         for: 0m
         labels:
           severity: warning
@@ -43412,6 +43458,10 @@ groups:
 | External TLS files | ✓ Always, when referenced | The files named by `ssl.cert` and `ssl.key` that lie OUTSIDE `{config_dir}/ssl/` (a manually supplied certificate), even without `--include-ssl`: only those two files, stored under `ssl-external/` in the archive. On restore they are written into `{config_dir}/ssl/` (the key with mode `0600`) and `ssl.cert` and `ssl.key` are rewritten to those paths, so the restored config never points at a file the archive lacks |
 | `{data_dir}/` | Optional | Data files (flag: `--include-data`) |
 
+**Only the selected items.** A backup reads the items of this table and nothing else. `{config_dir}` is never walked: only its listed items are opened, by name, so a file the table does not name there (a provisioning or entrypoint marker such as a `.service-account-created` file, an editor swap file, anything a script left behind) can neither fail a backup nor enter an archive. `{data_dir}` is walked only for `--include-data`, which adds every regular file below it except the database files (they are taken once, by the snapshot of their own rows) and without following symlinks; without the flag only the listed items under `{data_dir}` are opened. Every file the server or its entrypoint creates in `{config_dir}` or `{data_dir}` is owned by the service user (a step that runs as root creates it with `chown` to that user, or does not create it there). A SELECTED file that cannot be read fails the run, which sends `backup_failed`, and the error names the path, its owner and mode and the uid the server runs as (`open {path}: permission denied (owner {uid}, mode {mode}, running as {uid})`), never only the bare system error.
+
+**Where a backup stages its files.** The snapshot and the archive are staged in `{cache_dir}/tmp/` (the application's temporary directory, "Auto-cleaned"), with the archive finished beside its final path in `{backup_dir}` so the rename stays on one filesystem. A backup never uses the project temp root of the build and test rules (`${TMPDIR:-$HOME/.local/tmp}/...`): that tree is for development and tests, and a service user's `$HOME` may not exist or be writable (`mkdir /root/.local: permission denied`). `{cache_dir}/tmp/` is created at startup with the other app directories (step 8b, or step 9 in user mode), so the run only uses it; when it is missing the run fails naming the path ("Directories" of the scheduler rules), and `{backup_dir}` is the directory step 8b creates and step 8j probes.
+
 **Remote database (PostgreSQL, MySQL, MariaDB, MSSQL, libSQL/Turso: every remote driver of the standard database; MongoDB is project-specific data only, never the standard database, so it is outside standard backup, restore and database selection):** the remote database itself is never part of a backup (its `app_secrets` rows are the one exception, exported as `app_secrets.json`), and that is neither an error nor a warning (a remote database is backed up by its own provider; the backup writes one `info` line naming the driver and records it as the manifest field `source_driver`). On restore with a remote driver configured, the archive's `app_secrets.json` is applied only when the remote has no `app_secrets` rows (a new setup generates them exactly as at first start); an archive taken with the SQLite driver (manifest `source_driver` is `sqlite`; an older archive without the field counts as SQLite exactly when its `contents` list both `server.db` and `users.db`) seeds an empty remote database from its restored local `server.db` and `users.db`, exactly as a new setup initializes it; a remote database that already holds application data (any row in a table other than `app_secrets`) is left untouched, which includes never seeding it from the archive's local databases. The two conditions are independent and never override one another: `app_secrets.json` is applied exactly when the remote has no `app_secrets` rows, whether or not it holds application data, and the seeding or untouched rule looks only at the application tables.
 
 ### Admin Credentials in Backup
@@ -43451,6 +43501,7 @@ groups:
     "ssl/"
   ],
   "source_driver": "sqlite",
+  "installation_fingerprint": "9f2c…",
   "encrypted": true,
   "encryption_method": "AES-256-GCM",
   "type": "full",
@@ -43696,7 +43747,7 @@ Every backup is verified **immediately after creation** - backups must be 100% w
 | Event | Description | Logged Data |
 |-------|-------------|-------------|
 | `backup.created` | Backup created and verified | Filename, size, encrypted, verification status, created by |
-| `backup.restored` | Backup restored | Filename, restored by |
+| `backup.restored` | Backup restored | Filename, restored by, `same` or `new` server |
 | `backup.deleted` | Backup deleted | Filename, deleted by |
 | `backup.delete_rejected` | Protected backup deletion rejected because retained incrementals depend on it | Backup ID, dependent incremental IDs, actor, reason |
 | `backup.failed` | Backup failed | Error message |
@@ -43906,7 +43957,7 @@ backup only: highest priority wins, and it consumes no monthly, weekly or daily 
 | **Order in the 02:00 run** | Daily incremental FIRST (previous full -> `T0`), then the new full at `T0`. An incremental taken after the new full would cover an empty interval, which is the bug this order prevents |
 | **Base** | The most recent full on disk before this run. Hourly incremental: the newest full (including today's). The daily and the hourly incremental coexist on disk (one of each, each replaced by its own task) and may name different fulls: the exemption from pruning applies to both bases |
 | **Cumulative** | An incremental holds EVERY change since its base's `snapshot_at`, not since the previous incremental; each new run replaces the old one |
-| **Manifest fields** | `manifest.json` of every archive: `type` (`full`/`incremental`), `snapshot_at` (UTC ISO 8601), `source_driver` (the database driver the server ran with when the archive was made: `sqlite`, `postgres`, `mysql`, `libsql` or `mssql`: the normalized driver of the database manager, so MySQL and MariaDB both write `mysql` and the configuration aliases never appear; in an encrypted archive it is inside the ciphertext and covered by the AES-GCM tag, in a plain one it is only as trustworthy as the file, so restore uses it ONLY to decide seeding, never to skip a check), `sha256`; incrementals add `base_backup` (file name), `base_sha256`, `deleted` (list of paths removed since the base) |
+| **Manifest fields** | `manifest.json` of every archive: `type` (`full`/`incremental`), `snapshot_at` (UTC ISO 8601), `source_driver` (the database driver the server ran with when the archive was made: `sqlite`, `postgres`, `mysql`, `libsql` or `mssql`: the normalized driver of the database manager, so MySQL and MariaDB both write `mysql` and the configuration aliases never appear; in an encrypted archive it is inside the ciphertext and covered by the AES-GCM tag, in a plain one it is only as trustworthy as the file, so restore uses it ONLY to decide seeding, never to skip a check), `installation_fingerprint` (the lowercase hex SHA-256 of the raw bytes of `security.encryption_key` of the server that made the archive: the identity of the installation, which reveals nothing of the key; in a plain archive it is only as trustworthy as the file, so it is used ONLY to choose between "Restore to same server" and "Restore to new server" below, never to skip a check), `sha256`; incrementals add `base_backup` (file name), `base_sha256`, `deleted` (list of paths removed since the base) |
 | **Changed-file detection** | Compare each file's size + mtime + SHA-256 against the base manifest's file list (the full's manifest lists `path`, `size`, `mtime` (Unix seconds) and `sha256` for every file). Changed or new files go in the archive, removed ones in `deleted` |
 | **Database** | A SQLite database that changed is stored whole in the incremental (no page-level delta) |
 | **Archive format** | Same `tar.gz[.enc]` and encryption as a full; contains only changed/new files plus `manifest.json` |
@@ -44045,6 +44096,8 @@ POST /api/{api_version}/server/{admin_path}/backup/restore
 | **Restore to new server** | Primary admin must re-authenticate |
 | **Version mismatch** | An older backup: the warning of "Version policy" is shown before confirmation and schema updates are applied at start; a newer backup is refused |
 | **Restore while serving (WebUI and API)** | The server verifies the archive, enters `maintenance` (requests get `503`, health reports it), stops its scheduler and writers, runs the same restore flow as `--maintenance restore`, then restarts itself in place (the update-restart mechanism); the request that started it answers `202` (the API with the standard envelope; the WebUI form with a rendered "Restoring" page that reloads itself with `<meta http-equiv="refresh">` until the restarted server answers, so it needs no JavaScript and the generic `303` rule of the admin web actions does not apply to it). It needs the same admin authority as any admin mutation plus a typed confirmation. `--maintenance restore` is the offline form: it runs with the server stopped |
+
+**Same server or new server (one durable criterion).** The restore computes the SHA-256 of the TARGET's current `security.encryption_key` (the value in `{config_dir}/secrets.yml` before anything is overwritten) and compares it in constant time with `installation_fingerprint` of the archive's manifest. They are EQUAL: the restore is to the same server (the target descends from the installation that made the archive) and overwrites its state without the re-authentication marker. They DIFFER, the target has no key (a fresh install or an empty data directory), or the archive has no `installation_fingerprint` (an archive made before the field existed): the restore is to a NEW server and writes the `recovery:restore:` marker of "Primary Admin Re-Setup on Restore". The choice is never asked of the operator and no flag changes it, so a restore can never be made to skip verification on a host that is not the original; a rotated `security.encryption_key` also makes older archives restore as a new server, which only adds the verification. `server.token` plays no part in the choice: the archive carries it blanked, so a restore keeps the target's own token, and when the target has none (the case that regenerated it) a new one is generated before serving and printed once ("Backup" row of the secrets table); the marker is written in either case and its token is the separate setup token, never `server.token`. The verification result and the choice appear in the restore output and the audit event `backup.restored`, whose details name `same` or `new`.
 
 **Quiescence and failure of a restore while serving.** The writers are every component that writes durable state: mutating HTTP handlers, the scheduler and its tasks (the backup task and the update check included), the background workers (outbox drain, webhook and mail delivery, mirror sync, and in Cluster Mode the heartbeat and config-sync writers). The order is fixed: (1) enter `maintenance` (mutating requests answer `503`); (2) stop the scheduler and every worker and drain in-flight requests and transactions as step 2c of the graceful shutdown does (PART 8, "Shutdown Flow", bounded by the shutdown timeout), without closing the listener or the database; (3) when a writer is still running after the shutdown timeout, the restore does not start: nothing was changed, the server leaves `maintenance` and the request answers `409` naming the writer; (4) only then are live files and databases replaced. A restore that fails before step 4 changes nothing. A restore that fails after the first live file was touched leaves the server stopped in `maintenance` with every writer stopped: it keeps answering `503`, health reports `maintenance`, ONE ERROR names the failed step, and it never restarts into normal service or resumes writes against a mixed state; the operator runs `--maintenance restore` offline, with the same or another archive.
 
@@ -44321,7 +44374,7 @@ update:
 
 ### Scheduled Check (update_check Task)
 
-**The `update_check` scheduler task (built-in task list, daily at 06:00, skippable) runs the equivalent of `--update check` against the configured channel, filtered by `defer_days`.**
+**The `update_check` scheduler task (built-in task list, daily at its randomized time, skippable) runs the equivalent of `--update check` against the configured channel, filtered by `defer_days`.**
 
 | Setting | Behavior |
 |---------|----------|
@@ -45922,8 +45975,6 @@ This allows any port configuration without service file changes.
 ```ini
 [Unit]
 Description={project_name} service
-# Canonical docs URL (PART 30 item 7): written only when a docs host is configured and answers, otherwise omitted
-Documentation=https://{project_org}.github.io/{project_name}
 After=network-online.target
 Wants=network-online.target
 
@@ -45959,6 +46010,8 @@ ReadWritePaths=-/usr/local/bin
 [Install]
 WantedBy=multi-user.target
 ```
+
+**`Documentation=` line:** the generated unit adds `Documentation={docs_url}` after `Description=` (PART 30 item 7: Read the Docs, else GitHub Pages, else the repository's `docs/`). Only when none of them answers, the unit has no `Documentation=` line.
 
 ### OpenRC (Alpine, Gentoo, Devuan)
 
@@ -46507,7 +46560,7 @@ COMMIT_ID := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo "N/A")
 #   2. Environment variable: OFFICIAL_SITE=<url>
 #   3. Empty (no public-site metadata configured)
 # NEVER infer from project name, domain, or any other source
-OFFICIAL_SITE := $(shell [ -f site.txt ] && cat site.txt || echo "$${OFFICIAL_SITE:-}")
+OFFICIAL_SITE := $(shell [ -f site.txt ] && head -n 1 site.txt || echo "$${OFFICIAL_SITE:-}")
 
 # Linker flags to embed build info
 # BuildDate is NOT embedded here - it is derived from BuildEpoch in the app's init()
@@ -46831,14 +46884,14 @@ All Docker builds use persistent Go module caching to avoid re-downloading depen
 5. Tests all packages (`./...`)
 6. Container removed after completion (`--rm`)
 7. Then runs `./tests/run_tests.sh` (the basic tier of Phase 2): it builds the local-platform debug binaries and checks that the server starts without errors and that `--help`, `--version` and the CLI work
-8. A green `make test` proves the code-quality gates CI runs (vet, static analysis, vulnerability and shell checks, tests, coverage) for the same commit. The CI-only jobs (license check, secret scan, workflow policy, image scan, browser E2E) are not part of `make test`: each has its own local command (PART 28 and the testing part), and the pre-commit gate tests the tree being committed (uncommitted changes outside the commit are stashed, or a clean checkout of the commit is used), never a working tree that CI cannot see
+8. A green `make test` proves the code-quality gates CI runs (vet, static analysis, vulnerability and shell checks, tests, coverage) for the same commit. The CI-only checks (the license check, which is its own workflow `licenses.yml` of "Automated License Checking" and not a job of `ci.yml`, secret scan, workflow policy, image scan, browser E2E) are not part of `make test`: each has its own local command (PART 28 and the testing part), and the pre-commit gate tests the tree being committed (uncommitted changes outside the commit are stashed, or a clean checkout of the commit is used), never a working tree that CI cannot see
 
 **When to use (Local Development - NOT CI/CD):**
 
 | Command | Purpose | Output | When to Use |
 |---------|---------|--------|-------------|
 | `make build` | **Debug binaries** | `$PROJECT_TMP_DIR/go/bin/` (all 8 platforms) | Active coding, debugging, cross-platform verification |
-| `make test` | **Phase 1 + Phase 2 basic tier** | Coverage report | Before commits; after code changes |
+| `make test` | **Phase 1 + Phase 2 basic tier** | Coverage report | Once, after all related changes are made, before the commit |
 | `make release` | **Production binaries** | `$PROJECT_TMP_DIR/go/release/` (all 8 platforms, source archive, checksums) | Checking the production artifacts locally |
 | `make docker` | **Container image** | Local image store | Container deployment |
 | `make clean` | **Housekeeping** | removes `$PROJECT_TMP_DIR/go/bin/` and `$PROJECT_TMP_DIR/go/release/` | Fresh start |
@@ -47248,7 +47301,7 @@ All images MUST carry these labels — applied at build time by CI (workflow `la
 | `org.opencontainers.image.revision` | `${COMMIT_ID}` (ARG) |
 | `org.opencontainers.image.url` | `{PLATFORM_REPO_URL}` |
 | `org.opencontainers.image.source` | `{PLATFORM_REPO_URL}` |
-| `org.opencontainers.image.documentation` | `{PLATFORM_REPO_URL}` |
+| `org.opencontainers.image.documentation` | `{docs_url}` (never the repository root: that is `url` and `source`) |
 | `org.opencontainers.image.vcs-type` | `Git` |
 | `com.github.containers.toolbox` | `false` |
 
@@ -48770,7 +48823,7 @@ networks:
 | **Go installation** | Docker `casjaysdev/go:latest` | Docker `casjaysdev/go:latest` |
 | **Caching** | Host cache dirs (`GO_CACHE`/`GO_BUILD`) bind-mounted | The same canonical paths INSIDE the job container (no host path is mounted by the template); a provider-native cache MAY persist exactly those paths (a cold cache only costs time); Jenkins bind-mounts the canonical host root like local development |
 | **Build command** | `make build`, `make release` | Direct `go build` with explicit flags inside the `casjaysdev/go:latest` job container |
-| **Testing** | Docker/Incus containers | `casjaysdev/go:latest` job container or explicit `docker run` |
+| **Testing** | Docker/Incus containers | `casjaysdev/go:latest` job container (Jenkins: `docker run` on its agent) |
 | **Makefile** | ALWAYS use Makefile targets | NEVER use Makefile (explicit commands) |
 
 **CI/CD workflows MUST:**
@@ -48814,9 +48867,9 @@ networks:
 | `docker.yml` | Eligible code-changing push to `main`, version tags, `*-beta` tags and daily at 4am UTC | Standard Docker image (`build-standard` job) + development image (`build-devel` job, `:devel`) |
 | `docker-aio.yml` | Eligible code-changing push to `main` (documentation-only pushes filtered), version tags and `*-beta` tags | All-in-one Docker image (`-aio` tags) — the only image type with its own dedicated workflow file |
 | `docs.yml` | Push to `main` that changes `docs/**`, `mkdocs.yml` or the workflow itself, and `workflow_dispatch` (GitHub only) | MkDocs build; GitHub Pages deploy while the repository variable `DOCS_PAGES` is `true` (PART 30) |
-**Branch push auto-cancel policy:** Any workflow triggered by pushes to `main` MUST use workflow concurrency to cancel older in-progress runs for the same ref. This applies to branch-based CI (for example `devel.yml`, `docker.yml`, and any project-specific branch-push workflow; `release.yml` and `beta.yml` run on tags and need none).
+**Branch push auto-cancel policy:** Any workflow triggered by pushes to `main` MUST use workflow concurrency to cancel older in-progress runs for the same ref. This applies to branch-based CI (for example `devel.yml`, `docker.yml`, and any project-specific branch-push workflow; `release.yml` and `beta.yml` run on tags and follow the tag policy below, not this one).
 
-**Tag release auto-cancel policy:** Tag-only release workflows like `release.yml` MUST also use workflow concurrency, but only per exact tag ref. A newer run for `refs/tags/v1.2.3` should cancel the older `refs/tags/v1.2.3` run. A run for `v1.2.4` must NOT cancel `v1.2.3`.
+**Tag release auto-cancel policy:** Tag-only release workflows like `release.yml` and `beta.yml` MUST also use workflow concurrency, but only per exact tag ref. A newer run for `refs/tags/v1.2.3` should cancel the older `refs/tags/v1.2.3` run. A run for `v1.2.4` must NOT cancel `v1.2.3`.
 
 **Pull requests and merges:** a pull request (from a fork or a bot branch, the only kind there is) with code or non-documentation changes runs `ci.yml` only (build, test, lint, coverage, secret scan, workflow policy); markdown-only/documentation-only PRs are filtered and start no workflow — it never publishes an image or a release, and a fork PR receives no secrets. Merging into `main` is simply a push to that branch, so code-changing merges trigger `ci.yml`, `devel.yml` (the rolling `devel` release) and `docker.yml` (the `{commit_id}` image and the `:devel` image). A beta is a pushed `-beta` tag (`YYYYMMDDHHMMSS-beta` or `MAJOR.MINOR.PATCH-beta`, created by the maintainer), a stable release is a pushed `MAJOR.MINOR.PATCH` tag with or without a leading `v` or `V`, and neither is ever a merge. A PR and its target branch have different refs, so their concurrency groups never cancel each other.
 
@@ -48884,6 +48937,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - run: go vet ./...
       - run: staticcheck ./...
+      - run: if ls tests/*.sh >/dev/null 2>&1; then shellcheck tests/*.sh && shfmt -d -i 2 -ci tests/*.sh; fi
 
   test:
     if: github.event_name != 'schedule'
@@ -49865,7 +49919,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -49882,7 +49936,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -49975,7 +50029,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -49992,7 +50046,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50161,7 +50215,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50178,7 +50232,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50315,6 +50369,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - run: go vet ./...
       - run: staticcheck ./...
+      - run: if ls tests/*.sh >/dev/null 2>&1; then shellcheck tests/*.sh && shfmt -d -i 2 -ci tests/*.sh; fi
 
   test:
     if: github.event_name != 'schedule'
@@ -51081,10 +51136,10 @@ jobs:
         run: |
           # Use Gitea API to delete previous devel release
           curl -X DELETE \
-            -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
             "${{ github.server_url }}/api/v1/repos/${{ github.repository }}/releases/tags/devel" || true
           curl -X DELETE \
-            -H "Authorization: token ${{ secrets.GITEA_TOKEN }}" \
+            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
             "${{ github.server_url }}/api/v1/repos/${{ github.repository }}/tags/devel" || true
 
       - name: Create Release
@@ -51241,7 +51296,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51258,7 +51313,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51360,7 +51415,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51377,7 +51432,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51554,7 +51609,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51571,7 +51626,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51610,21 +51665,21 @@ jobs:
 
 ## Variable Mapping (GitHub → Gitea → Forgejo)
 
-| Use in every workflow | Gitea alias | Forgejo alias | Description |
+| Use in every workflow | Gitea alias (never used) | Forgejo alias (never used) | Description |
 |--------|-------|---------|-------------|
 | `${{ github.* }}` | `${{ gitea.* }}` | `${{ forgejo.* }}`, `${{ forge.* }}` | Context variables |
 | `GITHUB_ENV` | `GITEA_ENV` | `FORGEJO_ENV` | Environment file |
 | `GITHUB_OUTPUT` | `GITEA_OUTPUT` | `FORGEJO_OUTPUT` | Output file |
 | `GITHUB_REF_NAME` | `GITEA_REF_NAME` | `FORGEJO_REF_NAME` | Reference name |
-| `secrets.GITHUB_TOKEN` | `secrets.GITEA_TOKEN` | `secrets.FORGEJO_TOKEN` | Job token |
+| `secrets.GITHUB_TOKEN` | same name (`GITEA_TOKEN` is not set by the runner) | same name (`FORGEJO_TOKEN` is not set by the runner) | Job token |
 
-**Note:** the alias columns are for reading an existing workflow. A template never uses them: an alias exists on its own provider only, and `act` rejects it.
+**Note:** every template workflow, the Gitea and Forgejo ones included, uses the first column only: `${{ github.* }}` for every repository, server and actor URL (the `DOCS_URL` fallback and the registry host included) and `GITHUB_*` for the environment. The alias columns exist only to read a workflow written for another provider: an alias exists on its own provider only, and `act` rejects it.
 
 **Notes:**
 - Most GitHub Actions work on Gitea/Forgejo with minimal changes
-- Use `secrets.GITEA_TOKEN` or `secrets.FORGEJO_TOKEN` for API calls (releases, commit status)
-- The container registry rejects the job token: `docker login` uses `secrets.PKG_REGISTRY_TOKEN`, a package-scoped token stored as a repository or organization secret, with user `vars.PKG_REGISTRY_USER` falling back to `github.actor`; secret and variable names must not start with `GITEA_` or `GITHUB_`
-- Every publishing workflow also pushes the same tags to a third-party registry when `DOCKER_USERNAME` is set: host `DOCKER_REGISTRY` (default `docker.io`), namespace `DOCKER_ORG` falling back to `DOCKER_USERNAME`, and the secret `DOCKER_TOKEN`. On GitHub, Gitea and Forgejo the names are repository or organization variables plus the secret; on GitLab they are CI/CD variables; on Jenkins they are environment values plus a `DOCKER_TOKEN` string credential. Without `DOCKER_USERNAME` these steps are skipped.
+- Use `secrets.GITHUB_TOKEN` for API calls (releases, commit status): the Gitea and Forgejo runners set it, and no template uses a `GITEA_TOKEN` or `FORGEJO_TOKEN` alias
+- The container registry rejects the job token: `docker login` uses `secrets.PKG_REGISTRY_TOKEN`, a package-scoped token stored as a repository or organization secret, with user `vars.PKG_REGISTRY_USER` falling back to `github.actor`; secret and variable names the project defines must not start with `GITEA_` or `GITHUB_` (the runner-provided `GITHUB_TOKEN`, `GITHUB_ENV` and the like are not project-defined and are used as they are)
+- Every publishing workflow also pushes the same tags to a third-party registry when `DOCKER_USERNAME` is set: host `DOCKER_REGISTRY` (default `docker.io`), namespace `DOCKER_ORG` falling back to `DOCKER_USERNAME`, and the secret `DOCKER_TOKEN`. On GitHub, Gitea and Forgejo the names are repository or organization variables plus the secret; on GitLab they are CI/CD variables; on Jenkins `DOCKER_USERNAME`, `DOCKER_REGISTRY` and `DOCKER_ORG` are environment values and the token is a Secret text credential whose ID in the credentials store is `DOCKER_TOKEN`, bound with `withCredentials` to the `DOCKER_TOKEN` variable. Without `DOCKER_USERNAME` these steps are skipped.
 - Works with gitea.com, self-hosted Gitea, and self-hosted Forgejo
 - Container registry auto-detected from server URL (e.g., `git.example.com/owner/repo`)
 - Self-hosted runners: change `runs-on: ubuntu-26.04` to your runner label
@@ -51725,6 +51780,7 @@ lint:
   script:
     - go vet ./...
     - staticcheck ./...
+    - if ls tests/*.sh >/dev/null 2>&1; then shellcheck tests/*.sh && shfmt -d -i 2 -ci tests/*.sh; fi
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
 
@@ -51751,7 +51807,7 @@ workflow-policy:
   image: $BUILD_IMAGE
   script:
     - |
-      bad=$(grep -RnE '^[[:space:]]*uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+      bad=$(grep -RnE '^[[:space:]]*(-[[:space:]]+)?uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -vE '@[0-9a-f]{40}([[:space:]]|$)|uses:[[:space:]]*[.]/' || true)
       if [ -n "$bad" ]; then echo "unpinned actions found:"; echo "$bad"; exit 1; fi
       files=$(ls .gitlab-ci.yml .gitlab/*.yml 2>/dev/null || true)
       bad=$(awk '
@@ -52442,7 +52498,7 @@ docker:build:
         --label "org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --label "org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --label "org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --label "org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --label "maintainer={maintainer_name} <{maintainer_email}>" \
         --label "org.opencontainers.image.schema-version=${VERSION}" \
         --label "org.opencontainers.image.vcs-type=Git" \
@@ -52458,7 +52514,7 @@ docker:build:
         --annotation "manifest:org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --annotation "manifest:org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --annotation "manifest:org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
         --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
         --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -52529,7 +52585,7 @@ docker:build-aio:
         --label "org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --label "org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --label "org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --label "org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --label "maintainer={maintainer_name} <{maintainer_email}>" \
         --label "org.opencontainers.image.schema-version=${VERSION}" \
         --label "org.opencontainers.image.vcs-type=Git" \
@@ -52545,7 +52601,7 @@ docker:build-aio:
         --annotation "manifest:org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --annotation "manifest:org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --annotation "manifest:org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
         --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
         --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -52607,7 +52663,7 @@ docker:build-devel:
         --label "org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --label "org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --label "org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --label "org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --label "maintainer={maintainer_name} <{maintainer_email}>" \
         --label "org.opencontainers.image.schema-version=${CI_COMMIT_SHA:0:7}" \
         --label "org.opencontainers.image.vcs-type=Git" \
@@ -52623,7 +52679,7 @@ docker:build-devel:
         --annotation "manifest:org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --annotation "manifest:org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --annotation "manifest:org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
         --annotation "manifest:org.opencontainers.image.schema-version=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -52774,16 +52830,19 @@ pipeline {
         // Jenkins credentials ID
         GIT_CREDENTIALS_ID = 'github-token'
         REGISTRY = "ghcr.io/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+        DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/tree/main/docs"
 
         // ----- GITEA / FORGEJO (self-hosted) -----
         // GIT_FQDN = 'git.example.com'  // Your Gitea/Forgejo domain
         // GIT_CREDENTIALS_ID = 'gitea-token'  // Jenkins credentials ID
         // REGISTRY = "${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+        // DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/src/branch/main/docs"
 
         // ----- GITLAB (gitlab.com or self-hosted) -----
         // GIT_FQDN = 'gitlab.com'  // or your self-hosted GitLab domain
         // GIT_CREDENTIALS_ID = 'gitlab-token'  // Jenkins credentials ID
         // REGISTRY = "registry.${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+        // DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/-/tree/main/docs"
 
         // ----- DOCKER HUB OR ANOTHER THIRD-PARTY REGISTRY -----
         // Keep the provider block above; also set DOCKER_USERNAME here and add the DOCKER_TOKEN credential: the same tags are copied there
@@ -52801,8 +52860,11 @@ pipeline {
                         // Beta build (a -beta tag: YYYYMMDDHHMMSS-beta or MAJOR.MINOR.PATCH-beta) - matches beta.yml
                         env.BUILD_TYPE = 'beta'
                         env.VERSION = env.TAG_NAME.replaceFirst('^[vV]', '')
+                    } else if (env.TAG_NAME && !(env.TAG_NAME ==~ /^[vV]?\d+\.\d+\.\d+$/)) {
+                        // Neither a stable tag nor a -beta tag: nothing is built or published
+                        error("Tag '${env.TAG_NAME}' is not a release tag (MAJOR.MINOR.PATCH, optional leading v or V, or a -beta tag)")
                     } else if (env.TAG_NAME) {
-                        // Release build (tag push) - matches release.yml
+                        // Release build (stable tag push) - matches release.yml
                         env.BUILD_TYPE = 'release'
                         env.VERSION = env.TAG_NAME.replaceFirst('^[vV]', '')
                     } else if (env.BRANCH_NAME == 'main') {
@@ -53320,7 +53382,7 @@ pipeline {
                         -v ${GO_BUILD}:/usr/local/share/go/cache \
                         -w /app \
                         casjaysdev/go:latest \
-                        sh -c 'go vet ./... && staticcheck ./...'
+                        sh -c 'go vet ./... && staticcheck ./... && if ls tests/*.sh >/dev/null 2>&1; then shellcheck tests/*.sh && shfmt -d -i 2 -ci tests/*.sh; fi'
                 '''
             }
         }
@@ -53376,7 +53438,7 @@ pipeline {
                     agent { label 'amd64' }
                     steps {
                         sh '''
-                            bad=$(grep -RnE '^[[:space:]]*uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' || true)
+                            bad=$(grep -RnE '^[[:space:]]*(-[[:space:]]+)?uses:' .github/ .gitea/ .forgejo/ 2>/dev/null | grep -vE '@[0-9a-f]{40}([[:space:]]|$)|uses:[[:space:]]*[.]/' || true)
                             if [ -n "$bad" ]; then echo "unpinned actions found:"; echo "$bad"; exit 1; fi
                             bad=$(awk '
                               BEGIN { bs = sprintf("%c", 92) }
@@ -53385,7 +53447,7 @@ pipeline {
                                 n = split(line, t, /[[:space:]]+/)
                                 for (i = 1; i <= n; i++) {
                                   r = t[i]; gsub("[^-A-Za-z0-9._/:@$]", "", r)
-                                  if (r ~ "^[a-z0-9][a-z0-9._-]*([/][a-z0-9][a-z0-9._-]*)*(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]+)?$" && r ~ "[/:]" && r !~ "@sha256:" && r != "casjaysdev/go:latest") print FILENAME ":" FNR ": " r
+                                  if (r ~ "^[a-z0-9][a-z0-9._-]*([/][a-z0-9][a-z0-9._-]*)*(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]+)?$" && r ~ "[/:]" && r !~ "@sha256:" && r != "casjaysdev/go:latest" && r !~ "^local/") print FILENAME ":" FNR ": " r
                                 }
                               }
                             ' Jenkinsfile)
@@ -53599,7 +53661,7 @@ pipeline {
                             --label "org.opencontainers.image.revision=${COMMIT_ID}" \
                             --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=${DOCS_URL}" \
                             --label "maintainer={maintainer_name} <{maintainer_email}>" \
                             --label "org.opencontainers.image.schema-version=${VERSION}" \
                             --label "org.opencontainers.image.vcs-type=Git" \
@@ -53615,7 +53677,7 @@ pipeline {
                             --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
                             --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL}" \
                             --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
                             --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
                             --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -53692,7 +53754,7 @@ pipeline {
                             --label "org.opencontainers.image.revision=${COMMIT_ID}" \
                             --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=${DOCS_URL}" \
                             --label "maintainer={maintainer_name} <{maintainer_email}>" \
                             --label "org.opencontainers.image.schema-version=${VERSION}" \
                             --label "org.opencontainers.image.vcs-type=Git" \
@@ -53708,7 +53770,7 @@ pipeline {
                             --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
                             --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL}" \
                             --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
                             --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
                             --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -53769,7 +53831,7 @@ pipeline {
                             --label "org.opencontainers.image.revision=${COMMIT_ID}" \
                             --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=${DOCS_URL}" \
                             --label "maintainer={maintainer_name} <{maintainer_email}>" \
                             --label "org.opencontainers.image.schema-version=${COMMIT_ID}" \
                             --label "org.opencontainers.image.vcs-type=Git" \
@@ -53785,7 +53847,7 @@ pipeline {
                             --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
                             --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL}" \
                             --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
                             --annotation "manifest:org.opencontainers.image.schema-version=${COMMIT_ID}" \
                             --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -53859,16 +53921,19 @@ In the Jenkinsfile, uncomment the appropriate block:
 GIT_FQDN = 'github.com'
 GIT_CREDENTIALS_ID = 'github-token'
 REGISTRY = "ghcr.io/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/tree/main/docs"
 
 // ----- GITEA / FORGEJO (self-hosted) -----
 // GIT_FQDN = 'git.example.com'
 // GIT_CREDENTIALS_ID = 'gitea-token'
 // REGISTRY = "${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+// DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/src/branch/main/docs"
 
 // ----- GITLAB (gitlab.com or self-hosted) -----
 // GIT_FQDN = 'gitlab.com'
 // GIT_CREDENTIALS_ID = 'gitlab-token'
 // REGISTRY = "registry.${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+// DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/-/tree/main/docs"
 ```
 
 ### Triggers Comparison
@@ -55830,7 +55895,7 @@ echo "VM tests completed successfully ($MODES on $BACKEND)"
 
 #### tests/run_tests.sh
 
-**Purpose:** Runs the basic tier: `tests/docker.sh`. `tests/incus.sh` (the whole app), `tests/virt.sh` (a clean OS) and `tests/e2e.sh` (the browser) are never started automatically; a developer runs them explicitly. Docker is required, because every test script builds with `casjaysdev/{lang}:latest` in Docker: without it the script exits `69` with the reason on stderr (there is no Incus fallback, `tests/incus.sh` builds with Docker too)
+**Purpose:** Runs the basic tier: `tests/docker.sh`. `make test` starts it as the last step of the commit gate, and a developer can also run it directly. `tests/incus.sh` (the whole app), `tests/virt.sh` (a clean OS) and `tests/e2e.sh` (the browser) are never started automatically; a developer runs them explicitly. Docker is required, because every test script builds with `casjaysdev/{lang}:latest` in Docker: without it the script exits `69` with the reason on stderr (there is no Incus fallback, `tests/incus.sh` builds with Docker too)
 
 ```bash
 #!/usr/bin/env bash
@@ -56535,8 +56600,8 @@ Documentation uses MkDocs Material theme with dark/light/auto switching.
 3. Standalone projects may use just `{project_name}`
 4. Custom domains require RTD paid plan or manual DNS setup
 5. **Before the RTD project exists:** set `site_url` to the predictable default `https://{project_org}-{project_name}.readthedocs.io` and create the RTD project under the name `{project_org}-{project_name}` so the two match. When the dashboard later shows a different URL (name taken, custom domain), correct `site_url`, the README badge and the links in ONE commit. Never commit an empty `site_url` or a placeholder such as `{RTD_URL}`
-6. **No docs host configured:** the RTD project with its webhook or API token, and GitHub Pages (Settings → Pages → Source `GitHub Actions`, plus the repository variable `DOCS_PAGES` set to `true`), are owner actions; never create, invent or require them, and no workflow, build or test needs an RTD token or a live docs site. A host counts as configured only while its URL answers. With no host configured: `docs/`, `mkdocs.yml`, `.readthedocs.yaml` and `docs/requirements.txt` are still written in full; the local MkDocs build (`mkdocs build`) is the documentation gate; `site_url` keeps the predictable default of item 5; the README docs badge, the admin footer Docs link and every other link to a docs URL are omitted (never a placeholder, never `docs-unknown`, never an unanswered URL); report it once as an owner follow-up (`docs host not configured`), never as a failed gate. **A Read the Docs token is never part of the project:** it is never written to the repository, `.readthedocs.yaml`, `mkdocs.yml`, `docs/`, `secrets.yml`, a workflow file, a log, a report or the commit message. If the owner has put one in their own environment (a shell variable or the CI secret store), the only use is ONE optional read-only validity check against the Read the Docs API, reported as `valid`, `invalid` or `unreachable` and never with the value; with no token set the check is skipped and reported as `docs host not configured`. The check is never a gate. When a host exists and answers, add its badge and links in ONE commit.
-7. **Canonical host:** with both hosts configured the RTD URL is canonical (`site_url`, the admin footer link); with only GitHub Pages configured, `site_url` and the footer link are `https://{project_org}.github.io/{project_name}`. GitHub Pages is published by `.github/workflows/docs.yml` (below) and exists only on GitHub; on GitLab, Gitea and Forgejo the host is Read the Docs.
+6. **No docs host configured:** the RTD project with its webhook or API token, and GitHub Pages (Settings → Pages → Source `GitHub Actions`, plus the repository variable `DOCS_PAGES` set to `true`), are owner actions; never create, invent or require them, and no workflow, build or test needs an RTD token or a live docs site. A host counts as configured only while its URL answers. With no host configured: `docs/`, `mkdocs.yml`, `.readthedocs.yaml` and `docs/requirements.txt` are still written in full; the local MkDocs build (`mkdocs build`) is the documentation gate; `site_url` keeps the predictable default of item 5; the repository is the documentation source: the README docs badge, the footer Docs link and every other docs link point to `{repo_docs_url}` (item 7), and are omitted only when that URL does not answer without a login (a private repository); report it once as an owner follow-up (`docs host not configured`), never as a failed gate. **A Read the Docs token is never part of the project:** it is never written to the repository, `.readthedocs.yaml`, `mkdocs.yml`, `docs/`, `secrets.yml`, a workflow file, a log, a report or the commit message. If the owner has put one in their own environment (a shell variable or the CI secret store), the only use is ONE optional read-only validity check against the Read the Docs API, reported as `valid`, `invalid` or `unreachable` and never with the value; with no token set the check is skipped and reported as `docs host not configured`. The check is never a gate. When a host exists and answers, add its badge and links in ONE commit.
+7. **Canonical docs URL (`{docs_url}`), first that applies:** (1) Read the Docs when its URL answers; (2) GitHub Pages when its URL answers (GitHub only, published by `.github/workflows/docs.yml` below); (3) the repository's `docs/` on the default branch, `{repo_docs_url}`: `{repo_url}/tree/{default_branch}/docs` on GitHub, `{repo_url}/-/tree/{default_branch}/docs` on GitLab, `{repo_url}/src/branch/{default_branch}/docs` on Gitea and Forgejo. With both hosts configured Read the Docs is canonical. `site_url` in `mkdocs.yml` follows 1 and 2 and otherwise keeps the predictable default of item 5: the repository is never a `site_url` The image `org.opencontainers.image.documentation` label and annotation are `{docs_url}`, not the repository root. CI receives it as the repository variable `DOCS_URL` (GitLab: a CI/CD variable; Jenkins: the `DOCS_URL` line of the `environment` block), which the owner sets when a docs host answers; without it the workflows use the repository's `docs/` tree.
 
 ## Required Files
 
@@ -59473,7 +59538,7 @@ func TestAccessibility(t *testing.T) {
 
 # PART 32: OVERLAY NETWORKS (TOR & I2P)
 
-> **This PART covers two overlay-network integrations:** **PART 32.1 (Tor Hidden Service)** — REQUIRED, enabled by `tor.enabled` (default `true`) and started when the `tor` binary is found — and **PART 32.2 (I2P Eepsite)** — OPTIONAL: off by default on bare metal and in a VM, on by default in an application container. Both serve the app over an anonymity network at an `http://` address that is itself the cryptographic identity; neither ever uses HTTPS, HSTS, or an upgrade redirect (see PART 12 → overlay HTTP semantics). The dedicated backend port for each is allocated smartly — only after a provider is confirmed available, so "no provider → no port, no generated config."
+> **This PART covers two overlay-network integrations:** **PART 32.1 (Tor Hidden Service)** — REQUIRED, enabled by `tor.enabled` (default `true`) and started when the `tor` binary is found — and **PART 32.2 (I2P Eepsite)** — REQUIRED in the build (code, image and tests), activated by `i2p.enabled` (off by default on bare metal and in a VM, on by default in an application container) and started when an I2P provider is found. Both serve the app over an anonymity network at an `http://` address that is itself the cryptographic identity; neither ever uses HTTPS, HSTS, or an upgrade redirect (see PART 12 → overlay HTTP semantics). The dedicated backend port for each is allocated smartly — only after a provider is confirmed available, so "no provider → no port, no generated config."
 
 ## PART 32.1: Tor Hidden Service
 
@@ -61341,7 +61406,7 @@ i2p:
 - **Never inferred from the binary** — outside a container it needs an explicit config/flag/env; in a container the built-in default is on (computed from container detection, never an image variable).
 - Model A uses the external `i2pd` binary (not embedded), keeping `CGO_ENABLED=0` static binaries.
 - Model B needs no dependency — SAMv3 is spoken over a plain `net.Conn`.
-- **App handles EVERYTHING** for Model A — directory creation, permissions, `i2pd.conf` generation, i2pd process management, the destination key. For Model B the external router owns tunnels; the app owns only the SAM session and the persisted destination key.
+- **App handles EVERYTHING** for Model A — directory creation, permissions, `i2pd.conf` generation, i2pd process management, the destination key. For Model B the external router owns its own configuration and any tunnels defined in it; the app owns the SAM session (`SESSION CREATE` on the control socket and the `STREAM FORWARD` definition on a second socket) and the persisted destination key.
 - **I2P directories are NOT configurable** — always derived: config `{config_dir}/i2p/`, data `{data_dir}/i2p/`, log `{log_dir}/i2pd.log` (Model A only).
 
 ### Provider Model
@@ -61758,14 +61823,33 @@ func providerName(p I2PProvider) string {
 `i2pd.conf` is derived state, regenerated on every startup. The destination identity persists in `site-keys.dat` (written by the app), NOT in `i2pd.conf`, so overwriting it is always safe. Content: see "I2P Provider Contract".
 
 ```go
+// i2pCertsDirs are the packaged reseed trust directories; the first that exists is used
+var i2pCertsDirs = []string{
+    "/usr/share/i2pd/certificates",
+    "/var/lib/i2pd/certificates",
+    "/usr/local/share/i2pd/certificates",
+}
+
+// findI2PCertsDir returns the first packaged reseed certificates directory, or "" when none exists
+func findI2PCertsDir() string {
+    for _, dir := range i2pCertsDirs {
+        if info, err := os.Stat(dir); err == nil && info.IsDir() {
+            return dir
+        }
+    }
+    return ""
+}
+
 // getI2PDConf renders the dedicated i2pd.conf: SAM on a private loopback port,
-// every other service disabled, no transit, no floodfill.
-func getI2PDConf(samPort int, logPath string) string {
+// every other service disabled, no transit, no floodfill, reseed trust from certsDir
+// (read-only: the app never copies or edits the packaged certificates).
+func getI2PDConf(samPort int, logPath, certsDir string) string {
     return fmt.Sprintf(`daemon = false
 ipv4 = true
 ipv6 = false
 notransit = true
 floodfill = false
+certsdir = %s
 log = file
 logfile = %s
 loglevel = warn
@@ -61788,7 +61872,7 @@ enabled = false
 enabled = false
 [upnp]
 enabled = false
-`, logPath, samPort)
+`, certsDir, logPath, samPort)
 }
 
 // startI2PD writes i2pd.conf (regenerated each run), starts a dedicated i2pd and
@@ -61804,8 +61888,15 @@ func startI2PD(ctx context.Context, cfg *I2PConfig, binary string, svc *I2PServi
     // A previous server run may have left its i2pd behind (SIGKILL, power loss)
     reapStaleI2PD(pidPath, binary)
 
+    // Without the packaged reseed certificates i2pd cannot verify a reseed: the I2P check
+    // reports unavailable and the reason is logged, and no i2pd.conf is written or started
+    certsDir := findI2PCertsDir()
+    if certsDir == "" {
+        return "", fmt.Errorf("no i2pd reseed certificates directory found (%s): I2P is unavailable", strings.Join(i2pCertsDirs, ", "))
+    }
+
     samPort := getRandomAvailablePort()
-    if err := updateI2PConf(confPath, []byte(getI2PDConf(samPort, filepath.Join(paths.GetLogDir(), "i2pd.log")))); err != nil {
+    if err := updateI2PConf(confPath, []byte(getI2PDConf(samPort, filepath.Join(paths.GetLogDir(), "i2pd.log"), certsDir))); err != nil {
         return "", fmt.Errorf("failed to write i2pd.conf: %w", err)
     }
     // Empty tunnel definitions: nothing but our SAM session may exist
@@ -62385,7 +62476,7 @@ Every server MUST have a companion client. The client provides terminal-based ac
 - CI/CD pipelines
 - Power users who prefer terminal
 
-**Agent remains optional** - only needed for monitoring, remote management, or similar projects (see "When Agent is Needed" section).
+**Agent remains optional** - only needed where part of the product runs on, or observes, a machine that needs no full server (see "When Agent is Needed" section).
 
 When a project includes a client, it provides a terminal-based interface for interacting with the server. The client supports both standard command-line usage and an interactive TUI (Terminal User Interface) mode.
 
@@ -62594,7 +62685,7 @@ cli:
 | `cli.update_checksum_invalid` | CLI | The SHA-256 did not match the published checksum (versions, OS-arch) |
 | `cli.update_forced` | CLI | The CLI is below `cli_min_version` and refuses further requests (current version, minimum) |
 
-**Where they are recorded:** server events go to the server audit log (PART 11). CLI events are written to the CLI's own `cli.log` as audit-format lines (timestamp, event, the fields above) and printed to stderr. The CLI sends no telemetry and no endpoint exists to report them, so the server audit log never contains them.
+**Where they are recorded:** server events go to the server audit log (PART 11). CLI events are written to the CLI's own log file (`log.file`; empty is `{log_dir}/cli.log`) as audit-format lines (timestamp, event, the fields above) and printed to stderr. The CLI sends no telemetry and no endpoint exists to report them, so the server audit log never contains them.
 
 ## User/Org Context (Smart Detection, NON-NEGOTIABLE)
 
@@ -63510,8 +63601,8 @@ func buildMainWindow(config *Config, m3 *material3.Theme) *primitives.BoxWidget 
     // Content area — implement based on CLI functionality. Use
     // gogpu/ui's Material 3 / Fluent / Cupertino theme packages for OS
     // light/dark detection; never invent a literal hex palette (see
-    // Color Palette rule) — the 0x6750A4 seed above is a placeholder,
-    // resolve it from the detected OS theme instead.
+    // Color Palette rule). The toolkit requires a seed: 0x6750A4 above is its standard
+    // Material 3 baseline and stays; only light/dark follows the OS, and no seed is derived from it.
     return primitives.Box().Padding(24).Gap(12)
 }
 ```
@@ -63522,7 +63613,7 @@ func buildMainWindow(config *Config, m3 *material3.Theme) *primitives.BoxWidget 
 ```go
 func IsRemoteSession() bool {
     // SSH detection
-    if os.Getenv("SSH_CLIENT") != "" || os.Getenv("SSH_TTY") != "" {
+    if os.Getenv("SSH_CLIENT") != "" || os.Getenv("SSH_TTY") != "" || os.Getenv("SSH_CONNECTION") != "" {
         return true
     }
 
@@ -64362,11 +64453,11 @@ func resolveYamlExtension(path string) string {
 
 | Key | Default | Flag | Environment | Description |
 |-----|---------|------|-------------|-------------|
-| `server.primary` | `""` | `--server` | `{PROJECT_NAME}_SERVER_PRIMARY`, `DOMAIN` + `PORT` | The server URL ("Server Address Resolution"); the flag saves it only while the key is empty |
+| `server.primary` | `""` | `--server` | `{PROJECT_NAME}_SERVER_PRIMARY`, `DOMAIN` + `PORT` | The server URL ("Server Address Resolution"); the flag saves it only while the key is empty or invalid ("Server Address Resolution") |
 | `server.api_version` | `v1` | - | - | API version prefix; must match the server |
 | `server.admin_path` | `administration` | - | - | Admin path; must match the server |
 | `server.timeout` | `30s` | - | `{PROJECT_NAME}_SERVER_TIMEOUT` | Request timeout |
-| `server.retry` | `3` | - | - | Retries after the first attempt (`3` means at most 4 attempts) of an idempotent request that failed with a network error or `408`, `429`, `502`, `503`, `504` ("Retry scope", PART 9); never a non-idempotent `POST` |
+| `server.retry` | `3` | - | - | Retries after the first attempt (`3` means at most 4 attempts) of an idempotent request that failed with a network error or `408`, `429`, `502`, `503`, `504` ("Retry scope", PART 9); a non-idempotent `POST` only when it provably never reached the peer (DNS failure, connection refused, TLS failure before the request is written) |
 | `server.retry_delay` | `1s` | - | - | Base of the exponential backoff: the wait before retry n is the delay times 2^(n-1), capped at 30 seconds, with jitter; a `Retry-After` header wins ("Retry scope", PART 9) |
 | `server.cluster` | `[]` | - | - | Cluster URLs read from the health response; written by the client, never by hand ("CLI Cluster Failover") |
 | `auth.token` | `""` | `--token` | `{PROJECT_NAME}_TOKEN`, `TOKEN` | API token; the flag saves it only under "Token validity and replacement" ("Authentication"), and an environment token is never saved |
@@ -64755,7 +64846,7 @@ update:
 | `--version` | `-v` | - | Stdout, exit `0`; never opens the TUI |
 | `--shell completions [SHELL]` | - | - | Prints the completion script |
 | `--shell init [SHELL]` | - | - | Prints the eval-ready wrapper |
-| `--server URL` | - | `server.primary` | One run; saved only while the key is empty |
+| `--server URL` | - | `server.primary` | One run; saved only while the key is empty or invalid |
 | `--token TOKEN` | - | `auth.token` | One run; saved only under "Token validity and replacement" ("Authentication") |
 | `--token-file FILE` | - | `auth.token_file` | One run; never saved |
 | `--user NAME` | - | - | Target user or org (`@user`, `+org`, or a bare name tried as user, then org); one run |
@@ -65195,6 +65286,7 @@ import (
 
 // BuildAPIURL constructs a properly encoded API URL
 // ALWAYS use this function - NEVER fmt.Sprintf with user input
+// Every {name} of path is replaced from pathParams, {api_version} included: callers pass the client's configured server.api_version
 func BuildAPIURL(baseURL, path string, pathParams map[string]string, queryParams map[string]string) string {
     // Start with base URL
     u, err := url.Parse(baseURL)
@@ -65202,13 +65294,18 @@ func BuildAPIURL(baseURL, path string, pathParams map[string]string, queryParams
         return ""
     }
 
-    // Build path with encoded parameters
+    // Decoded and encoded forms of the path are built side by side: URL.Path holds the
+    // decoded value and URL.RawPath the encoding, so String() never escapes a % twice
+    decodedPath := path
     encodedPath := path
     for key, value := range pathParams {
         placeholder := "{" + key + "}"
-        encodedPath = strings.Replace(encodedPath, placeholder, url.PathEscape(value), -1)
+        decodedPath = strings.ReplaceAll(decodedPath, placeholder, value)
+        encodedPath = strings.ReplaceAll(encodedPath, placeholder, EncodePathSegment(value))
     }
-    u.Path = strings.TrimSuffix(u.Path, "/") + encodedPath
+    basePath := strings.TrimSuffix(u.EscapedPath(), "/")
+    u.Path = strings.TrimSuffix(u.Path, "/") + decodedPath
+    u.RawPath = basePath + encodedPath
 
     // Add query parameters (properly encoded)
     if len(queryParams) > 0 {
@@ -65223,10 +65320,10 @@ func BuildAPIURL(baseURL, path string, pathParams map[string]string, queryParams
     return u.String()
 }
 
-// EncodePathSegment encodes a single path segment
+// EncodePathSegment encodes a single path segment; + is encoded too, as the table below requires
 // Use for: usernames, org names, resource IDs, filenames
 func EncodePathSegment(segment string) string {
-    return url.PathEscape(segment)
+    return strings.ReplaceAll(url.PathEscape(segment), "+", "%2B")
 }
 
 // EncodeQueryValue encodes a query parameter value
@@ -65248,27 +65345,31 @@ func BuildQueryString(params map[string]string) string {
 ### Usage Examples
 
 ```go
+// The routes in these examples are illustrative: a project uses its own routes from IDEA.md
+// (regular-user routes exist only when the project defines them, PART 34)
+
 // NEVER do this - injection vulnerability!
-badURL := fmt.Sprintf("%s/api/{api_version}/users/%s/pastes", serverURL, username)
+badURL := fmt.Sprintf("%s/api/{api_version}/pastes/%s", serverURL, id)
 
 // ALWAYS do this - properly encoded
-goodURL := urlutil.BuildAPIURL(serverURL, "/api/{api_version}/users/{username}/pastes",
-    map[string]string{"username": username},
+// apiVersion is server.api_version of cli.yml or agent.yml
+goodURL := urlutil.BuildAPIURL(serverURL, "/api/{api_version}/pastes/{id}",
+    map[string]string{"api_version": apiVersion, "id": id},
     nil,
 )
 
 // With query parameters
 searchURL := urlutil.BuildAPIURL(serverURL, "/api/{api_version}/search",
-    nil,
+    map[string]string{"api_version": apiVersion},
     map[string]string{
         "q": searchTerm,
         "limit": "10",
-        "lang": language
+        "lang": language,
     },
 )
 
 // For single segments
-path := "/api/{api_version}/users/" + urlutil.EncodePathSegment(username) + "/pastes"
+path := "/api/" + urlutil.EncodePathSegment(apiVersion) + "/pastes/" + urlutil.EncodePathSegment(id)
 ```
 
 ### What MUST Be Encoded
@@ -65298,38 +65399,49 @@ path := "/api/{api_version}/users/" + urlutil.EncodePathSegment(username) + "/pa
 
 ### API Client Implementation
 
+The routes below are illustrative; a project replaces them with its own. `GetUserAgent` is the function under "Implementation" above and `APIResponse` plus `ParseAPIResponse` are the types and parser under "Universal API response parser", all in this `api` package.
+
 ```go
 // src/client/api/client.go
 package api
 
 import (
+    "fmt"
+    "io"
     "net/http"
+    "strconv"
+    "strings"
+    "time"
+
     "github.com/{project_org}/{internal_name}/common/urlutil"
 )
 
 type APIClient struct {
     baseURL    string
+    apiVersion string
     httpClient *http.Client
     userAgent  string
     token      string
 }
 
 // NewAPIClient creates a new API client
-func NewAPIClient(baseURL, token string) *APIClient {
+func NewAPIClient(baseURL, apiVersion, token string) *APIClient {
     return &APIClient{
         baseURL:    strings.TrimSuffix(baseURL, "/"),
+        apiVersion: apiVersion,
         httpClient: &http.Client{Timeout: 30 * time.Second},
         userAgent:  GetUserAgent(),
-        token:      token
+        token:      token,
     }
 }
 
-// GetUserResource fetches a user's resource with proper URL encoding
-func (c *APIClient) GetUserResource(username, resourceType string) (*APIResponse, error) {
-    apiURL := urlutil.BuildAPIURL(c.baseURL, "/api/{api_version}/users/{username}/{resource}",
+// GetResource fetches one resource by id with proper URL encoding
+func (c *APIClient) GetResource(resource, id string) (*APIResponse, error) {
+    apiURL := urlutil.BuildAPIURL(c.baseURL, "/api/{api_version}/{resource}/{id}",
         map[string]string{
-            "username": username,
-            "resource": resourceType
+            "api_version": c.apiVersion,
+            "resource":    resource,
+            "id":          id,
         },
         nil,
     )
@@ -65339,10 +65451,10 @@ func (c *APIClient) GetUserResource(username, resourceType string) (*APIResponse
 // SearchResources searches with proper query encoding
 func (c *APIClient) SearchResources(query string, limit int) (*APIResponse, error) {
     apiURL := urlutil.BuildAPIURL(c.baseURL, "/api/{api_version}/search",
-        nil,
+        map[string]string{"api_version": c.apiVersion},
         map[string]string{
             "q":     query,
-            "limit": strconv.Itoa(limit)
+            "limit": strconv.Itoa(limit),
         },
     )
     return c.doAPIRequest("GET", apiURL, nil)
@@ -65370,7 +65482,11 @@ func (c *APIClient) doAPIRequest(method, apiURL string, body io.Reader) (*APIRes
     }
     defer resp.Body.Close()
 
-    return ParseAPIResponse(resp)
+    raw, err := io.ReadAll(resp.Body)
+    if err != nil {
+        return nil, fmt.Errorf("reading response: %w", err)
+    }
+    return ParseAPIResponse(raw)
 }
 ```
 
@@ -65507,7 +65623,7 @@ make release
 ### CI/CD (Direct go build - NOT Makefile)
 
 ```bash
-# CI/CD runs inside `casjaysdev/go:latest` (or uses `docker run ... casjaysdev/go:latest`), NOT `actions/setup-go`
+# CI/CD runs inside the `casjaysdev/go:latest` job container (Jenkins: `docker run` on its agent), NOT `actions/setup-go`
 # See PART 28: CI/CD WORKFLOWS for complete examples
 go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o ${PROJECT_NAME}-cli ./src/client
 ```
@@ -65902,76 +66018,103 @@ Server Version: {project_version} (compatible)
 
 ## Agent Binary (OPTIONAL - NON-NEGOTIABLE WHEN IMPLEMENTED)
 
-**Agent is OPTIONAL and only needed for very specific project types.** Most projects do NOT need an agent.
+**Agent is OPTIONAL.** Most projects do NOT need one.
+
+**An agent is a headless, lighter part of the server, placed where a full server is not needed.** The server stays the one place that owns accounts, settings, data and decisions; the agent does one bounded job on another machine. It has no web UI, no admin panel, no setup wizard and no cluster membership. A task queue and a remote shell exist only in a project whose product needs them (a CI runner, automation, remote access, a SIEM), declared as capabilities. It dials out to the server, enrolls with a token the server issued, reports, and applies only what it declares.
+
+**An agent has the capabilities its project needs, and no others.** IDEA.md `### Agent` lists them; the server offers and the agent accepts only what is listed.
+
+| Capability | What it adds | Contract |
+|------------|--------------|----------|
+| `report` | Heartbeat, metrics and results (every agent) | "Agent protocol contract" |
+| `instructions` | Signed, declarative settings and desired state | "Server-to-Agent Instructions" |
+| `service` | Serves part of the product on its own ports | "Agent listeners" |
+| `stream` | Live traffic over a connection the agent opens | "Streaming channel" |
+| `tasks` | A task queue: jobs, builds, automation | "Task Queue" |
+| `shell` | Remote shell and interactive sessions | "Remote Shell" |
+
+| An agent never | Why |
+|----------------|-----|
+| Does anything its project did not declare | A send-only monitor must not be usable as a shell |
+| Accepts unsigned work from the server | TLS alone does not prove who issued it |
+| Lets the server raise what the host administrator has switched off | The host's `agent.yml` has the last word |
+| Owns accounts, settings or data of record | The server stays the authority |
 
 ### When Agent is Needed vs Not Needed
 
-**Key Question: Does the server need to reach INTO remote machines to collect data or execute commands?**
+**Key question: does part of the product have to run on, or observe, a machine where a full server is not wanted?**
 
-| Scenario | Agent Needed? | Why |
+| Scenario | Agent needed? | Why |
 |----------|---------------|-----|
-| Server collects CPU/RAM/disk from 50 machines | ✅ YES | Agent runs on each machine, pushes metrics |
-| Users upload files via web form | ❌ NO | User initiates, server receives |
-| API serves random quotes | ❌ NO | Server has all data locally |
-| Execute shell commands on remote servers | ✅ YES | Agent receives commands, executes locally |
-| CI/CD pipeline runner on build machines | ✅ YES | Agent pulls jobs, runs builds |
-| Pastebin with user submissions | ❌ NO | Pull-based, users push data |
-| Centralized log aggregation | ✅ YES | Agent tails local logs, ships to server |
-| Weather API (fetches from external sources) | ❌ NO | Server fetches, no machine access needed |
-| Backup orchestration across servers | ✅ YES | Agent runs backup commands locally |
-| Git hosting (Gitea, Forgejo) | ❌ NO | Users push/pull via git protocol |
+| A small appliance in a branch office must answer DNS even when the server is offline | ✅ YES | Part of the service runs there |
+| Users want measurements taken from their own machines | ✅ YES | The measurement only exists on that machine |
+| Workloads must be spread over extra hosts | ✅ YES | The agent provides the capacity |
+| The server needs inventory and health of managed hosts | ✅ YES | Only a process on the host can read it |
+| A network segment the server cannot reach must be checked from inside | ✅ YES | The check has to start there |
+| Users upload files through a web form | ❌ NO | The user connects to the server |
+| The API serves data it already holds | ❌ NO | Nothing runs elsewhere |
+| The server fetches data from external services | ❌ NO | The server does the request itself |
+| A full second copy of the service is wanted | ❌ NO | That is cluster mode, not an agent |
+
+### Agent Shapes
+
+One agent may combine shapes; IDEA.md `### Agent` says which it has.
+
+| Shape | What it does | Direction | Listens | Typical privileges and placement | Server unreachable |
+|-------|--------------|-----------|---------|----------------------------------|--------------------|
+| **Reporting** | Measures and sends; applies nothing | `send` | Nothing | `service-user`, host | Buffers within a bound, drops the oldest |
+| **Host** | Reports on the machine; applies declared collection or policy settings | `send` or `both` | Nothing | `root` where inventory needs it, host | Keeps the last policy and buffers |
+| **Service** | Runs part of the server's service near its users | `both` | Its protocol ports | `service-user` after binding, or `root` for host networking; host or container | Keeps serving the last applied state |
+| **Workload** | Provides capacity: runs the server's workloads on another machine | `both` | Nothing; dials out | `service-user`, or `root` to control a hypervisor; host | Running workloads continue; none are placed or moved |
 
 ### Project Examples: Agent vs No Agent
 
-**Projects that DO need an agent:**
+**Examples of projects with an agent, one row per job:**
 
-| Project Type | Example Names | What Agent Does |
-|--------------|---------------|-----------------|
-| **System Monitoring** | Zabbix, Nagios, Beszel, Netdata | Collects CPU, RAM, disk, network stats from each machine |
-| **Remote Desktop/Shell** | MeshCentral, RustDesk, Teleport | Provides remote access tunnel from the machine |
-| **Log Management** | Fluentd, Filebeat, Vector, Loki | Tails log files, ships to central server |
-| **CI/CD Runners** | GitLab Runner, GitHub Actions Runner, Drone | Pulls jobs from server, executes builds |
-| **Backup Agents** | Restic, Borg, Velero, Bacula | Runs backup commands, ships data to server |
-| **Config Management** | Puppet Agent, Salt Minion, CFEngine | Pulls and applies configuration from server |
-| **Security Scanning** | OSSEC, Wazuh, Falco, Lynis | Monitors files, processes, runs audits |
-| **Container Orchestration** | Kubernetes Kubelet, Nomad Client | Runs containers as directed by control plane |
-| **Network Monitoring** | Prometheus Node Exporter, Telegraf | Exposes machine metrics for scraping |
-| **Update Management** | Landscape Client, WSUS Client | Checks for and applies updates |
+| Product | Shape | What the agent does | What it is never given |
+|---------|-------|---------------------|------------------------|
+| DNS platform | Service | Serves the zones assigned to it, relays DHCP, applies block lists | Other zones, the management API |
+| Mail platform | Service | Accepts mail for verified domains, queues it, forwards it to the server | Mailboxes, filtering decisions |
+| Network gateway | Service | Runs DNS, DHCP, VPN and static routes on a remote appliance from a desired-state profile | Arbitrary firewall commands, a local policy editor |
+| VPN or tunnel product | Service | Terminates tunnels and applies the assigned address and filter rules | Changes to host networking outside its own interfaces and rules |
+| Cloud IDE | Workload | Runs user workspaces on extra machines and relays their terminals | A shell on the host |
+| Virtualization manager | Workload and host | Starts and stops assigned VMs and containers, reports host health | Storage, network or migration commands |
+| Directory and device management | Host | Reports inventory, packages, accounts and posture under a signed collection policy | File contents, credentials, logins |
+| Uptime monitor | Host and reporting | Reports host telemetry and runs its own checks against local services | Inbound ports on the monitored host |
+| Speed or network quality test | Reporting | Measures throughput, latency and loss from the user's machine | Other users' data, administration |
+| CI or hosting platform | Reporting | Reports health and metrics of managed machines | Jobs, builds or configuration |
+| Content delivery or cache | Service | Serves cached copies of the server's published content at a remote site | Authoring, accounts |
+| Kiosk or signage | Service | Shows the assigned playlist and keeps showing it offline | Any command beyond the declared playlist and schedule |
+| Sensor or meter collector | Reporting | Reads local devices and sends readings | Writes to the devices |
+| Backup target on a second site | Service | Receives encrypted backup copies and applies the declared retention | Decryption keys |
 
 **Projects that do NOT need an agent:**
 
-| Project Type | Example Names | Why No Agent |
-|--------------|---------------|--------------|
-| **Content APIs** | Jokes API, Quotes API, Facts API | Data is on server, clients just fetch |
-| **Pastebin/URL Shortener** | Hastebin, YOURLS, Shlink | Users push content, server stores it |
-| **Git Hosting** | Gitea, Forgejo, GitLab | Git protocol handles push/pull |
-| **Image Hosting** | Immich, Photoprism, Piwigo | Users upload, server stores/serves |
-| **Chat/Forum** | Mattermost, Discourse, Flarum | Users connect via web/API |
-| **Wiki/Docs** | Wiki.js, BookStack, Outline | Users edit via web interface |
-| **File Sharing** | Nextcloud, Seafile, FileBrowser | Web/WebDAV uploads, no machine access |
-| **Media Server** | Jellyfin, Plex, Navidrome | Serves content from local storage |
-| **Auth/SSO** | Authentik, Authelia, Keycloak | Applications connect to auth server |
-| **Status Pages** | Uptime Kuma, Gatus, Cachet | Server checks endpoints (pull-based) |
+| Project Type | Why No Agent |
+|--------------|--------------|
+| **Content APIs** (jokes, quotes, facts) | The data is on the server; clients fetch it |
+| **Pastebin / URL shortener** | Users push content and the server stores it |
+| **Git, image, file or media hosting** | Users upload and the server serves |
+| **Chat, forum, wiki** | Users connect through the web or API |
+| **Auth / SSO** | Applications connect to the auth server |
+| **Status page** | The server checks public endpoints itself |
 
 ### Agent Architecture Decision Tree
 
 ```
-Does your server need to:
+Must something happen on a machine other than the server's?
 │
-├─► Collect data FROM remote machines (metrics, logs, files)?
-│   └─► YES → Agent needed (runs on each machine, pushes to server)
+├─► NO  → no agent: users and clients connect to the server
 │
-├─► Execute commands ON remote machines (shell, backup, updates)?
-│   └─► YES → Agent needed (receives commands from server)
-│
-├─► Run jobs/tasks ON remote machines (builds, scans)?
-│   └─► YES → Agent needed (pulls jobs, executes locally)
-│
-├─► Provide remote access TO machines (shell, desktop, file transfer)?
-│   └─► YES → Agent needed (establishes reverse tunnel)
-│
-└─► Just serve an API/web interface that clients call?
-    └─► NO agent - users/clients connect TO your server
+└─► YES → Is it a whole second copy of the service?
+    │
+    ├─► YES → cluster mode, not an agent
+    │
+    └─► NO  → What happens there?
+        ├─► Something is measured or read        → Reporting or Host agent
+        ├─► Part of the service must run there   → Service agent
+        ├─► The server's workloads must run there → Workload agent
+        └─► The product runs jobs, commands or remote sessions there → agent with the `tasks` or `shell` capability
 ```
 
 ### Agent vs Webhook/API Callback
@@ -65980,99 +66123,95 @@ Does your server need to:
 
 | Mechanism | Direction | Use Case |
 |-----------|-----------|----------|
-| **Agent** | Machine ↔ Server (persistent) | Continuous metrics, remote commands, bidirectional |
-| **Webhook** | External → Server (triggered) | Event notifications, CI triggers |
+| **Agent** | Your own process on another machine ↔ server | A bounded job that must run there |
+| **Webhook** | External → Server (triggered) | Event notifications |
 | **API Poll** | Server → External (scheduled) | Weather data, external service status |
-
-**Agent = persistent daemon on remote machine communicating with central server**
 
 ### Agent Communication Patterns (CRITICAL)
 
-**Agents can SEND, RECEIVE, or BOTH depending on the project type.**
+**Every connection is opened by the agent. The direction says what travels over it.**
 
-**What this template builds.** The template implements the Send Only pattern plus ONE inbound channel: the closed, signed instruction poll ("Server-to-Agent Instructions"). An agent collects and reports, and may poll signed instructions of the types the project defines in the `### Agent` subsection of IDEA.md; there is no task queue, no task API, no job definitions and no remote shell. The Receive Only and Bidirectional rows and the examples below (CI/CD runners, remote management, orchestration, backup, SIEM) describe what a project MAY define for itself in IDEA.md and SPEC.md, with the requirements listed for bidirectional agents; the template builds none of them. When IDEA.md defines no instruction types the catalogue is EMPTY: `{base}/policy` answers an empty list and an agent never accepts or runs an instruction.
+**What this template builds.** The template implements `send`, plus one inbound channel for `receive` and `both`: the closed, signed instruction poll ("Server-to-Agent Instructions"). An agent collects and reports, and applies signed instructions of the types the project defines in the `### Agent` subsection of IDEA.md; the task queue and the remote shell are built only for the capabilities `tasks` and `shell`. When IDEA.md defines no instruction types the catalogue is EMPTY: `{base}/policy` answers an empty list and an agent never accepts or runs an instruction.
+
+**Streaming channel (only when IDEA.md declares it).** A workload or service agent whose product needs live traffic (a terminal or desktop inside a workload, previews, file transfer) keeps one WebSocket open to the server (`GET {base}/channel`, its agent token). The traffic is session data for a workload that a signed instruction already created on that agent: it never creates, changes or removes anything, never reaches the host, and the server checks the user's access before relaying it. Frames are bounded in size, the agent accepts only its own workloads, and every session is audited. IDEA.md or SPEC.md defines the streams, the frame format and the limits.
 
 **Agent listeners.** The agent opens no listener by default. Only a project whose IDEA.md `### Agent` subsection declares an inbound protocol gets one. Each listener of the declared protocol follows the server listener rules ("Raw Protocol Ports (Non-HTTP Listeners)": "Per-protocol config" and "Listener profiles"): its own address and port keys (`{proto}.address` and `{proto}.port`, or `{proto}.{profile}.address` and `{proto}.{profile}.port` for a protocol with profiles such as SMTP's `mx`, `submission` and `smtps`), the flags `--address` and `--port` (one listener) or `--{profile}-address` and `--{profile}-port` (several) and the environment variable `{PROTO}_PORT` (`{PROTO}_{PROFILE}_PORT`, for example `SMTP_SUBMISSION_PORT`). These rows belong to the project: IDEA.md `### Agent` lists them, and they are added to the Agent Configuration Key Reference, the flag table and the environment list, which are complete for the template's own rows and are never otherwise open. Only an HTTP listener serves `/healthz` and `/api/{api_version}/healthz`; a raw protocol such as SMTP never shares its socket with HTTP (the protocol greeting and an HTTP response cannot both be the first bytes), so an agent with a raw listener has no health URL and its health is `--status`.
 
+| Direction | What travels | Example |
+|-----------|--------------|---------|
+| `send` | Agent → server: reports, metrics, heartbeats | Speed test, sensor collector |
+| `receive` | Server → agent: signed settings, with a minimal outcome back | Signage playlist, cache content |
+| `both` | Reports up and signed instructions down | DNS or mail node, workspace host, gateway appliance |
 
-| Pattern | Direction | Description |
-|---------|-----------|-------------|
-| **Send Only** | Agent → Server | Agent pushes data to server (metrics, logs, status) |
-| **Receive Only** | Server → Agent | Agent receives commands/config from server |
-| **Bidirectional** | Agent ↔ Server | Agent both sends data AND receives commands |
+| If your agent needs to... | Direction |
+|---------------------------|-----------|
+| Only report | `send` |
+| Only apply what the server publishes | `receive` |
+| Report and apply settings or desired state | `both` |
+| Run the server's workloads on its machine | `both` |
 
-#### Send Only (Agent → Server)
+### Agent Examples by Kind
 
-Agent collects local data and pushes to server. Server does NOT send commands back.
+Use these to choose capabilities for a new project. A kind is a starting point: a project combines what it needs.
 
-| Project Type | Examples | What Agent Sends |
-|--------------|----------|------------------|
-| **Metrics Collection** | Beszel Agent, Telegraf, collectd | CPU, RAM, disk, network stats |
-| **Log Shipping** | Filebeat, Fluentd, Vector, Promtail | Log entries, parsed logs |
-| **Health Reporting** | Consul Agent (client mode), Serf | Node health, service status |
-| **Event Streaming** | Kafka producers, NATS publishers | Application events |
-| **Uptime Monitoring** | Uptime Kuma push mode, Healthchecks.io | Heartbeats, alive signals |
+#### Send (Agent → Server)
 
-**Characteristics:**
-- Simple, stateless agents
-- Server is passive receiver
-- Agent initiates all communication
-- No command execution on agent
-- Lower security risk (no remote code execution)
+| Kind | Examples | What the agent sends |
+|------|----------|----------------------|
+| **System metrics** | Beszel, Netdata, Glances, Telegraf, collectd | CPU, memory, disk, network, temperatures, processes |
+| **Metrics endpoint** | Prometheus Node Exporter, windows_exporter | Metrics for scraping (needs a declared listener) |
+| **Log shipping** | Filebeat, Fluent Bit, Fluentd, Vector, Promtail | Tailed log lines and parsed events |
+| **Health and discovery** | Consul client, Serf | Node and service health |
+| **Heartbeats** | Healthchecks.io ping, Uptime Kuma push | Alive signals and job completion marks |
+| **Inventory** | OCS Inventory, osquery (scheduled), GLPI agent | Hardware, packages, licenses, certificates |
+| **Network probes** | SmokePing remote, RIPE Atlas probe, private monitoring location | Latency, reachability and check results from inside a network |
+| **Sensors** | IoT gateways, power and environment collectors | Device readings |
 
-#### Receive Only (Server → Agent)
+#### Receive (Server → Agent)
 
-Agent receives configuration or commands from server. Agent does NOT push data back (or minimal status only).
+| Kind | Examples | What the agent receives |
+|------|----------|-------------------------|
+| **Configuration (pull)** | Puppet agent, CFEngine, Ansible pull | Manifests and policies to apply |
+| **Updates** | Landscape client, WSUS client, fleet updaters | Approved packages and patch windows |
+| **Certificates and secrets** | Vault Agent, certificate deployers | Renewed certificates and the reload to run |
+| **Name and address updates** | Dynamic DNS client | Records and zone changes |
+| **Feature flags** | Unleash, LaunchDarkly relay | Flag states and targeting rules |
+| **Content** | Signage player, cache node, mirror | Playlists, files, what to prune |
 
-| Project Type | Examples | What Agent Receives |
-|--------------|----------|---------------------|
-| **Config Management (pull)** | Puppet Agent, CFEngine | Configuration manifests, policies |
-| **Update Distribution** | WSUS Client, Landscape Client | Package updates, patches |
-| **DNS Updates** | Dynamic DNS clients | Zone changes, record updates |
-| **Certificate Distribution** | Vault Agent, cert-manager | TLS certificates, secrets |
-| **Feature Flags** | LaunchDarkly SDK, Unleash | Flag states, targeting rules |
+#### Both (Agent ↔ Server)
 
-**Characteristics:**
-- Agent polls server for changes
-- Server pushes config/commands
-- Minimal feedback (success/failure only)
-- Agent applies changes locally
+| Kind | Examples | Agent sends | Agent receives |
+|------|----------|-------------|----------------|
+| **CI/CD runner** | GitLab Runner, GitHub Actions runner, Jenkins agent, Drone, Woodpecker, Buildkite, Gitea and Forgejo runners | Logs, artifacts, test results, runner capacity and labels | Job definitions, build steps, environment, cancel |
+| **Remote desktop and shell** | MeshCentral, RustDesk, Teleport, Guacamole, TacticalRMM | Screen, terminal output, files | Keyboard and mouse, commands, file transfers |
+| **Security, SIEM and EDR** | Wazuh, OSSEC, Velociraptor, Falco, Lynis-style auditors | Security events, file integrity, process and login data, scan results | Detection rules, hunt queries, response actions (isolate, kill, quarantine) |
+| **Network intrusion sensor** | Suricata, Zeek, CrowdSec remote agent | Alerts and flow records | Rule sets and block lists |
+| **Vulnerability scanning** | OpenVAS remote scanner, Trivy node scanner | Findings | Scan targets, schedules, signatures |
+| **Container orchestration** | Kubelet, Nomad client, Swarm worker, Portainer agent | Workload status, resource use, container logs | Workload specs, deploy, scale, stop |
+| **Virtualization node** | Proxmox-style node, libvirt host manager | Host and guest state | Guest lifecycle, console, snapshots |
+| **Backup** | Bacula file daemon, Veeam agent, restic or Borg wrappers | Status, file metadata, progress, data | Schedules, retention, restore requests |
+| **Configuration (push)** | Salt minion, Ansible with callback | Execution results and state reports | State definitions, ad-hoc commands |
+| **Workflow and automation worker** | Automation engines' remote runners | Step results | Steps to run |
+| **Build, render and compute worker** | Render farm node, transcoder, GPU inference worker | Progress and results | Work items and model or asset versions |
+| **Game and application hosting** | Pterodactyl Wings, hosting panel nodes | Server state and console output | Create, start, stop, console input |
+| **Edge computing** | Azure IoT Edge, AWS Greengrass | Telemetry and processed data | Deployment manifests and models |
+| **Device management** | Fleet, MDM-style desktop agents | Posture and compliance | Policies, lock, wipe, software install |
+| **Database replica manager** | Replication and failover agents | Lag and health | Promote, repoint, rebuild |
 
-#### Bidirectional (Agent ↔ Server) - MOST COMMON
+#### Capabilities by project type
 
-Agent both sends data AND receives commands. Full two-way communication.
-
-| Project Type | Examples | Agent Sends | Agent Receives |
-|--------------|----------|-------------|----------------|
-| **CI/CD Runners** | Jenkins Agent, GitLab Runner, GitHub Actions Runner, Drone Runner, Buildkite Agent | Build logs, artifacts, test results, status | Job definitions, build commands, environment vars |
-| **Remote Management** | MeshCentral Agent, RustDesk, Teleport, Apache Guacamole | Screen capture, file data, command output | Mouse/keyboard input, file transfers, shell commands |
-| **Container Orchestration** | Kubernetes Kubelet, Nomad Client, Docker Swarm Agent | Pod status, resource usage, container logs | Pod specs, deployments, scaling commands |
-| **Backup Orchestration** | Veeam Agent, Commvault, Bacula File Daemon | Backup status, file metadata, transfer progress | Backup schedules, retention policies, restore commands |
-| **Security/SIEM** | Wazuh Agent, OSSEC, Velociraptor | Security events, file integrity, process info | Detection rules, response actions, hunt queries |
-| **Config Management (push)** | SaltStack Minion, Ansible (with callback) | Execution results, state reports | State definitions, ad-hoc commands |
-| **Edge Computing** | Azure IoT Edge, AWS Greengrass | Telemetry, processed data | Deployment manifests, ML models |
-| **Database Replication** | MySQL Replica, PostgreSQL Standby | Replication lag, health status | WAL segments, replication commands |
-
-**Characteristics:**
-- Persistent connection (WebSocket, gRPC, or long-poll)
-- Full command-and-control capability
-- Rich status reporting
-- Higher complexity and security considerations
-- Requires authentication and authorization
-
-### Communication Pattern Decision Matrix
-
-| If your agent needs to... | Pattern | Example |
-|---------------------------|---------|---------|
-| Only report metrics/logs | **Send Only** | Beszel, Filebeat |
-| Only receive config updates | **Receive Only** | Puppet, WSUS |
-| Report status AND execute commands | **Bidirectional** | Jenkins, MeshCentral |
-| Provide remote shell/desktop | **Bidirectional** | RustDesk, Teleport |
-| Run builds/jobs on demand | **Bidirectional** | GitLab Runner, Drone |
-| Execute backups on schedule from server | **Bidirectional** | Veeam, Bacula |
-| Only push heartbeats | **Send Only** | Healthchecks.io |
-| Apply configurations pulled from server | **Receive Only** | Puppet, CFEngine |
-| Both apply config AND report detailed state | **Bidirectional** | Salt, Ansible+callback |
+| Project type | Capabilities |
+|--------------|--------------|
+| Monitoring, inventory, log shipping | `report` |
+| Uptime and network checks | `report`, `instructions` |
+| Configuration and update management | `report`, `instructions` |
+| DNS, mail, proxy, gateway, VPN, cache, signage | `report`, `instructions`, `service` |
+| CI/CD, automation, build, render, AI workers | `report`, `instructions`, `tasks` |
+| Backup orchestration | `report`, `instructions`, `tasks` |
+| Cloud IDE, virtualization, containers, game hosting | `report`, `instructions`, `stream`, `tasks` |
+| Remote access, support, device management | `report`, `instructions`, `stream`, `shell` |
+| Security, SIEM and EDR | `report`, `instructions`, `tasks`, `shell` for response actions |
+| Hosting control panel | `report`, plus `instructions`, `tasks`, `stream` or `shell` as its features need them |
 
 ### Agent identity in project tables
 
@@ -66080,12 +66219,12 @@ Agent both sends data AND receives commands. Full two-way communication.
 
 ### Server-to-Agent Instructions (signed, declarative, bounded)
 
-**Applies to every instruction the server delivers, so in practice when the direction is `receive` or `both`.** A `send`-only agent has no instruction types: `{base}/policy` exists for every agent and answers an empty list, and the agent never accepts or runs anything ("What this template builds"). Anything the server delivers to an agent that changes what the agent does (a policy, a schedule, a configuration) is a SIGNED, DECLARATIVE instruction: values from a closed schema, never a script, a shell command or code, and never a task queue ("Tasks" above). TLS carries it, in addition to the signature and never instead of it.
+**Applies to every instruction the server delivers, so in practice when the direction is `receive` or `both`.** A `send`-only agent has no instruction types: `{base}/policy` exists for every agent and answers an empty list, and the agent never accepts or runs anything ("What this template builds"). Anything the server delivers to an agent that changes what the agent does (a policy, a schedule, a configuration) is a SIGNED, DECLARATIVE instruction: values from a closed schema, never a script, a shell command or code. Jobs go through the "Task Queue" and sessions through "Remote Shell", only for agents that declare those capabilities. TLS carries it, in addition to the signature and never instead of it.
 
 | Item | Contract |
 |------|----------|
 | **Envelope** | JSON `{ "kid": "...", "alg": "ed25519", "payload": "<base64url JSON>", "sig": "<base64url Ed25519 signature over the payload bytes>" }` |
-| **Payload** | `{ "agent_id": "...", "seq": 42, "issued_at": "RFC 3339 UTC", "expires_at": "RFC 3339 UTC", "type": "...", "body": { ... } }`. `type` is one of the closed set the project declares in IDEA.md `### Agent` (plus the built-in `key_rollover` and `key_revoke`); `body` is validated against that type's schema, which IDEA.md also declares |
+| **Payload** | `{ "agent_id": "...", "seq": 42, "issued_at": "RFC 3339 UTC", "expires_at": "RFC 3339 UTC", "type": "...", "body": { ... } }`. `type` is one of the closed set the project declares in IDEA.md `### Agent` (plus the built-in `key_rollover` and `key_revoke`, and `shell_open` for agents with `shell`); `body` is validated against that type's schema, which IDEA.md also declares |
 | **Signing key** | An Ed25519 key the server generates the first time it needs one; the private half is `agents.signing_key` in `secrets.yml` (`enc:v1:`, shared in Cluster Mode through `srv_secrets`), the public half and its `kid` (the first 16 hex characters of the SHA-256 of the public key) are returned in the registration response as `kid` and `public_key` (the 32 raw bytes of the Ed25519 public key, base64url without padding) and by the agent's policy poll |
 | **Trust** | The agent pins the public key it received at registration, over TLS, and trusts only pinned keys. A rotation is a `key_rollover` instruction signed by a currently trusted key that introduces the next `kid` and public key; a `key_revoke` names a `kid` to stop trusting and must be signed by a DIFFERENT trusted key. An agent left with no trusted key reports `policy_state: key_unknown` in its next heartbeat ("Agent protocol contract") and applies nothing until it is enrolled again |
 | **Verification, in order** | (1) `kid` is trusted and the signature verifies (constant time); (2) `agent_id` is this agent's own; (3) `expires_at` has not passed and `issued_at` is not in the future, each with 5 minutes of clock skew; (4) `seq` is greater than the last applied `seq` for this agent, which the agent persists; (5) `type` is known; (6) `body` validates against its schema. An instruction that fails any step is dropped whole, logged once at WARN with the failing step, never partly applied, and never executed |
@@ -66108,48 +66247,80 @@ Both write the audit events `agent.signing_key_rotated` and `agent.signing_key_r
 
 | Pattern | Risk Level | Key Concerns |
 |---------|------------|--------------|
-| **Send Only** | Low | Data exfiltration, DoS via flood |
-| **Receive Only** | Medium | Malicious config, unauthorized updates |
-| **Bidirectional** | High | Remote code execution, lateral movement |
+| `send` | Low | Data exfiltration, DoS via flood |
+| `receive` | Medium | Malicious config, unauthorized updates |
+| `both` | High | Unauthorized changes on the agent's machine, abuse of its workloads, lateral movement |
 
-**Bidirectional agents require:**
+**`both` agents require:**
 - Strong authentication (mTLS, tokens)
 - Authorization (what commands can execute)
 - Audit logging (who did what)
 - Input validation (prevent injection)
 - Sandboxing where possible
 
-### Determining If YOUR Project Needs Agent
+### Task Queue (capability `tasks`)
 
-Answer these questions for your specific project:
+Only when IDEA.md `### Agent` lists `tasks`. The server queues work, the agent claims it, runs it and reports. IDEA.md declares the closed set of task types with each payload schema, whether a type is safe to run again (`idempotent`), its timeout and its attempts.
 
-1. **Where does the data originate?**
-   - On user devices → No agent (users submit data)
-   - On remote servers you manage → Agent likely needed
+```sql
+-- agent_tasks: work queued for agents; only when the agent declares the tasks capability
+CREATE TABLE agent_tasks (
+    id TEXT PRIMARY KEY,
+    -- NULL while queued for any agent with matching labels
+    agent_id TEXT REFERENCES agents(id) ON DELETE NO ACTION,
+    type TEXT NOT NULL,
+    -- the signed envelope, built like an instruction envelope, with the task id in place of seq
+    envelope TEXT NOT NULL,
+    -- JSON array of labels an agent must have; set by the application
+    labels TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'claimed', 'running', 'succeeded', 'failed', 'cancelled', 'expired')),
+    attempts INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 1,
+    lease_expires_at TIMESTAMP,
+    requested_by TEXT NOT NULL,
+    result TEXT,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    finished_at TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_agent_tasks_queue ON agent_tasks(state, agent_id, created_at);
+-- Lives in server.db beside agents. Deleting an agent deletes its tasks in the same transaction; the daily cleanup
+-- deletes finished and expired tasks after the retention IDEA.md declares (default 30 days)
+```
 
-2. **Who initiates the connection?**
-   - User/client initiates → No agent (standard API)
-   - Server needs to reach machines → Agent needed
+| Route | Contract |
+|-------|----------|
+| `GET {base}/{name}/tasks` | Account token: the agent's tasks, newest first, paginated like every list |
+| `POST {base}/{name}/tasks` | Account token: queue a task, `{ "type", "payload", "labels", "expires_at" }`; `201` with its `id`; an undeclared type or a payload outside its schema is `400 VALIDATION_FAILED` |
+| `DELETE {base}/{name}/tasks/{id}` | Account token: cancel; a finished task is `409 CONFLICT` |
+| `POST {base}/tasks/claim` | Agent token: `{ "slots": n, "labels": [...] }`; long poll up to 30 seconds; `data` is `{ "tasks": [envelopes], "cancel": [ids] }`, at most `n` tasks, claimed in one transaction so no task reaches two agents, on any cluster node |
+| `PATCH {base}/tasks/{id}` | Agent token: `{ "state": "running" \| "succeeded" \| "failed", "result": {...} }`; renews the lease; another agent's task is `404 NOT_FOUND`, a lost lease `409 CONFLICT` |
+| `POST {base}/tasks/{id}/logs` | Agent token: `{ "offset": n, "data": "..." }`; a repeated offset is ignored; past the log size limit `413 CONTENT_TOO_LARGE` |
 
-3. **What runs on remote machines?**
-   - Nothing (just users with browsers) → No agent
-   - Background daemon collecting/executing → Agent needed
+Every response uses the standard envelope and error codes ("Standard Response Formats", "Standard Error Codes"). The account routes exist in each scope the agent has, under that scope's `{base}`, and are in the route inventory like every API route.
 
-4. **Is it push or pull?**
-   - Server pulls from external APIs → No agent
-   - Machines push data to server → Agent needed
+| Rule | Detail |
+|------|--------|
+| **Lease** | 60 seconds, renewed by each status or log call. An expired lease re-queues an idempotent task while attempts remain; any other becomes `failed` with `lease_lost`, never run twice |
+| **Cancel** | A queued task becomes `cancelled` at once; a running one is named in `cancel`, stopped with its process group, then reported |
+| **Concurrency** | `tasks.concurrency` (default `1`) slots; each task runs in its own directory under `tasks.work_dir`, removed when it ends |
+| **Scripts** | A type whose payload is a command or script (a CI step, an automation action) is declared as such in IDEA.md and runs only while the host has `tasks.scripts: true` (default `false`), as `tasks.run_as`, never as root unless `agent_privileges: root` is declared |
+| **Secrets** | Sent with the claimed task only, masked in logs, never written to disk, discarded when the task ends |
 
-### Project Types That Need Agent
+### Remote Shell (capability `shell`)
 
-| Category | Examples | Agent Purpose |
-|----------|----------|---------------|
-| **Monitoring** | Zabbix, Nagios, Prometheus Node Exporter | Machine metrics, health checks |
-| **Remote Management** | MeshCentral, RustDesk, TeamViewer | Remote shell, desktop, file transfer |
-| **System Monitor** | Beszel, Netdata, Glances | Real-time system stats |
-| **Log Shipping** | Fluentd, Filebeat, Vector | Tail and forward logs |
-| **Backup** | Restic, Borg, Duplicati | Execute local backups |
-| **Config Management** | Puppet, Ansible (pull mode), Salt | Apply configurations |
-| **Security/Compliance** | OSSEC, Wazuh, Lynis | Security scanning, audit |
+Only when IDEA.md `### Agent` lists `shell`, with `stream`. It is for products whose job is remote access or interactive operation of the host.
+
+| Rule | Detail |
+|------|--------|
+| **Host opt-in** | `shell.enabled` is `false` until the host's administrator sets it in `agent.yml`; no server setting or instruction turns it on |
+| **Session start** | A signed `shell_open` instruction, body `{ "session_id", "mode": "pty" or "exec", "expires_at" }`, a built-in type like `key_rollover` for agents with `shell`; the agent then carries that session over the streaming channel, and commands travel there, never in an instruction |
+| **Who** | A permission separate from agent management; fresh authentication plus a second factor when the account has one |
+| **Account** | The session runs as `shell.run_as` (default: the service user); root only with `agent_privileges: root` and an explicit `shell.run_as: root` |
+| **Limits** | Closed after `shell.idle_timeout` (default `15m`) and at most 8 hours; revoking the token or stopping the service closes every session at once |
+| **Audit** | Open and close with actor, agent, account and duration, on server and agent; an `exec` command line is recorded; a transcript only when IDEA.md declares it and tells the user |
+
+A project may offer file transfer and remote desktop the same way: a declared capability, host opt-in, a signed session start, the streaming channel and the same audit.
 
 ### Agent Runs Directly on the System, NOT Container
 
@@ -66568,7 +66739,7 @@ func GenerateAgentToken(scope AgentScope) string {
 | `server.api_version` | `v1` | - | - | API version prefix; must match the server |
 | `server.admin_path` | `administration` | - | - | Admin path; must match the server |
 | `server.timeout` | `30s` | - | - | Request timeout |
-| `server.retry` | `3` | - | - | Retries after the first attempt (`3` means at most 4 attempts) of an idempotent request that failed with a network error or `408`, `429`, `502`, `503`, `504` ("Retry scope", PART 9); never a non-idempotent `POST` |
+| `server.retry` | `3` | - | - | Retries after the first attempt (`3` means at most 4 attempts) of an idempotent request that failed with a network error or `408`, `429`, `502`, `503`, `504` ("Retry scope", PART 9); a non-idempotent `POST` only when it provably never reached the peer (DNS failure, connection refused, TLS failure before the request is written) |
 | `server.retry_delay` | `5s` | - | - | Base of the exponential backoff: the wait before retry n is the delay times 2^(n-1), capped at 30 seconds, with jitter; a `Retry-After` header wins ("Retry scope", PART 9) |
 | `server.reconnect_delay` | `10s` | - | - | Delay before a reconnect attempt |
 | `server.cluster` | `[]` | - | - | Cluster URLs from the health response; written by the agent, never by hand ("Agent Cluster Failover") |
@@ -66584,6 +66755,13 @@ func GenerateAgentToken(scope AgentScope) string {
 | `collection.interval` | `60s` | - | `{PROJECT_NAME}_AGENT_COLLECTION_INTERVAL` | Collection interval |
 | `collection.batch_size` | `100` | - | - | Samples per report request; at most `1000`, the server's fixed limit |
 | `collection.buffer_size` | `1000` | - | - | Samples buffered while offline; the oldest are dropped first |
+| `tasks.concurrency` | `1` | - | - | Task slots (`tasks` capability) |
+| `tasks.work_dir` | `""` | - | - | Task directories; empty is `{data_dir}/tasks` |
+| `tasks.scripts` | `false` | - | - | Host opt-in for command and script task types |
+| `tasks.run_as` | `""` | - | - | Account for task processes; empty is the service user |
+| `shell.enabled` | `false` | - | - | Host opt-in for remote sessions (`shell` capability) |
+| `shell.run_as` | `""` | - | - | Account for sessions; empty is the service user |
+| `shell.idle_timeout` | `15m` | - | - | Idle sessions are closed |
 | `health.enabled` | `true` | - | - | Report health to the server |
 | `health.interval` | `30s` | - | - | Health report interval |
 | `log.level` | `info` | - | - | `debug`, `info`, `warn` or `error` |
@@ -67029,7 +67207,7 @@ SERVER STARTUP                          AGENT STARTUP
 | Authenticate with agent token | User operations |
 | Perform its designated function | Interactive modes (TUI/GUI) |
 | Report status/data to server | Server configuration |
-| Collect and report data (no task API: a project defines its own) | Anything outside its scope |
+| Collect and report data, and run what its declared capabilities allow | Anything outside its scope |
 
 **Example by project type:**
 
@@ -68899,7 +69077,7 @@ A provider whose `backchannel_logout` is turned on after users signed in has `NU
 
 SAML is a browser protocol; API clients cannot complete it headlessly. The API flow bridges to the system browser:
 
-The routes are in the Auth API table and the exact steps are under "SAML API-mode (native/JSON client) flow" there: `GET /api/{api_version}/server/auth/saml/{provider}` returns `{ redirect_url, request_id }`, the browser completes the login at the ACS endpoint, and the client then polls `POST /api/{api_version}/server/auth/saml/{provider}/exchange` with `{ request_id }` (plus the one-time `code` when it captured the deep link): `202` while pending, `200` with the session token (or a 2FA challenge) once the ACS step completed, `410` once `request_id` expires. A new account completes the first-login username confirmation in the browser before the `code` is minted.
+The routes are in the Auth API table and the exact steps are under "SAML API-mode (native/JSON client) flow" there: `GET /api/{api_version}/server/auth/saml/{provider}` returns `{ redirect_url, request_id }`, the browser completes the login at the ACS endpoint, and the client then polls `POST /api/{api_version}/server/auth/saml/{provider}/exchange` with `{ request_id }` alone: `202` while pending, `200` with the session token (or a 2FA challenge) once the ACS step completed, `410` once `request_id` expires. A new account completes the first-login username confirmation in the browser before the `code` is minted.
 
 ## Configuration
 
@@ -70048,21 +70226,21 @@ Organizations - only for projects with multi-user collaboration.
 
 1. Client calls `GET /api/{api_version}/server/auth/oidc/{provider}` and receives `{ redirect_url, request_id }`. The server creates the transaction `request_id` holding `state`, `nonce` and the PKCE `code_verifier` (S256 challenge in the URL), and sets the provider `redirect_uri` to the browser callback `/server/auth/oidc/{provider}/callback`.
 2. Client opens `redirect_url` in the system browser; the user authenticates at the provider.
-3. The provider redirects the browser to `/server/auth/oidc/{provider}/callback`. The server matches `state` to the transaction, exchanges the authorization code with the held `code_verifier`, validates the ID token (`nonce`, issuer, audience), resolves the identity and applies the mapping rules. If a first-login username confirmation is required, the browser completes `/server/auth/external/username` first. Only once the account exists does the server mint a one-time `code` stored on the transaction. The browser shows a "you may return to the app" page (and, where supported, a deep link carrying the `code`).
-4. Client calls `POST /api/{api_version}/server/auth/oidc/{provider}/callback` with `{ request_id }` (and the `code` if it captured the deep link). It returns `202 pending` until step 3 has completed, then `200` with the session token (or the 2FA challenge, matching the login response shape).
-5. `request_id` is a 256-bit random secret returned only to the client that began the login, so holding it is the binding: the exchange requires it, and the `code` (when the client captured a deep link) is an additional proof, never a substitute; with no deep link the client simply polls with `request_id`. The transaction, `state` and `code` are single-use and expire after 5 minutes by default; a replayed or mismatched `request_id`, `state` or `code` returns `400 INVALID_REQUEST` and ends the transaction.
+3. The provider redirects the browser to `/server/auth/oidc/{provider}/callback`. The server matches `state` to the transaction, exchanges the authorization code with the held `code_verifier`, validates the ID token (`nonce`, issuer, audience), resolves the identity and applies the mapping rules. If a first-login username confirmation is required, the browser completes `/server/auth/external/username` first. Only once the account exists does the server mint a one-time `code` stored on the transaction. The browser shows a "you may return to the app" page; it carries no code and no deep link.
+4. Client calls `POST /api/{api_version}/server/auth/oidc/{provider}/callback` with `{ request_id }` alone. It returns `202 pending` until step 3 has completed, then `200` with the session token (or the 2FA challenge, matching the login response shape).
+5. `request_id` is a 256-bit random secret returned only to the client that began the login, so holding it is the binding: the exchange requires it, and polling with `request_id` is the one supported handoff: the server defines no callback URI, no client registration and no deep link, and the one-time `code` is stored server-side as its SHA-256 hash and never leaves the server. The transaction, `state` and `code` are single-use and expire after 5 minutes by default; a replayed or mismatched `request_id`, `state` or `code` returns `400 INVALID_REQUEST` and ends the transaction.
 
 **SAML API-mode (native/JSON client) flow:** SAML is inherently a browser redirect + POST-binding protocol, so a native client cannot receive the assertion directly. The API flow bridges this the same way it does for OIDC (get URL → exchange), but the exchange is decoupled because the assertion lands in the browser, not the client:
 
 1. Client calls `GET /api/{api_version}/server/auth/saml/{provider}` and receives `{ redirect_url, request_id }`. The `redirect_url` embeds the AuthnRequest and a server-generated `RelayState` bound to `request_id`.
 2. Client opens `redirect_url` in the system browser. The user authenticates at the IdP.
-3. The IdP POSTs the SAMLResponse to the SP browser endpoint `/server/auth/saml/{provider}/acs`. The SP validates the assertion, resolves the identity, and stores a short-lived one-time `code` keyed by `request_id`/`RelayState`. If a first-login username confirmation is required, the browser completes `/server/auth/external/username` first; the `code` is only minted once the account exists. The browser shows a "you may return to the app" success page (and, where supported, a deep link carrying the `code`).
-4. Client polls `POST /api/{api_version}/server/auth/saml/{provider}/exchange` with `{ request_id }` (and the `code` if it captured the deep link). It returns `202 pending` until the ACS callback has completed, then `200` with the session token (or a 2FA challenge, matching the login response shape).
+3. The IdP POSTs the SAMLResponse to the SP browser endpoint `/server/auth/saml/{provider}/acs`. The SP validates the assertion, resolves the identity, and stores a short-lived one-time `code` keyed by `request_id`/`RelayState`. If a first-login username confirmation is required, the browser completes `/server/auth/external/username` first; the `code` is only minted once the account exists. The browser shows a "you may return to the app" success page; it carries no code and no deep link.
+4. Client polls `POST /api/{api_version}/server/auth/saml/{provider}/exchange` with `{ request_id }` alone. It returns `202 pending` until the ACS callback has completed, then `200` with the session token (or a 2FA challenge, matching the login response shape).
 5. `request_id`/`code` are single-use, bound to the originating client, and expire after a short window (default 5m) to prevent interception or replay.
 
 **SLO in API-mode:** `POST /api/{api_version}/server/auth/saml/{provider}/slo` ends the local session immediately and, when `slo_enabled`, returns `{ redirect_url }` for the client to open so the IdP session is also terminated; IdP-initiated logout is handled entirely server-side at `/server/auth/saml/{provider}/slo/callback`.
 
-**LDAP API-mode onboarding handoff.** A returning LDAP user is answered by the credential `POST` alone. When the login succeeds for a NEW external account that needs the first-login username confirmation, `POST /api/{api_version}/server/auth/ldap/{provider}` has already verified the credentials, so it creates a short-lived transaction (5 minutes, single-use) and answers `202 { "status": "username_required", "request_id": "…", "redirect_url": "{origin}/server/auth/external/username?request_id=…" }` instead of a token; no account exists yet and the password is never stored. The client opens `redirect_url` in the system browser, the server binds the transaction to the browser's pre-auth session cookie and answers `303` to the same page without the query (so `request_id` does not stay in a URL), and the user confirms or edits the username there ("Username Resolution"). Only once the account exists does the server mint the one-time `code`; the client calls `POST /api/{api_version}/server/auth/ldap/{provider}/exchange` with `{ "request_id": "…" }` (and the `code` when it captured a deep link), which returns `202 pending` until the browser step has completed and then `200` with the session token (or the 2FA challenge, matching the login response shape). `request_id` is a 256-bit secret returned only to the client that logged in, so holding it is the binding; a replayed, expired or mismatched `request_id` or `code` returns `400 INVALID_REQUEST` and ends the transaction.
+**LDAP API-mode onboarding handoff.** A returning LDAP user is answered by the credential `POST` alone. When the login succeeds for a NEW external account that needs the first-login username confirmation, `POST /api/{api_version}/server/auth/ldap/{provider}` has already verified the credentials, so it creates a short-lived transaction (5 minutes, single-use) and answers `202 { "status": "username_required", "request_id": "…", "redirect_url": "{origin}/server/auth/external/username?request_id=…" }` instead of a token; no account exists yet and the password is never stored. The client opens `redirect_url` in the system browser, the server binds the transaction to the browser's pre-auth session cookie and answers `303` to the same page without the query (so `request_id` does not stay in a URL), and the user confirms or edits the username there ("Username Resolution"). Only once the account exists does the server mint the one-time `code`; the client calls `POST /api/{api_version}/server/auth/ldap/{provider}/exchange` with `{ "request_id": "…" }` alone, which returns `202 pending` until the browser step has completed and then `200` with the session token (or the 2FA challenge, matching the login response shape). `request_id` is a 256-bit secret returned only to the client that logged in, so holding it is the binding; a replayed, expired or mismatched `request_id` returns `400 INVALID_REQUEST` and ends the transaction.
 
 ### Users (`/api/{api_version}/users/`)
 
@@ -73924,7 +74102,7 @@ maintainer_email: jane@example.com
 **Go Cache (one shared cache per project):**
 ```makefile
 TMP_ROOT ?= $(if $(TMPDIR),$(TMPDIR),$(HOME)/.local/tmp)
-PROJECT_TMP_DIR := $(TMP_ROOT)/$(PROJECTORG)/$(INTERNAL_NAME)
+PROJECT_TMP_DIR := $(TMP_ROOT)/$(PROJECT_ORG)/$(INTERNAL_NAME)
 GO_CACHE ?= $(PROJECT_TMP_DIR)/go/mod
 GO_BUILD ?= $(PROJECT_TMP_DIR)/go/build
 ```
@@ -74374,7 +74552,7 @@ make docker
   - [ ] docs/development.md
   - [ ] docs/translating.md
 - [ ] The documentation builds: `mkdocs build` passes locally, Read the Docs builds when its project exists, and `docs.yml` builds on GitHub; with no docs host configured `docs host not configured` is reported as an owner follow-up
-- [ ] Documentation badge in README.md (only when a documentation deployment exists and answers; otherwise omitted, PART 29)
+- [ ] Documentation badge in README.md links to the docs host that answers, else to the repository's `docs/`; omitted only for a private repository with no docs host (PART 30, "Docs Badge - Avoid unknown")
 
 **PART 31: I18N & A11Y**
 - [ ] Internationalization framework (if applicable)
@@ -74437,19 +74615,20 @@ make docker
   - [ ] Auto-update cli.yml with discovered nodes
   - [ ] Automatic failover to next node if primary fails
 
-*Agent (only for monitoring/remote management projects):*
+*Agent (only when the project declares `Component: agent`):*
 - [ ] Binary: `{project_name}-agent`
 - [ ] `src/agent/` directory exists
-- [ ] Runs directly on system, NOT in container
+- [ ] Placement as IDEA.md declares: host, or container for a service agent
 - [ ] Same version as server
 - [ ] Systemd/launchd/Windows service support
 - [ ] Config: `/etc/{internal_org}/{internal_name}/agent.yml`
 - [ ] Connects to central server
-- [ ] Same flags as server EXCEPT no `--port`/`--address` (agents don't serve HTTP)
-- [ ] Communication pattern documented:
-  - [ ] **Send Only**: Agent pushes data to server (metrics, logs)
-  - [ ] **Receive Only**: Agent receives config/commands from server
-  - [ ] **Bidirectional**: Agent both sends data AND receives commands
+- [ ] Same flags as the server; `--port` and `--address` exist only for a declared listener ("Agent listeners")
+- [ ] Only the capabilities IDEA.md `### Agent` lists exist; `tasks` follows "Task Queue" and `shell` follows "Remote Shell"
+- [ ] Shape and direction documented in IDEA.md `### Agent`:
+  - [ ] `send`: reports only
+  - [ ] `receive`: applies signed settings, minimal outcome back
+  - [ ] `both`: reports up and signed instructions down
 - [ ] Cluster failover support:
   - [ ] `server.primary` and `server.cluster` in agent.yml
   - [ ] Read the cluster node list from the health response (`cluster.primary`, `cluster.nodes`), not from autodiscover
@@ -75037,7 +75216,7 @@ make docker
 - [ ] Log output: ALWAYS plain text (no icons, no colors, no box drawing)
 - [ ] `--status` output: Pretty to console, exit code for scripts (0=healthy, 1=degraded or unhealthy)
 - [ ] `--help` output: Plain text, no colors (works in all terminals)
-- [ ] `--version` output: Plain text, no color; the first line is `{project_name} {project_version} ({short_commit})`, followed by the build metadata lines (see PART 13 → "--version Output")
+- [ ] `--version` output: Plain text, no color; the first line is `{binary_name} {project_version} ({short_commit})`, followed by the build metadata lines (see PART 13 → "--version Output")
 
 ---
 
@@ -75264,7 +75443,7 @@ After each significant change:
 1. Create new `src/` directory structure per spec
 2. Move files incrementally (one package at a time)
 3. Update imports after each move
-4. Test after each move
+4. Run `make test` once, after all the moves and import updates are done
 5. Delete old structure only when new structure is fully working
 
 ### Pattern 2: Configuration Migration
@@ -75586,7 +75765,7 @@ Implement remaining required parts:
 16. **PART 31:** I18N & A11Y
 17. **PART 32:** Overlay Networks (Tor & I2P)
 
-**Test after each part:** Verify the feature works before moving to next
+**Test once per step:** after all the parts of a step are implemented, run `make test` once and verify the features before the next step
 
 #### Step 8: Client + Project-Specific Features (PART 33, PARTS 34-36)
 
@@ -75691,7 +75870,7 @@ Implement the required client, then any project-specific optional features:
 - [ ] All tests pass
 - [ ] All 8 platform builds succeed
 - [ ] Docker images build and run
-- [ ] Documentation published
+- [ ] Documentation published on every configured docs host that answers; with none configured, `docs host not configured` is reported as an owner follow-up, not a failed gate
 
 ---
 
@@ -75702,7 +75881,7 @@ Implement the required client, then any project-specific optional features:
 | Starting with project-specific features | Wastes time if foundation is wrong | Build foundation first (config, server, admin) |
 | Skipping admin panel | Hard to configure without UI | Build admin panel early |
 | Implementing all APIs at once | Easy to get out of sync | Start with REST, then add Swagger, then GraphQL |
-| Not testing incrementally | Find bugs too late | Test after each major component |
+| Committing untested work | Find bugs too late | Run `make test` once per finished change set, before its commit |
 | Hardcoding values | Makes project inflexible | Use configuration from day 1 |
 | Skipping documentation | Users can't use the project | Write docs as you build |
 | Building for one platform only | Fails CI/CD | Test multi-platform early |

@@ -87,7 +87,10 @@ CORS.
   15 minutes); failed comparisons against one existing token prefix are capped
   at 20, and failed authentication server-wide at 1,000 in the same window.
   Exhausted budgets return `429` with `Retry-After`. Authentication failures
-  use generic messages and do not disclose whether an account exists.
+  use generic messages and do not disclose whether an account exists. Each
+  failed attempt is recorded for brute-force and credential-stuffing detection
+  before the failure budget decides the response; attempts rejected with `429`
+  still count toward those detector thresholds.
 - Counters are kept in memory and flushed to `server.db` every 30 seconds and
   at shutdown. With Valkey or Redis, the external cache is authoritative; when
   it is unavailable, local counters take over and health reports the cache
@@ -178,8 +181,11 @@ available. Tor and I2P responses omit that field to reduce locale
 fingerprinting. Tor responses use onion URLs, omit clearnet URLs and show
 only `tor.contact_email` when set. I2P responses omit email contacts. The
 security page renders the same channels, expiry, policy, and available PGP
-encryption key in human-readable form. Operator contact information can be
-configured under `contact`. For a vulnerability in CasHp, use the [private
+encryption key in human-readable form. Contact pages and their JSON form
+descriptor follow the same rule: Tor may show `tor.contact_email`, and I2P
+shows no operator email. A contact submission may echo the visitor's own email
+only in that submission's review page or JSON response. Operator contact
+information can be configured under `contact`. For a vulnerability in CasHp, use the [private
 vulnerability reporting page](https://github.com/webappsgo/cashp/security/advisories/new)
 instead of filing a public issue.
 
@@ -198,7 +204,9 @@ Health is public and contains only public-safe status information. Check values
 are `ok`, `degraded`, or `error`; they never include paths, URLs, sizes,
 record counts, versions, or raw error text. Status and aggregate request counts
 are separate from detailed metrics, which use internal, authenticated metrics
-endpoints. Health can include the reason codes `server_token_invalid`,
+endpoints. The Tor and I2P status fields remain visible, while each overlay
+address is included only when its corresponding `tor.expose` or `i2p.expose`
+setting is enabled. Health can include the reason codes `server_token_invalid`,
 `secrets_unreadable`, `config_conflict`, and `config_migration_failed` in
 `degraded_reasons`; it does not expose the credential, file, or internal cause.
 See the [API reference](api.md) for response schemas and canonical paths.

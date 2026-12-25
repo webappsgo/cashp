@@ -83,6 +83,7 @@ and service setup, and the [CLI reference](docs/cli.md) for its options.
 - Scheduling, backups, notifications, metrics, GeoIP, and updates
 - Installable PWA with offline copies of eligible public pages in installed-app mode
 - Tor hidden-service support and optional I2P hosting
+- Overlay pages use privacy-safe contact details: Tor shows only `tor.contact_email`; I2P shows no operator email address
 - Static server, client, and remote-agent binaries
 
 Core features are not gated by payment. Billing may enforce resource quotas;

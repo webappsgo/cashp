@@ -32,6 +32,16 @@ password and profile token, then revokes that account's browser sessions. It
 preserves the account ID, username, email, MFA, user accounts, and configuration.
 The new profile token is shown once after recovery.
 
+After restoring a backup to a new server, the restore command creates a
+`restore` recovery marker and shows its token once on an interactive operator
+TTY. The primary administrator enters it at the same setup page. This revokes
+existing browser sessions but keeps the account, password, MFA, and API token;
+the administrator signs in again with the existing credentials. If root later
+selects `credentials` while that restore marker is pending, the replacement
+marker retains the restore-verification requirement. Completing recovery then
+records both `admin.credentials_recovered` and `admin.restore_verified` with
+the same recovery reference before removing the marker.
+
 To clear the primary admin's MFA instead, select `mfa`; this preserves the
 password and API tokens and requires the separate typed confirmation. To
 rotate a pending first-run or recovery token, use
