@@ -407,6 +407,17 @@ is written to the cluster database and the generated `server.d/cluster.yml`.
 | `server.baseurl` | string | `/` | Path prefix when served below a sub-path; empty or `/` serves from the root | Live |
 | `server.token` | secret string | (generated) | Operator token (secret): generated at first run when empty, kept in `secrets.yml` | Live |
 
+`server.port` accepts one port or an explicit HTTP/HTTPS pair. A single port
+selects HTTP, except `443`, which selects HTTPS; `ssl.enabled` can select
+HTTPS for another single port. Write a pair as `8090,8443` or `8090:8443` to
+open both listeners. For HTTPS only, use a falsey HTTP half such as
+`0:8443` or `none:8443`; the HTTPS port must be from 1 through 65535, and
+`0` on its own is invalid. HTTPS-only mode opens no HTTP listener and still
+serves TLS even when `ssl.enabled` is false. The HTTP listener in a dual-port
+pair redirects to HTTPS with `308`, except for ACME HTTP-01, loopback health
+checks, and Tor/I2P requests. An unset or empty value selects and saves a
+random port from `64000–64999` on first run.
+
 #### `config.*`: Directories
 
 | Key | Type | Default | Meaning | Reload |
@@ -1433,7 +1444,8 @@ system or per-user path set from its privileges at startup.
 | Data | `/var/lib/webappsgo/cashp` | `~/.local/share/webappsgo/cashp` | `/Library/Application Support/webappsgo/cashp/data` | `~/Library/Application Support/webappsgo/cashp` | `%PROGRAMDATA%\webappsgo\cashp\data` | `%LOCALAPPDATA%\webappsgo\cashp` | `/data/cashp` |
 | Cache | `/var/cache/webappsgo/cashp` | `~/.cache/webappsgo/cashp` | `/Library/Caches/webappsgo/cashp` | `~/Library/Caches/webappsgo/cashp` | `%PROGRAMDATA%\webappsgo\cashp\cache` | `%LOCALAPPDATA%\webappsgo\cashp\cache` | `/var/cache/webappsgo/cashp` |
 | Logs | `/var/log/webappsgo/cashp` | `~/.local/log/webappsgo/cashp` | `/Library/Logs/webappsgo/cashp` | `~/Library/Logs/webappsgo/cashp` | `%PROGRAMDATA%\webappsgo\cashp\logs` | `%LOCALAPPDATA%\webappsgo\cashp\logs` | `/data/log/cashp` |
-| PID file | `/var/run/webappsgo/cashp.pid` | under the data directory | `/var/run/webappsgo/cashp.pid` | under the data directory | SCM-managed | SCM-managed | Not used |
+| Server PID file | `/var/run/webappsgo/cashp/cashp.pid` | under the data directory | `/var/run/webappsgo/cashp/cashp.pid` | under the data directory | SCM-managed | SCM-managed | Not used |
+| Service-manager PID file | `/var/run/webappsgo-cashp.pid` (OpenRC, SysVinit, FreeBSD rc.d) | not used | not used | not used | SCM-managed | SCM-managed | Not used |
 
 `DATABASE_DIR` selects the SQLite directory and defaults to `{data_dir}/db`
 on every platform. The application container sets it to `/data/db/sqlite`.
