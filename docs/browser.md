@@ -154,6 +154,8 @@ user's organization role, these pages support organization settings, members,
 invitations, API tokens, and ownership transfer. Organization custom domains
 are managed at `/orgs/{slug}/domains` by organization administrators, who can
 switch web use and subdomain coverage independently for each verified domain.
+Each domain can also target an owned site or the organization's main namespace;
+the corresponding user domain page offers the same target selection.
 
 ## Tenant and service pages
 

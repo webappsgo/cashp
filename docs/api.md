@@ -265,10 +265,12 @@ Gravatar URLs resolve to the built-in local default image.
 | `POST` | `/api/{api_version}/users/domains/{domain}/verify` | Authenticated | Verify a user custom domain |
 | `POST` | `/api/{api_version}/users/domains/{domain}/web` | Authenticated | Switch only the web use on or off |
 | `POST` | `/api/{api_version}/users/domains/{domain}/subdomains` | Authenticated | Switch subdomain coverage on or off |
+| `POST` | `/api/{api_version}/users/domains/{domain}/target` | Authenticated | Assign an owned site or restore the user's main namespace |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | Organization admin | Verify an organization custom domain |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/web` | Organization owner or admin | Switch only the web use on or off |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/subdomains` | Organization owner or admin | Switch subdomain coverage on or off |
+| `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/target` | Organization owner or admin | Assign an owned site or restore the organization's main namespace |
 
 Registration returns `201` with only `status: pending_verification` when email
 verification is enabled, SMTP works, and an absolute public origin resolves;
