@@ -14,6 +14,7 @@ registered routes.
 [![CI](https://github.com/webappsgo/cashp/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/cashp/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/webappsgo/cashp)](https://github.com/webappsgo/cashp/releases)
 [![License](https://img.shields.io/github/license/webappsgo/cashp)](LICENSE.md)
+[![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/webappsgo/cashp/tree/main/docs)
 
 ## 📦 Install
 
@@ -22,29 +23,30 @@ Download a release binary for your operating system and architecture from the
 the published container image. Building from source requires Docker and GNU
 Make; prebuilt binaries do not.
 
-See the [installation guide](docs/installation.md) for Docker, native binary,
-systemd, persistent data, and first-run setup instructions. The server creates
-its default `server.yml` on first run and selects and persists an available
+See the [installation guide](https://github.com/webappsgo/cashp/tree/main/docs/installation.md)
+for Docker, native binary, systemd, persistent data, and first-run setup
+instructions. The server creates its default `server.yml` on first run and selects and persists an available
 port in the configured range when no port is set. It discloses the one-time
 administrator setup token only on an interactive operator TTY. If no secure
 TTY is available, root can rotate the pending token with
 `cashp --maintenance setup-token` from an interactive TTY. Redeem it at the
-setup URL shown in startup output. See [configuration](docs/configuration.md)
+setup URL shown in startup output. See the [configuration guide](https://github.com/webappsgo/cashp/tree/main/docs/configuration.md)
 for path precedence and settings.
 
 On an installed server, root can use `cashp --maintenance setup` to initiate
 typed-confirmation recovery for the primary admin's credentials or MFA. See
-the [admin guide](docs/admin.md) for the recovery flow.
+the [admin guide](https://github.com/webappsgo/cashp/tree/main/docs/admin.md)
+for the recovery flow.
 
 ## 🐳 Docker
 
 The published image is `ghcr.io/webappsgo/cashp`. The Compose file is
 [`docker/docker-compose.yml`](docker/docker-compose.yml); see the
-[installation guide](docs/installation.md) before deploying and persist both
-configuration and application data. For a local image build, use `make
-docker`. The target verifies required runtime commands and waits for healthy
-Tor status; it reports a skip when outbound network access is unavailable
-unless `REQUIRE_OVERLAY=1` is set.
+[installation guide](https://github.com/webappsgo/cashp/tree/main/docs/installation.md)
+before deploying and persist both configuration and application data. For a
+local image build, use `make docker`. The target verifies required runtime
+commands and waits for healthy Tor status; it reports a skip when outbound
+network access is unavailable unless `REQUIRE_OVERLAY=1` is set.
 
 ## 🖥️ Client CLI: `cashp-cli`
 
@@ -66,14 +68,17 @@ cashp-cli --server https://cashp.example.com version
 | `--output FORMAT` or `--json` | Select output format |
 | `--color MODE`, `--lang CODE` | Set terminal color mode and language |
 
-See the [CLI reference](docs/cli.md) and [API reference](docs/api.md) for
-complete options and behavior.
+See the [CLI reference](https://github.com/webappsgo/cashp/tree/main/docs/cli.md)
+and [API reference](https://github.com/webappsgo/cashp/tree/main/docs/api.md)
+for complete options and behavior.
 
 ## 🤖 Agent: `cashp-agent`
 
 `cashp-agent` monitors remote machines and connects outbound to the configured
-server. See [installation](docs/installation.md#agent-service) for enrollment
-and service setup, and the [CLI reference](docs/cli.md) for its options.
+server. See the [installation guide](https://github.com/webappsgo/cashp/tree/main/docs/installation.md#agent-service)
+for enrollment and service setup, and the
+[CLI reference](https://github.com/webappsgo/cashp/tree/main/docs/cli.md) for
+its options.
 
 ## Features
 
@@ -96,20 +101,20 @@ Italian, Arabic, Japanese, and Chinese. The server's
 `i18n.available_languages` setting can narrow this list while retaining the
 six required languages. The project currently credits no named translators
 across its eight supported languages; see the
-[translation guide](docs/translating.md) for the catalog workflow and credit
-policy.
+[translation guide](https://github.com/webappsgo/cashp/tree/main/docs/translating.md)
+for the catalog workflow and credit policy.
 
 ## Guides
 
-- [Browser pages](docs/browser.md)
-- [Admin panel](docs/admin.md)
-- [Managed databases](docs/databases.md)
-- [Configuration](docs/configuration.md)
-- [API](docs/api.md)
-- [Security](docs/security.md)
-- [Integrations](docs/integrations.md)
-- [Translation guide](docs/translating.md)
-- [Development](docs/development.md)
+- [Browser pages](https://github.com/webappsgo/cashp/tree/main/docs/browser.md)
+- [Admin panel](https://github.com/webappsgo/cashp/tree/main/docs/admin.md)
+- [Managed databases](https://github.com/webappsgo/cashp/tree/main/docs/databases.md)
+- [Configuration](https://github.com/webappsgo/cashp/tree/main/docs/configuration.md)
+- [API](https://github.com/webappsgo/cashp/tree/main/docs/api.md)
+- [Security](https://github.com/webappsgo/cashp/tree/main/docs/security.md)
+- [Integrations](https://github.com/webappsgo/cashp/tree/main/docs/integrations.md)
+- [Translation guide](https://github.com/webappsgo/cashp/tree/main/docs/translating.md)
+- [Development](https://github.com/webappsgo/cashp/tree/main/docs/development.md)
 
 ## Disclaimer
 
@@ -170,10 +175,11 @@ server:
 ./tests/e2e.sh
 ```
 
-See the [development guide](docs/development.md) for build, verification, and
-contribution instructions.
+See the [development guide](https://github.com/webappsgo/cashp/tree/main/docs/development.md)
+for build, verification, and contribution instructions.
 
 ## 📄 License
 
-CasHp is licensed under the MIT License. See [LICENSE.md](LICENSE.md) for the
-full text.
+CasHp source code is licensed under the MIT License. Built binaries are
+licensed under GPL-3.0-or-later. See [LICENSE.md](LICENSE.md) for the source
+license and third-party attributions.

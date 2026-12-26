@@ -62,15 +62,18 @@ that instance.
 The server generates OpenAPI from its registered routes. Use the versioned
 document for the complete method, path, authentication, and response
 information. Its URL is `/api/{api_version}/server/swagger`; the interactive
-explorer is at `/server/docs/swagger`. The configured API version and base path
-apply to all generated links.
+explorers are at `/server/docs/swagger` and `/server/docs/graphql`. The
+configured API version and base path apply to all generated links.
 
 ## Project resources
 
 - [Source repository](https://github.com/webappsgo/cashp)
+- [Documentation source](https://github.com/webappsgo/cashp/tree/main/docs)
 - [Issue tracker](https://github.com/webappsgo/cashp/issues)
 - [Product requirements](https://github.com/webappsgo/cashp/blob/main/IDEA.md)
 
 ## License
 
-MIT. See [LICENSE.md](https://github.com/webappsgo/cashp/blob/main/LICENSE.md).
+Source code: MIT. Built binaries: GPL-3.0-or-later. See
+[LICENSE.md](https://github.com/webappsgo/cashp/blob/main/LICENSE.md) for the
+source license and third-party attributions.
