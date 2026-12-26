@@ -1,8 +1,10 @@
 # Tenant hosting domains
 
-Tenant hosting domains use the custom-domain ownership contract in AI.md
-PART 36. A claim is verified only through a DNS TXT record. The server does
-not accept HTTP-file or email ownership proofs.
+Tenant hosting uses the owner-scoped domain record from AI.md PART 36. One
+DNS TXT proof establishes ownership for every use; web, hosted mail, and
+authoritative DNS keep separate activation and settings. Hosting, mail, DNS,
+and custom web pages never issue a second proof for the same owner and name.
+The server does not accept HTTP-file or email ownership proofs.
 
 ## Claim and verify a domain
 
@@ -23,6 +25,7 @@ The organization equivalents are under
 include a verification method; TXT is the only supported proof method.
 
 The ownership TXT record proves control of the domain. It does not route web
-traffic. Configure the site's required routing records separately after
-verification. A claim cannot be released while sites, DNS zones, mail domains,
-or applications still use it.
+traffic or create a mail domain or DNS zone. Configure each use separately
+after verification. Switching web use off does not affect mail or DNS. A
+shared ownership record cannot be released while sites, DNS zones, mail
+domains, or applications still use it.

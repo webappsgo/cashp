@@ -314,9 +314,11 @@ accounts, hosted mail and mailboxes, application deployments, and usage. The
 matching server-rendered pages are available below `/users/` and
 `/orgs/{slug}/` for signed-in tenants. Hosting domain claims use the separate
 `/users/hosting/domains` and `/orgs/{slug}/hosting/domains` paths, apart from
-account custom-domain management. These APIs and pages manage tenant
-resources through the configured service backends; package mappings alone do
-not mean that every machine service is configured or available. The generated
+account custom-domain management, while sharing its owner-scoped TXT proof.
+Web, mail, and DNS uses keep independent activation and settings. These APIs
+and pages manage tenant resources through the configured service backends;
+package mappings alone do not mean that every machine service is configured
+or available. The generated
 OpenAPI document shows the routes mounted by a running build; see the [API
 reference](api.md#tenant-hosting-routes) for the route families.
 

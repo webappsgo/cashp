@@ -263,8 +263,12 @@ Gravatar URLs resolve to the built-in local default image.
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/server/{admin_path}/moderation/orgs/invites[/{invite_id}]` | Server Admin, invite creation mode | List, issue, or revoke organization creation codes |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/users/domains[/{domain}]` | Authenticated | Manage user custom domains |
 | `POST` | `/api/{api_version}/users/domains/{domain}/verify` | Authenticated | Verify a user custom domain |
+| `POST` | `/api/{api_version}/users/domains/{domain}/web` | Authenticated | Switch only the web use on or off |
+| `POST` | `/api/{api_version}/users/domains/{domain}/subdomains` | Authenticated | Switch subdomain coverage on or off |
 | `GET`, `POST`, `DELETE` | `/api/{api_version}/orgs/{slug}/domains[/{domain}]` | Organization admin | Manage organization custom domains |
 | `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/verify` | Organization admin | Verify an organization custom domain |
+| `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/web` | Organization owner or admin | Switch only the web use on or off |
+| `POST` | `/api/{api_version}/orgs/{slug}/domains/{domain}/subdomains` | Organization owner or admin | Switch subdomain coverage on or off |
 
 Registration returns `201` with only `status: pending_verification` when email
 verification is enabled, SMTP works, and an absolute public origin resolves;

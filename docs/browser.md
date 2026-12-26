@@ -152,7 +152,8 @@ manage MFA. The login and second-factor forms work without JavaScript.
 Organization pages are rooted at `/orgs` and `/orgs/{slug}`. Depending on the
 user's organization role, these pages support organization settings, members,
 invitations, API tokens, and ownership transfer. Organization custom domains
-are managed at `/orgs/{slug}/domains` by organization administrators.
+are managed at `/orgs/{slug}/domains` by organization administrators, who can
+switch web use and subdomain coverage independently for each verified domain.
 
 ## Tenant and service pages
 

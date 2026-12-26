@@ -1208,7 +1208,6 @@ signal still disables analytics.
 | `features.custom_domains.max_domains_per_org` | integer | `20` | Domains per organization (0 = unlimited) | Live |
 | `features.custom_domains.require_ssl` | boolean | `true` | Require TLS on every custom domain | Live |
 | `features.custom_domains.allow_apex` | boolean | `true` | Allow apex domains | Live |
-| `features.custom_domains.allow_subdomain` | boolean | `true` | Allow subdomains | Live |
 | `features.custom_domains.allow_wildcard` | boolean | `false` | Allow wildcard domains | Live |
 | `features.custom_domains.verification_ttl` | duration | `24h` | Verification token lifetime | Live |
 | `features.custom_domains.reserved` | list | `["localhost", "*.local", "*.test", "*.example", "*.invalid"]` | Domains that cannot be used (list) | Live |
