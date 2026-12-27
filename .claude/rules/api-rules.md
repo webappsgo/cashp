@@ -4,26 +4,29 @@
 
 ## CRITICAL — NEVER DO
 
-- Never use ad-hoc success or error envelopes, duplicate HTTP status in error bodies, or expose unsafe error details.
-- Never let OpenAPI and GraphQL diverge from the mounted API routes.
-- Never accept writes through GraphQL; mutations belong to REST.
-- Never disable TLS verification or leak private/internal origins into public URL generation.
-- Never retain removed project endpoints as compatibility aliases; account deletion is queued through the data-request routes.
-- Never overwrite checked-in OpenAPI or GraphQL snapshots during verification; compare generated candidates with the source snapshots.
+- Never invent response envelopes or expose causes, stack traces, secrets, internal addresses, or filesystem paths.
+- Never add compatibility aliases for removed project endpoints; follow the current route inventory.
+- Never add GraphQL mutations; writes use REST.
+- Never let mounted routes, route inventories, OpenAPI, GraphQL, MCP, and generated snapshots drift.
+- Never overwrite checked-in API snapshots while verifying generation; compare generated candidates against them.
+- Never disable TLS verification or publish private/internal origins in externally visible URLs.
 
 ## CRITICAL — ALWAYS DO
 
-- Implement health/readiness/version endpoints and the required versioned API and aliases.
-- Negotiate JSON, HTML, and plain text according to the shared response contract.
-- Use one canonical response format and stable uppercase error codes; translate user-visible messages.
-- Build URLs from the current request and configured public origins; implement built-in ACME/TLS support.
+- Implement the specified health, readiness, version, versioned API, and explicit unversioned alias contracts.
+- Make API routes plural, lowercase, hyphenated, noun-based, and free of trailing slashes except where an explicit contract says otherwise.
+- Use the canonical success/error response shapes, uppercase stable error codes, RFC-defined status semantics, pagination, and content negotiation.
+- Make every control-panel action available through the API where the spec requires API parity.
+- Generate public URLs only from validated request origins, configured origins, normalized `DOMAIN` hosts, and trusted-proxy observations in the prescribed order.
+- Provide built-in ACME/TLS behavior with safe renewal and failure handling.
 
 ## Key rules
 
-- Pagination, content negotiation, OpenAPI, GraphQL, and MCP preserve their distinct specified response shapes.
-- GraphQL is query-only and schema descriptions are translated.
-- TLS automation and renewal must be safe, observable, and non-blocking for unrelated service behavior.
-- Autodiscovery lists the request origin first, then configured domains and trusted-proxy-learned hosts; overlay origins stay in their own fields.
-- Resolve CORS from explicit origins, normalized `DOMAIN` hosts, and trusted-proxy-learned hosts in order; the wildcard fallback never carries credentials.
+- Health output contains only public information; status, HTTP status, and response shape follow the endpoint's contract.
+- Content negotiation preserves the distinct JSON, HTML, and plain-text contracts; API errors carry no duplicate HTTP status field.
+- OpenAPI is generated from mounted route contracts; GraphQL is query-only and has translated descriptions; MCP is separately scoped.
+- Autodiscovery orders the request origin before configured hosts and trusted-proxy-learned hosts; overlay origins remain separate.
+- CORS uses the documented origin resolution order; a wildcard origin never enables credentials.
+- TLS renewal failures remain observable and do not stop unrelated server behavior.
 
 For complete details, see AI.md PART 13, 14, 15.

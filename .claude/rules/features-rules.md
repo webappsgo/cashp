@@ -4,24 +4,28 @@
 
 ## CRITICAL — NEVER DO
 
-- Never rely on an external cron service for scheduled work.
-- Never send email without configured SMTP or claim delivery when it failed.
-- Never disable or weaken backup verification, restore safety, or update checksum validation.
-- Never expose secrets or personal data through notifications, metrics, or GeoIP output.
+- Never use an external cron/scheduler for application tasks.
+- Never claim an email was delivered when SMTP is absent or delivery failed.
+- Never weaken backup verification, restore authorization, data-preservation, or update checksum/rollback safeguards.
+- Never use GeoIP as the sole access-control decision or expose secrets/personal data through metrics or notifications.
+- Never emit unbounded/high-cardinality metric labels or let scheduled work overlap outside its lock contract.
 
 ## CRITICAL — ALWAYS DO
 
-- Provide built-in email/notification, scheduler, GeoIP, metrics, backup/restore, and update capabilities.
-- Make scheduled work persistent, bounded, observable, and safe to retry.
-- Verify backup integrity and test restore paths; keep updates atomic and checksum-verified.
-- Keep operational features configurable and manageable through the admin interface.
-- Include `maintenance_entered`, `self_healing_exhausted`, and `maintenance_recovered` templates; the first two go only to `contact.admin.email` and need no database.
-- On Windows update rollback, record `update.rollback_started` followed by `update.rolled_back` or `update.rollback_failed`; send the `update_failed` notification once from the persisted rollback marker.
+- Provide the required notification/email, built-in scheduler, GeoIP, metrics, backup/restore, and update behavior.
+- Persist scheduler state, bound execution, recover panics, use documented retry/locking behavior, and expose operations through required admin/API surfaces.
+- Detect configured SMTP and report availability accurately; honor channel configuration and user preferences.
+- Verify backup archives before restore, preserve a recoverable prior state, and follow confirmation, maintenance, drain, and recovery rules.
+- Verify update checksums before replacement; use atomic replacement and recoverable rollback on every supported platform.
+- Keep operator controls and operational status observable through the specified interfaces.
+- Route `maintenance_entered` and `self_healing_exhausted` only to `contact.admin.email` without database dependence; implement `maintenance_recovered`.
 
 ## Key rules
 
-- Notifications use channel configuration and user preferences; SMTP availability is detected and reported.
-- Metrics avoid secret and high-cardinality values.
-- Updates never replace binaries before verification and retain a recoverable prior state.
+- GeoIP sources, licenses, attribution, update cadence, and country presets follow PART 20; geographic information is only a risk signal.
+- Metrics use the required names and access controls, and omit credentials and high-cardinality personal values.
+- On Windows rollback, persist `update.rollback_started`, then `update.rolled_back` or `update.rollback_failed`; send `update_failed` once from that persisted marker.
+- Scheduled tasks use the built-in scheduler and its persistent state/cluster locking contract; external schedulers are prohibited.
+- Notifications and email text are localized; required security events cannot be disabled by user preferences.
 
 For complete details, see AI.md PART 18–23.
