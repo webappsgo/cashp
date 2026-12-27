@@ -19,5 +19,7 @@
 
 - Activation is declared only under `## Optional parts` in `SPEC.md`; `IDEA.md` describes product intent but does not activate these PARTs.
 - Multi-user, organization, and custom-domain flows share the baseline security, localization, and accessibility requirements.
+- Expose organization `show_activity` only when IDEA.md defines public organization-owned activity and which resources count; otherwise omit it from forms and API responses and leave its schema column unused.
+- Public organization activity never includes private, unlisted, deleted, draft, test, member, audit, IP, or inferred activity.
 
 For complete details, see AI.md PART 34, 35, 36.

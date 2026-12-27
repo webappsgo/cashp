@@ -20,7 +20,7 @@
 
 ## Key rules
 
-- Escape untrusted output, validate every value on the server, and enforce CSRF on frontend writes.
+- Escape untrusted output, validate every value on the server, and enforce CSRF on frontend writes, except the initial setup-token entry form whose token is its credential and which has no cookie yet.
 - Use exactly one page container and the shared design-token, component, and form-size system; interactive targets are at least 44×44 px below the `md` breakpoint.
 - Use the shared search, filter, result, pagination, summary, tag, and progress patterns. The homepage may render its product tool without card wrappers.
 - Long URLs, IPv6 addresses, Tor addresses, hashes, and tokens must wrap without widening the page.

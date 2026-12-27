@@ -20,7 +20,11 @@ that form. Admins with TOTP continue through the shared `/server/auth/2fa`
 form using a short-lived, single-use partial session before an admin session
 is created. Protected panel pages
 require an administrator session, and state-changing forms require CSRF
-validation. Debug mode does not bypass authentication.
+validation. The initial setup-token entry form at
+`/server/{admin_path}/setup` is the exception: it carries only the setup token,
+which is itself the credential, and no cookie exists yet. Every later setup
+form includes both the setup token and a CSRF field. Debug mode does not bypass
+authentication.
 
 ## Primary administrator recovery
 

@@ -60,6 +60,9 @@ every host. `internal_org` defaults to `project_org` at first-time setup.
 | TOTP enrollment QR | `.totp-qr` | Pending enrollment QR image, responsive within its card | Admin profile and setup pages |
 | Support workspace | `.support-nav`, `.support-nav-link`, `.support-mode-banner`, `.support-mode-line`, `.support-mode-form`, `.support-thread`, `.support-msg`, `.support-msg-agent`, `.support-msg-bot`, `.support-msg-internal`, `.support-msg-head`, `.support-msg-author`, `.support-msg-body`, `.support-chat-log`, `.support-meta`, `.support-list`, `.support-list-item`, `.support-inline-form` | Public ticket and knowledge-base navigation; agent mode; ticket, bot and chat messages; support lists and inline actions | `/debug/components` and support pages |
 
+| Billing plan card | `.plan-card`, `.plan-card-price`, `.plan-card-quotas`, `.plan-card--current` | Available and selected plan; prices and quota list | `/debug/components` |
+| Payment method card | `.method-card` | Saved payment method with default and removal actions | `/debug/components` |
+
 ### JavaScript features
 
 | Feature | User action | Why HTML and CSS cannot do it | Fallback |

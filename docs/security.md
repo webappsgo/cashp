@@ -68,7 +68,10 @@ CORS.
   to continue to CSRF validation for older browsers.
 - A supplied `Origin` or `Referer` must match the application origin on
   frontend mutations. Anonymous public forms still require the matching
-  double-submit token on same-origin posts. Authenticated same-origin requests
+  double-submit token on same-origin posts, except the initial setup-token
+  entry form at `/server/{admin_path}/setup`; that form carries only the setup
+  token as its credential, before a cookie exists. Later setup forms carry
+  both the setup token and a CSRF field. Authenticated same-origin requests
   with the `SameSite=Strict` session cookie can skip the redundant token check.
 - CSRF failures are written to the separate JSON `security.log` as
   `security.csrf_failure`, with the client IP, endpoint path, and failure

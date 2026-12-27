@@ -4,22 +4,23 @@
 
 ## CRITICAL — NEVER DO
 
-- Never enable CGO in required release binaries.
-- Never omit any required OS/architecture build target.
-- Never expose credentials in CLI output, logs, process arguments, or error text.
-- Never make help or version output require root, a server, or a configuration file.
+- Never enable CGO in required binaries or omit a required OS/architecture target.
+- Never expose credentials in CLI output, logs, process arguments, or errors.
+- Never make bootstrap help, completions, or version output require root, a server, or configuration files.
+- Never use unapproved flags, environment variables, binary names, output formats, or configuration locations.
 
 ## CRITICAL — ALWAYS DO
 
-- Build the server as `cashp` and the required companion client as `cashp-cli`; build the optional agent as `cashp-agent` when enabled.
-- Use the actual executable name in user-facing help and version output.
-- Support the shared flags, output formats, secure configuration paths, and shell completions.
-- Keep client and agent API behavior aligned with server contracts and send the selected language.
+- Build server `cashp`, required client `cashp-cli`, and the required agent `cashp-agent` because IDEA.md declares `Component: agent`.
+- Build linux, darwin, windows, and freebsd for amd64 and arm64 with `CGO_ENABLED=0`; keep output outside the checkout.
+- Support the prescribed flags, output/error streams, exit codes, formats, secure paths, shell completions, and no-argument behavior.
+- Keep the client and agent aligned with server API contracts; pass the selected language to requests.
+- Detect TTY, terminal, color, and emoji capabilities consistently; a non-empty `NO_COLOR` disables both color and emojis.
 
 ## Key rules
 
-- Build linux, darwin, windows, and freebsd for amd64 and arm64 with `CGO_ENABLED=0`.
-- Resolve client/agent language from flag, config, system locale, then English.
-- Keep service and privilege behavior platform-specific and fail safely when unsupported.
+- Resolve output language from `--lang`, the binary's config key, system locale, then English; bootstrap help uses the no-config resolution order.
+- Keep service, privilege, PID, signal, path, and install behavior platform-specific and fail safely when unsupported.
+- Keep Tor/I2P control in the server binary; required dependencies and runtime data are not embedded.
 
 For complete details, see AI.md PART 7, 8, 33.
