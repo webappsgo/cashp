@@ -207,16 +207,22 @@ Docker network (default `cashp-e2e.test`).
 
 ### Remote database compatibility
 
-Run `./tests/database_compatibility.sh` manually when a database driver,
-schema, or timestamp mapping changes, and at least quarterly. The script checks
-SQLite and requires disposable PostgreSQL, MySQL or MariaDB, MSSQL, and libSQL
-databases. Set `CASHP_TEST_POSTGRES_URL`, `CASHP_TEST_MYSQL_URL`,
-`CASHP_TEST_MSSQL_URL`, and `CASHP_TEST_LIBSQL_URL`; set
-`CASHP_TEST_LIBSQL_TOKEN` when the libSQL endpoint requires authentication.
-Set `CASHP_TEST_DOCKER_NETWORK` when those databases are reachable through a
-Docker network other than `host`. The suite checks 64-bit Unix seconds and
-mapped date-time values from the 2038 boundary through year 9999. It is
-standalone and is not part of `make test` or ordinary CI runs.
+Run `./tests/database_compatibility.sh` manually after a database driver,
+schema, or timestamp mapping change. GitHub Actions, Gitea Actions, Forgejo
+Actions, and Jenkins run it on scheduled CI. GitLab's scheduled pipeline runs
+the same driver tests inside the Go toolchain image. Configure each provider's
+scheduled pipeline at least quarterly and provide disposable PostgreSQL, MySQL
+or MariaDB, MSSQL, and libSQL databases through the masked CI values
+`CASHP_TEST_POSTGRES_URL`, `CASHP_TEST_MYSQL_URL`, `CASHP_TEST_MSSQL_URL`, and
+`CASHP_TEST_LIBSQL_URL`. Set `CASHP_TEST_LIBSQL_TOKEN` when the libSQL endpoint
+requires authentication. The shell script creates and removes a private
+Docker bridge network; configure the database URLs with endpoints reachable
+from that network. For local disposable database sidecars, set
+`CASHP_TEST_DOCKER_ATTACH` to a comma-separated list of their
+`cashp-XXXXXXXX` container names; the script disconnects them when the run
+ends. The suite checks 64-bit Unix seconds and mapped date-time values from the
+2038 boundary through year 9999. It is not part of `make test` or ordinary
+push or pull request gates.
 
 Coverage profiles are written to a disposable run directory under
 `${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/runs/`, never into
