@@ -72,7 +72,10 @@ shown once only on an interactive operator TTY; the server stores only its
 SHA-256 hash. Enter the token at `/server/{admin_path}/setup`. Redeeming it
 does not consume it; it remains valid until setup completes. If no secure TTY
 was available, root can rotate the pending token with
-`cashp --maintenance setup-token` from an interactive TTY. See
+`cashp --maintenance setup-token` from an interactive TTY. Rotation replaces the
+stored hash before displaying the new token. If writing or flushing the token
+fails, the old token is already invalid; the command exits with status `74`,
+setup remains pending, and the operator must run the command again. See
 [Configuration](configuration.md) for path resolution, environment variables,
 and server flags.
 

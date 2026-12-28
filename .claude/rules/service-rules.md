@@ -19,7 +19,7 @@
 
 ## Key rules
 
-- PART 24 contains fixed English examples for service/maintenance/shell/update help while PART 31 requires translated CLI output; this conflict is reported to template maintainers and remains unresolved pending user direction.
+- PART 24 examples show the English default rendering; at runtime, human-readable service, maintenance, shell, and update help uses `cli.*` translation keys from PART 31. Command syntax, flags, subcommands, paths, configuration keys, and exit codes stay literal.
 - PART 25 service support preserves user data and follows each manager's install path, process lifecycle, configuration reload, and status contract.
 - Windows uses its specified Virtual Service Account; Unix behavior follows the applicable privilege model and system user/group rules.
 - Service templates are platform-specific and must keep generated scripts/units aligned with the current paths, permissions, hardening, signals, and restart semantics.

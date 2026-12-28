@@ -82,6 +82,13 @@ can be reset to its built-in United States text. The
 running server's route list and settings schema are authoritative for the
 configured build.
 
+The Locked Accounts page at `/server/{admin_path}/security/locked-accounts`
+lists timed and permanent user or administrator locks. An administrator can
+unlock an account with its CSRF-protected form; this clears its lockout counter,
+failure history, and permanent-lock row. The authenticated API exposes the same
+inventory and unlock action. Accounts locked by repeated failures remain
+accessible from an allowlisted IP.
+
 The Tor page at `/server/{admin_path}/network/tor` provides the
 `tor.enabled` toggle (enabled by default), hidden-service address, and status.
 I2P controls are at `/server/{admin_path}/network/i2p`; see
@@ -379,8 +386,9 @@ token's scope and expiry and leaves other tokens unchanged. Adoption requires
 an active, unexpired, non-agent token belonging to the same administrator;
 the token value is not displayed by adoption. The Security → API Tokens page
 only lists, rotates, and revokes that administrator's tokens. Newly issued
-token plaintext is shown once; its SHA-256 hash and nonrecoverable display
-metadata are stored.
+token plaintext is shown once in the no-store `200` response to its creating
+or regeneration POST; no delivery record is created. Its SHA-256 hash and
+nonrecoverable display metadata are stored.
 Token lists show the type prefix, a masked body, and the final four characters;
 the prefix and final four characters are display metadata and cannot recover
 the token.
@@ -399,7 +407,9 @@ Each administrator can create anonymous invitations from the page at
 `/server/{admin_path}/admins/invite`. It accepts an optional future RFC 3339
 expiration time and a maximum-use count from `0` through `100` (default `1`;
 `0` means unlimited). It does not collect the invitee's identity. The generated
-link is shown once after submission, and only its SHA-256 token hash is stored.
+link is shown once in the no-store `200` POST response, and only its SHA-256
+token hash is stored. The POST does not redirect and creates no delivery
+record.
 The page lists only invitations created by the signed-in administrator;
 revoking one uses a CSRF-protected form and retains the invitation record for
 audit. The invite action is POST-only; GET answers `405`.

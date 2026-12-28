@@ -200,6 +200,8 @@ Gravatar URLs resolve to the built-in local default image.
 | `POST` | `/api/{api_version}/server/auth/verify` | Public | Consume an email verification token supplied in the JSON request body |
 | `POST` | `/api/{api_version}/server/{admin_path}/users` | Server Admin | Create a pending user and send or return a one-use activation link |
 | `POST` | `/api/{api_version}/server/{admin_path}/{admin_username}/profile/password` | Own Server Admin bearer token | Change the caller's password with `current_password` and `new_password`; returns `204` and revokes the caller's browser sessions |
+| `GET` | `/api/{api_version}/server/{admin_path}/security/locked-accounts` | Server Admin | List timed and permanent user/admin locks; each item has `kind`, `id`, `permanent`, and nullable `locked_until` |
+| `DELETE` | `/api/{api_version}/server/{admin_path}/security/locked-accounts/{kind}/{id}` | Server Admin | Unlock a timed or permanently locked account and clear its failed-login history |
 | `GET` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Validate an activation link without consuming it |
 | `POST` | `/api/{api_version}/server/auth/activate/{token}` | Public activation token | Set the initial password and activate the account |
 | `GET`, `PATCH` | `/api/{api_version}/users` | Authenticated | Read or update the current account |
@@ -371,7 +373,9 @@ is sent directly; otherwise the response includes it once. Configure
 uses HTTPS when the server serves HTTPS, then a scheme learned from a trusted
 proxy, and otherwise HTTP. The request `Host` is never used to build the link.
 The activation GET validates without consuming the token; only the
-password-setting POST activates the account.
+password-setting POST activates the account. Activation does not change the
+account email verification state because a link may be disclosed to the
+administrator when delivery is unavailable.
 
 Browser email-verification links use
 `/server/auth/verify/{token}`. GET validates the token and renders the

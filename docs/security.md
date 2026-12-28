@@ -43,9 +43,10 @@ CORS.
 - Random API tokens are shown once at creation or rotation and stored as
   SHA-256 hashes. User and organization token lists expose metadata only;
   rotation replaces the existing token value while preserving its policy,
-  and the previous value stops working immediately. The browser receives a
-  newly created or rotated value through a short-lived, owner-bound, one-use
-  disclosure and the response is not cacheable. Revoke forms are CSRF
+  and the previous value stops working immediately. User and Server Admin
+  profile-token forms show the value in their direct no-store `200` POST
+  response without a delivery record. Organization token forms use a
+  short-lived, owner-bound, one-use disclosure. Revoke forms are CSRF
   protected and require no confirmation field; a revoked token stops working
   immediately.
 - Session cookies are `HttpOnly`; admin cookies use `SameSite=Strict`.
