@@ -205,6 +205,19 @@ container can finish and report its result.
 Set `CASHP_E2E_HOST` to change the test hostname mapped inside the private
 Docker network (default `cashp-e2e.test`).
 
+### Remote database compatibility
+
+Run `./tests/database_compatibility.sh` manually when a database driver,
+schema, or timestamp mapping changes, and at least quarterly. The script checks
+SQLite and requires disposable PostgreSQL, MySQL or MariaDB, MSSQL, and libSQL
+databases. Set `CASHP_TEST_POSTGRES_URL`, `CASHP_TEST_MYSQL_URL`,
+`CASHP_TEST_MSSQL_URL`, and `CASHP_TEST_LIBSQL_URL`; set
+`CASHP_TEST_LIBSQL_TOKEN` when the libSQL endpoint requires authentication.
+Set `CASHP_TEST_DOCKER_NETWORK` when those databases are reachable through a
+Docker network other than `host`. The suite checks 64-bit Unix seconds and
+mapped date-time values from the 2038 boundary through year 9999. It is
+standalone and is not part of `make test` or ordinary CI runs.
+
 Coverage profiles are written to a disposable run directory under
 `${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/runs/`, never into
 the repository.
