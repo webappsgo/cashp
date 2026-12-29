@@ -32,7 +32,7 @@
 
 | Question | Answer | Spec Reference |
 |---|---|---|
-| Which layout system applies? | Mobile-first shared tokens and canonical `min-width` breakpoints plus component container queries. | PART 16, Responsive Design |
+| Which layout system applies? | Mobile-first shared tokens, canonical viewport breakpoints for page layout, and container queries for components; `.btn-sm` uses the documented viewport `md` exception for its touch-target size. | PART 16, Responsive Design and Size Scale |
 | What is the default for JavaScript? | HTML/CSS/server behavior first; JavaScript only for a capability those cannot provide. | PART 16, JavaScript Budget |
 | How many page containers are allowed? | One shared page container; page content uses shared components and tokens. | PART 16, Page Shell |
 | How should admin paths be mounted? | Under `/server/{admin_path}` with the configured admin path and required API parity. | PART 17, Routing |
