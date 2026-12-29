@@ -28,4 +28,36 @@
 - Scheduled tasks use the built-in scheduler and its persistent state/cluster locking contract; external schedulers are prohibited.
 - Notifications and email text are localized; required security events cannot be disabled by user preferences.
 
+## KEY DECISIONS (pre-answered)
+
+| Question | Answer | Spec Reference |
+|---|---|---|
+| What schedules application tasks? | The built-in persistent scheduler; external cron/schedulers are prohibited. | PART 19, Scheduler |
+| What does GeoIP decide? | It is a risk signal, never the sole access-control decision. | PART 20, Policy |
+| How are jobs coordinated? | Persist state, bound execution, recover panics, and use the prescribed lock/cluster contract. | PART 19, Jobs |
+| What must restore do first? | Verify the archive and authorization, preserve recoverable prior state, and obey maintenance/drain rules. | PART 22, Restore |
+| What must update do before replacement? | Verify checksum and use atomic, recoverable replacement/rollback on each supported OS. | PART 23, Update |
+
+## TERMINOLOGY
+
+| Term | Meaning |
+|---|---|
+| Built-in scheduler | The server-owned persistent task engine and its locking/state contract. |
+| GeoIP risk signal | Country/region lookup used as one input to policy, not an authorization result. |
+| Backup manifest | Metadata and integrity information used to verify an archive before restore. |
+| Rollback marker | Persisted update state used to recover and emit one failure notification. |
+| Required notification | A security/operational event that user preferences cannot disable. |
+
+## QUICK REFERENCE
+
+| Feature | Rule |
+|---|---|
+| Email | Report configured/delivered state accurately; localize message content and preserve required events. |
+| Metrics | Use required names/access controls; avoid secret and high-cardinality personal labels. |
+| Backups | Verify, authorize, preserve previous data, and make failure/recovery visible. |
+| Updates | Verify checksums, atomically replace, and restore safely on all target platforms. |
+| Notifications | Keep admin-only fallback routing independent of database availability where specified. |
+
+---
+
 For complete details, see AI.md PART 18–23.

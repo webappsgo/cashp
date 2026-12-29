@@ -180,12 +180,12 @@ Gravatar URLs resolve to the built-in local default image.
 | `POST` | `/api/{api_version}/server/auth/register` | Public | Register an account; returns only `status: active` or `status: pending_verification` |
 | `GET` | `/api/{api_version}/server/auth/check-name` | Public | Check username availability |
 | `POST` | `/api/{api_version}/server/auth/login` | Public | Authenticate an admin or user; each successful login issues an independent 24-hour bearer token marked as a login token, or a five-minute partial token when MFA is required |
-| `GET`, `POST` | `/api/{api_version}/server/auth/oidc/{provider}` and `/callback` | Public; enabled OIDC provider | Begin browser login, then poll with `request_id` (and `code` when captured) for `202 pending` or a session token / MFA challenge |
+| `GET`, `POST` | `/api/{api_version}/server/auth/oidc/{provider}` and `/callback` | Public; enabled OIDC provider | Begin browser login with a short same-origin one-time handoff URL, then poll with only `request_id` for `202 pending` or a session token / MFA challenge; the server redirects the browser to the provider and keeps the one-time code server-side |
 | `GET` | `/api/{api_version}/server/auth/ldap` | Public | List enabled LDAP providers |
 | `POST` | `/api/{api_version}/server/auth/ldap/{provider}` | Public; enabled LDAP provider | Authenticate or begin browser username confirmation for a new identity |
-| `POST` | `/api/{api_version}/server/auth/ldap/{provider}/exchange` | Public; enabled LDAP provider | Poll with `request_id` (and `code` when captured) for `202 pending` or a session token / MFA challenge |
+| `POST` | `/api/{api_version}/server/auth/ldap/{provider}/exchange` | Public; enabled LDAP provider | Poll with only `request_id` for `202 pending` or a session token / MFA challenge; the one-time code stays server-side |
 | `GET` | `/api/{api_version}/server/auth/saml` | Public | List enabled SAML providers |
-| `GET`, `POST` | `/api/{api_version}/server/auth/saml/{provider}` and `/exchange` | Public; enabled SAML provider | Begin browser SAML login, then poll for `202 pending` or a session token / MFA challenge; an expired request returns `410` |
+| `GET`, `POST` | `/api/{api_version}/server/auth/saml/{provider}` and `/exchange` | Public; enabled SAML provider | Begin browser SAML login, then poll with only `request_id` for `202 pending` or a session token / MFA challenge; an expired request returns `410` |
 | `POST` | `/api/{api_version}/server/auth/2fa` | Public partial session | Complete TOTP verification and exchange the single-use partial token for an account-scoped bearer token |
 | `POST` | `/api/{api_version}/server/auth/recovery/use` | Public partial session | Consume a user recovery key and exchange the partial token for a bearer token; returns remaining keys |
 | `POST` | `/api/{api_version}/server/auth/passkey/challenge` | Public | Start a discoverable WebAuthn assertion challenge |

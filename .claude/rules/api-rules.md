@@ -29,4 +29,33 @@
 - CORS uses the documented origin resolution order; a wildcard origin never enables credentials.
 - TLS renewal failures remain observable and do not stop unrelated server behavior.
 
+## KEY DECISIONS (pre-answered)
+
+| Question | Answer | Spec Reference |
+|---|---|---|
+| Where do writes go? | REST; GraphQL is query-only. | PART 14, GraphQL |
+| What does API base routing use? | `/api/{api_version}` with only explicitly defined unversioned aliases. | PART 14, API Routing |
+| Which origin wins for generated URLs? | Use the prescribed validated request/config/DOMAIN/trusted-proxy order; never infer from an untrusted host. | PART 14, Origin Resolution |
+| What replaces failed TLS renewal? | Keep the prior usable certificate and expose the failure; unrelated service behavior continues. | PART 15, Renewal |
+
+## TERMINOLOGY
+
+| Term | Meaning |
+|---|---|
+| Canonical API route | The versioned `/api/{api_version}/...` route defined by its route inventory. |
+| Machine-only route | An API route with no browser page because it is consumed only by programs. |
+| Route contract | Mounted routes plus IDEA/AI inventories, OpenAPI, GraphQL/MCP definitions, and generated snapshots. |
+| Trusted proxy | A configured proxy whose observed origin data is accepted only under PART 14 rules. |
+
+## QUICK REFERENCE
+
+| Surface | Rule |
+|---|---|
+| Responses | Canonical success/error envelopes, status semantics, content negotiation, safe translated errors. |
+| Routes | Lowercase plural nouns, hyphenated where needed, no trailing slash unless explicitly specified. |
+| API parity | Match required admin actions and public page data; preserve documented machine-only exceptions. |
+| Contracts | Keep route tables, mounted handlers, OpenAPI, GraphQL, MCP, and snapshots synchronized. |
+| TLS | Validate hostnames, renew safely, and preserve service on ACME failures. |
+
+---
 For complete details, see AI.md PART 13, 14, 15.

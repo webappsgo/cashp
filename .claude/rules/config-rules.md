@@ -26,4 +26,34 @@
 - Keep Cluster Mode's shared database authoritative; `server.d/cluster.yml` is its generated local cache/backup.
 - Public IP refresh uses the built-in scheduler and the ordered plain-HTTP lookup services, with non-200 or invalid responses rejected.
 
+## KEY DECISIONS (pre-answered)
+
+| Question | Answer | Spec Reference |
+|---|---|---|
+| Which file is the baseline config? | Runtime-generated `server.yml`; never commit it. | PART 5, Config Files |
+| Which source wins? | Apply the exact PART 5 source precedence; invalid values warn and fall through, valid lower layers remain usable. | PART 5, Precedence |
+| How are booleans parsed? | Use `config.ParseBoolOrDefault` for configuration and `config.ParseBool` for request input. | PART 5, Boolean Parsing |
+| Which FQDN value creates public URLs? | Normalized `DOMAIN` participates; `server.fqdn` is reference-only and `PUBLIC_ORIGIN` is not read. | PART 5, Host Resolution |
+
+## TERMINOLOGY
+
+| Term | Meaning |
+|---|---|
+| Init-only variable | Read during first-run initialization; not an every-start override. |
+| Drop-in | A sorted file under `server.d/` merged under PART 5 precedence. |
+| Secret field | Write-only configuration value; never returned in readback or dumps. |
+| Cluster config cache | Generated local cache/backup; shared Cluster database remains authoritative. |
+
+## QUICK REFERENCE
+
+| Config behavior | Rule |
+|---|---|
+| Defaults | Generate from embedded defaults on first run; preserve unreadable secrets files. |
+| Validation | Normalize and validate path, URL, domain, and setting values before use. |
+| Admin changes | Every setting has UI, source display, correct persistence target, and restart state. |
+| Modes | Production/development/debug remain distinct; debug is per-run, never persisted. |
+| Scheduler | Public-IP lookup refresh is scheduled internally; reject bad status or address results. |
+
+---
+
 For complete details, see AI.md PART 5, 6, 12.

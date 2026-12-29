@@ -214,11 +214,11 @@ the same driver tests inside the Go toolchain image. Configure each provider's
 scheduled pipeline at least quarterly. The standalone script provisions
 disposable local PostgreSQL, MySQL, MSSQL, and libSQL containers on a private
 Docker bridge and removes them when it exits. It requires no database URL,
-external service, or user credential. Scheduled CI may run the script in the
-toolchain container against provider-managed disposable sidecars. The suite
-checks 64-bit Unix seconds and mapped date-time values from the 2038 boundary
-through year 9999. It is not part of `make test` or ordinary push or pull
-request gates.
+external service, or user credential. Test temporary data stays in a private
+per-run directory under the project temp root and is removed when the script
+exits. The suite checks 64-bit Unix seconds and mapped date-time values from
+the 2038 boundary through year 9999. It is not part of `make test` or ordinary
+push or pull request gates.
 
 Coverage profiles are written to a disposable run directory under
 `${TMPDIR:-$HOME/.local/tmp}/{project_org}/{internal_name}/runs/`, never into
@@ -262,14 +262,20 @@ Run the local documentation server in an ephemeral container, then open
 <http://127.0.0.1:8000>:
 
 ```bash
+PROJECT_TMP_DIR="${TMPDIR:-$HOME/.local/tmp}/webappsgo/cashp"
+mkdir -p "$PROJECT_TMP_DIR/runs"
+RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/cashp-XXXXXX")
+trap 'rm -r -- "$RUN_DIR"' EXIT
+mkdir -p "$RUN_DIR/site"
 docker run --rm --name "cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')" \
-  -p 127.0.0.1:8000:8000 -v "$PWD:/workspace" -w /workspace \
-  python:3.14-slim sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs serve --dev-addr 0.0.0.0:8000 --site-dir /tmp/cashp-site'
+  -p 127.0.0.1:8000:8000 -v "$PWD:/workspace:ro" -v "$RUN_DIR:/output" -w /workspace \
+  python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 \
+  sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs serve --dev-addr 0.0.0.0:8000 --site-dir /output/site'
 ```
 
 The documentation gate runs `mkdocs build --strict`; a broken internal link
 or a page missing from the navigation is an error, not a warning. Keep generated
-site output inside the ephemeral container.
+site output in the disposable run directory.
 
 When you change behavior, change the docs in the same commit. Documentation
 accuracy is a hard rule here: every command, flag, path, port, environment

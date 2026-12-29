@@ -28,4 +28,36 @@
 - Lock each form to one in-flight browser submission while retaining its ordinary server-rendered submit behavior.
 - Register and test page routes, route-to-template behavior, component state matrices, both themes, RTL, responsive edges, accessibility, and no-JavaScript flows.
 
+## KEY DECISIONS (pre-answered)
+
+| Question | Answer | Spec Reference |
+|---|---|---|
+| Which layout system applies? | Mobile-first shared tokens and canonical `min-width` breakpoints plus component container queries. | PART 16, Responsive Design |
+| What is the default for JavaScript? | HTML/CSS/server behavior first; JavaScript only for a capability those cannot provide. | PART 16, JavaScript Budget |
+| How many page containers are allowed? | One shared page container; page content uses shared components and tokens. | PART 16, Page Shell |
+| How should admin paths be mounted? | Under `/server/{admin_path}` with the configured admin path and required API parity. | PART 17, Routing |
+| Which themes must pages support? | Dark, light, and automatic across every required public/admin/API-doc surface. | PART 16, Themes |
+
+## TERMINOLOGY
+
+| Term | Meaning |
+|---|---|
+| Page shell | Shared semantic landmarks, navigation, skip links, footer, and theme behavior. |
+| Container query | Responsive styling based on component/container size, where specified by PART 16. |
+| No-JavaScript flow | Server-rendered forms and navigation remain functional without scripts. |
+| Admin session | The privileged browser session separate from regular-user sessions. |
+| Registered page | A page route included in the implementation's page registry and conformance sweep. |
+
+## QUICK REFERENCE
+
+| Area | Rule |
+|---|---|
+| Markup | Semantic, keyboard-accessible, translated, and server-rendered; no inline style/script. |
+| Forms | CSRF-protected, server-validated, accessible, and usable without JavaScript. |
+| Layout | Shared shell/components, wrapping long values, mobile-first sizes and 44px targets below `md`. |
+| Admin | Protect every operation, keep routes under the admin root, and supply required UI/API surfaces. |
+| Verification | Cover route/template, themes, RTL, viewport edges, accessibility, no-JS, and error states. |
+
+---
+
 For complete details, see AI.md PART 16, 17.

@@ -16,7 +16,7 @@ mkdir -p "$PROJECT_TMP_DIR/runs"
 RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/cashp-XXXXXX")
 trap 'rm -r -- "$RUN_DIR"' EXIT
 docker run --rm --name "cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')" \
-  -v "$PWD:/workspace" -v "$RUN_DIR:/output" -w /workspace python:3.14-slim \
+  -v "$PWD:/workspace" -v "$RUN_DIR:/output" -w /workspace python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 \
   sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs build --strict --site-dir /output/site'
 ```
 

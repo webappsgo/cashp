@@ -23,4 +23,35 @@
 - Keep service, privilege, PID, signal, path, and install behavior platform-specific and fail safely when unsupported.
 - Keep Tor/I2P control in the server binary; required dependencies and runtime data are not embedded.
 
+## KEY DECISIONS (pre-answered)
+
+| Question | Answer | Spec Reference |
+|---|---|---|
+| Which binaries ship? | `cashp`, required `cashp-cli`, and IDEA-enabled `cashp-agent`. | PART 7, PART 33 |
+| Which targets are required? | Linux, macOS, Windows, FreeBSD × amd64 and arm64, with CGO disabled. | PART 7, Platform Matrix |
+| What do bootstrap commands depend on? | No root, server, or runtime config for help, completion, or version. | PART 8, Bootstrap Commands |
+| How is language selected? | Explicit flag, binary config, system locale, then English; bootstrap uses its no-config order. | PART 33, Language |
+
+## TERMINOLOGY
+
+| Term | Meaning |
+|---|---|
+| Server binary | `cashp`, the application server and service process. |
+| Client binary | `cashp-cli`, the required operator/user command-line client. |
+| Agent binary | `cashp-agent`, the lightweight headless component enabled by IDEA.md. |
+| Bootstrap command | Help, completion, or version handling that works without service setup. |
+| Display mode | Headless, CLI, TUI, or GUI capability selected by the prescribed detector. |
+
+## QUICK REFERENCE
+
+| Interface | Rule |
+|---|---|
+| Flags | Use only specified names, short forms, defaults, output streams, and sysexits codes. |
+| Paths | Resolve per-OS config/data/cache/log/security paths; keep temporary/build output outside checkout. |
+| Output | Respect JSON/text format, locale, terminal color/emoji capability, and `NO_COLOR`. |
+| Client/agent | Follow server API contracts and do not expose credentials in args, output, logs, or errors. |
+| Services | Use platform-specific service and privilege behavior; unsupported operations fail with specified codes. |
+
+---
+
 For complete details, see AI.md PART 7, 8, 33.

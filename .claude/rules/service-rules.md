@@ -25,4 +25,35 @@
 - Service templates are platform-specific and must keep generated scripts/units aligned with the current paths, permissions, hardening, signals, and restart semantics.
 - Cover service configuration and lifecycle behavior on every supported platform and init system.
 
+## KEY DECISIONS (pre-answered)
+
+| Question | Answer | Spec Reference |
+|---|---|---|
+| Is the server permanently root? | Yes for this project by SPEC.md exception; tenant workloads remain isolated. | PART 24, SPEC Privilege Override |
+| May escalation silently change identity or scope? | No; use exact OS method order, operation scope, consent, and failure behavior. | PART 24, Escalation |
+| How is Unix service behavior selected? | Detect the actual installed manager; OS alone does not establish it. | PART 24, Service Manager Detection |
+| How does help language work? | Human-readable runtime help is translated; command syntax and identifiers remain literal. | PART 24, CLI Help; PART 31 |
+
+## TERMINOLOGY
+
+| Term | Meaning |
+|---|---|
+| Privilege escalation | OS-specific consented elevation for one validated operation. |
+| Service manager | Detected systemd/OpenRC/runit/SysV/launchd/rc.d/Windows manager. |
+| Permanent-root exception | SPEC.md override preserving root for native host administration. |
+| User service | Per-user service registration and paths, distinct from system service. |
+| Unsupported operation | A platform/manager action that returns its specified safe error/exit code. |
+
+## QUICK REFERENCE
+
+| Lifecycle | Rule |
+|---|---|
+| Install/manage | Validate action/target first; use the correct manager and minimum privilege scope. |
+| Disable/uninstall | Preserve user data and binary except for exact uninstall-contract deletions. |
+| Runtime | Keep service account, ownership, PID, logs, signals, restart, and reload semantics aligned. |
+| Platform | Follow each manager's native files/paths and explicit unsupported behavior. |
+| Windows | Use the specified Virtual Service Account and Windows service contract. |
+
+---
+
 For complete details, see AI.md PART 24, 25.

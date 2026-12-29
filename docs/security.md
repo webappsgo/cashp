@@ -56,6 +56,9 @@ CORS.
   a random nonce and an HMAC-SHA256 signature; its signing secret is stored in
   `server.db`, rotates after 180 days and after administrator password
   changes, and retains the previous key for one hour.
+- The browser CSRF cookie is replaced after successful local, passkey, LDAP,
+  OIDC, and SAML sign-in, after logout, and after password changes. TOTP and
+  recovery-key completion rotate it when they establish the full session.
 - CSRF validation is frontend-only. `/api/**` and compatibility APIs do not
   issue or require CSRF tokens; API authentication and authorization still
   apply according to each route's contract. Bearer credentials are not

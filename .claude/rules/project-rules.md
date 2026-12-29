@@ -25,4 +25,36 @@
 - Every shipped binary supports all four required operating systems and both amd64 and arm64; use Go libraries compatible with `CGO_ENABLED=0`.
 - Preserve third-party license terms, notices, copyrights, provenance, and required source availability.
 
+## KEY DECISIONS (pre-answered)
+
+| Question | Answer | Spec Reference |
+|---|---|---|
+| Which identity is frozen? | IDEA.md `project_name`, `project_org`, `internal_name`, and existing runtime paths; change only through explicit migration. | PART 3, Naming |
+| Where does Go source live? | Under `src/`; Go package directories are singular except named exceptions. | PART 3, Structure |
+| Which root files/directories are permitted? | Only the exhaustive PART 3 inventory and explicitly allowed project-specific files. | PART 3, Files |
+| Where do source and binary licenses differ? | Source MIT; built binaries/images/packages GPL-3.0-or-later unless declared otherwise. | PART 2, Licensing Policy |
+| Which paths apply natively? | OS-specific paths in PART 4; `/config` and `/data` are container-only. | PART 4, OS-Specific Paths |
+
+## TERMINOLOGY
+
+| Term | Meaning |
+|---|---|
+| `project_name` | Product/project identity and default executable name. |
+| `internal_name` | Frozen lowercase runtime/filesystem identity used in service and data paths. |
+| `internal_org` | Frozen organization path identity for native OS data/config locations. |
+| Rootfs overlay | Committed image build inputs under `docker/rootfs/` and `docker/rootfs-aio/`. |
+| Project temp root | Per-project cache/run directory outside the source checkout. |
+
+## QUICK REFERENCE
+
+| Concern | Rule |
+|---|---|
+| Layout | Source in `src/`, Docker assets in `docker/`, docs in `docs/`, test tooling in `tests/`. |
+| Dependency | Approve license before adding; preserve notices, provenance, copyright, and source obligations. |
+| Generated/runtime data | Keep binaries, test artifacts, volumes, secrets, and runtime config out of source control. |
+| Identity | Resolve from IDEA.md/repository state; never silently rename frozen runtime paths. |
+| Loaders | Keep root AGENTS.md and CLAUDE.md as identical short loaders. |
+
+---
+
 For complete details, see AI.md PART 2, 3, 4.

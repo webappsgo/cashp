@@ -23,26 +23,26 @@ Download a release binary for your operating system and architecture from the
 the published container image. Building from source requires Docker and GNU
 Make; prebuilt binaries do not.
 
-See the [installation guide](https://github.com/webappsgo/cashp/tree/main/docs/installation.md)
+See the [installation guide](https://github.com/webappsgo/cashp/tree/main/docs)
 for Docker, native binary, systemd, persistent data, and first-run setup
 instructions. The server creates its default `server.yml` on first run and selects and persists an available
 port in the configured range when no port is set. It discloses the one-time
 administrator setup token only on an interactive operator TTY. If no secure
 TTY is available, root can rotate the pending token with
 `cashp --maintenance setup-token` from an interactive TTY. Redeem it at the
-setup URL shown in startup output. See the [configuration guide](https://github.com/webappsgo/cashp/tree/main/docs/configuration.md)
+setup URL shown in startup output. See the [configuration guide](https://github.com/webappsgo/cashp/tree/main/docs)
 for path precedence and settings.
 
 On an installed server, root can use `cashp --maintenance setup` to initiate
 typed-confirmation recovery for the primary admin's credentials or MFA. See
-the [admin guide](https://github.com/webappsgo/cashp/tree/main/docs/admin.md)
+the [admin guide](https://github.com/webappsgo/cashp/tree/main/docs)
 for the recovery flow.
 
 ## 🐳 Docker
 
 The published image is `ghcr.io/webappsgo/cashp`. The Compose file is
 [`docker/docker-compose.yml`](docker/docker-compose.yml); see the
-[installation guide](https://github.com/webappsgo/cashp/tree/main/docs/installation.md)
+[installation guide](https://github.com/webappsgo/cashp/tree/main/docs)
 before deploying and persist both configuration and application data. For a
 local image build, use `make docker`. The target verifies required runtime
 commands and waits for healthy Tor status; it reports a skip when outbound
@@ -68,16 +68,16 @@ cashp-cli --server https://cashp.example.com version
 | `--output FORMAT` or `--json` | Select output format |
 | `--color MODE`, `--lang CODE` | Set terminal color mode and language |
 
-See the [CLI reference](https://github.com/webappsgo/cashp/tree/main/docs/cli.md)
-and [API reference](https://github.com/webappsgo/cashp/tree/main/docs/api.md)
+See the [CLI reference](https://github.com/webappsgo/cashp/tree/main/docs)
+and [API reference](https://github.com/webappsgo/cashp/tree/main/docs)
 for complete options and behavior.
 
 ## 🤖 Agent: `cashp-agent`
 
 `cashp-agent` monitors remote machines and connects outbound to the configured
-server. See the [installation guide](https://github.com/webappsgo/cashp/tree/main/docs/installation.md#agent-service)
+server. See the [installation guide](https://github.com/webappsgo/cashp/tree/main/docs)
 for enrollment and service setup, and the
-[CLI reference](https://github.com/webappsgo/cashp/tree/main/docs/cli.md) for
+[CLI reference](https://github.com/webappsgo/cashp/tree/main/docs) for
 its options.
 
 ## Features
@@ -101,20 +101,20 @@ Italian, Arabic, Japanese, and Chinese. The server's
 `i18n.available_languages` setting can narrow this list while retaining the
 six required languages. The project currently credits no named translators
 across its eight supported languages; see the
-[translation guide](https://github.com/webappsgo/cashp/tree/main/docs/translating.md)
+[translation guide](https://github.com/webappsgo/cashp/tree/main/docs)
 for the catalog workflow and credit policy.
 
 ## Guides
 
-- [Browser pages](https://github.com/webappsgo/cashp/tree/main/docs/browser.md)
-- [Admin panel](https://github.com/webappsgo/cashp/tree/main/docs/admin.md)
-- [Managed databases](https://github.com/webappsgo/cashp/tree/main/docs/databases.md)
-- [Configuration](https://github.com/webappsgo/cashp/tree/main/docs/configuration.md)
-- [API](https://github.com/webappsgo/cashp/tree/main/docs/api.md)
-- [Security](https://github.com/webappsgo/cashp/tree/main/docs/security.md)
-- [Integrations](https://github.com/webappsgo/cashp/tree/main/docs/integrations.md)
-- [Translation guide](https://github.com/webappsgo/cashp/tree/main/docs/translating.md)
-- [Development](https://github.com/webappsgo/cashp/tree/main/docs/development.md)
+- [Browser pages](https://github.com/webappsgo/cashp/tree/main/docs)
+- [Admin panel](https://github.com/webappsgo/cashp/tree/main/docs)
+- [Managed databases](https://github.com/webappsgo/cashp/tree/main/docs)
+- [Configuration](https://github.com/webappsgo/cashp/tree/main/docs)
+- [API](https://github.com/webappsgo/cashp/tree/main/docs)
+- [Security](https://github.com/webappsgo/cashp/tree/main/docs)
+- [Integrations](https://github.com/webappsgo/cashp/tree/main/docs)
+- [Translation guide](https://github.com/webappsgo/cashp/tree/main/docs)
+- [Development](https://github.com/webappsgo/cashp/tree/main/docs)
 
 ## Disclaimer
 
@@ -149,7 +149,7 @@ mkdir -p "$PROJECT_TMP_DIR/runs"
 RUN_DIR=$(mktemp -d "$PROJECT_TMP_DIR/runs/cashp-XXXXXX")
 trap 'rm -r -- "$RUN_DIR"' EXIT
 docker run --rm --name "cashp-docs-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \\n')" \
-  -v "$PWD:/workspace" -v "$RUN_DIR:/output" -w /workspace python:3.14-slim \
+  -v "$PWD:/workspace" -v "$RUN_DIR:/output" -w /workspace python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 \
   sh -c 'pip install --no-cache-dir -r docs/requirements.txt && mkdocs build --strict --site-dir /output/site'
 ```
 
@@ -175,7 +175,7 @@ server:
 ./tests/e2e.sh
 ```
 
-See the [development guide](https://github.com/webappsgo/cashp/tree/main/docs/development.md)
+See the [development guide](https://github.com/webappsgo/cashp/tree/main/docs)
 for build, verification, and contribution instructions.
 
 ## 📄 License
